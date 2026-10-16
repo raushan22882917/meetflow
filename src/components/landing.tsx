@@ -8,6 +8,7 @@ import { JsonLd } from "./seo/json-ld";
 import { FAQS } from "@/lib/content/faq";
 import { GUIDES } from "@/lib/content/guides";
 import { BRAND } from "@/lib/brand";
+import { BotDemo, SystemFlow } from "./landing-motion";
 import { enabledCatalog } from "@/lib/integrations/enabled";
 import { faqLd, softwareLd } from "@/lib/seo";
 
@@ -114,6 +115,9 @@ export function Landing() {
             </div>
           </div>
         </section>
+
+        <SystemFlow />
+        <BotDemo />
 
         {/* FOLLOW-THROUGH */}
         <section id="features" className="mx-auto max-w-5xl px-6 py-16" aria-labelledby="feat-h">
