@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireCtx } from "@/lib/session";
+import { hasRole } from "@/lib/rbac";
+import { PageHeader } from "@/components/page-header";
+import { workspaceMembers } from "@/components/members";
+import { TasksView } from "./tasks-view";
+
+export default async function Tasks({ searchParams }: { searchParams: { owner?: string; status?: string; meeting?: string; filter?: string; view?: string } }) {
+  const ctx = await requireCtx();
+  const { owner, status, meeting, filter } = searchParams;
+  const where = {
+    workspaceId: ctx.workspace.id,
+    status: status ? (status as never) : { notIn: ["PENDING_REVIEW", "REJECTED"] as never },
+    ...(owner ? { ownerId: owner === "me" ? ctx.user.id : owner } : {}),
+    ...(meeting ? { meetingId: meeting } : {}),
+    ...(filter === "overdue" ? { due: { lt: new Date() }, status: { in: ["TODO", "IN_PROGRESS"] as never } } : {}),
+  };
+  const [tasks, members, meetings] = await Promise.all([
+    db.task.findMany({ where, include: { meeting: { select: { title: true } }, links: true }, orderBy: [{ due: { sort: "asc", nulls: "last" } }], take: 500 }),
+    workspaceMembers(ctx.workspace.id),
+    db.meeting.findMany({ where: { workspaceId: ctx.workspace.id }, select: { id: true, title: true }, orderBy: { startedAt: "desc" }, take: 50 }),
+  ]);
+  return (
+    <>
+      <PageHeader title="Tasks" sub="Everything that was promised, in one place." />
+      <form className="mb-4 flex flex-wrap gap-2 text-sm">
+        <select name="owner" defaultValue={owner ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All owners</option><option value="me">Me</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        <select name="status" defaultValue={status ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">Open + done</option>{["TODO", "IN_PROGRESS", "DONE"].map((s) => <option key={s}>{s}</option>)}</select>
+        <select name="meeting" defaultValue={meeting ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All meetings</option>{meetings.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</select>
+        <select name="view" defaultValue={searchParams.view ?? "board"} className="h-9 rounded-md border border-border px-2"><option value="board">Kanban</option><option value="table">Table</option></select>
+        <button className="h-9 rounded-md bg-primary px-3 text-primary-foreground">Filter</button>
+        <Link href="/tasks" className="self-center text-xs text-muted-foreground">Reset</Link>
+      </form>
+      <TasksView
+        view={searchParams.view === "table" ? "table" : "board"}
+        canEdit={hasRole(ctx.role, "MEMBER")}
+        tasks={tasks.map((t) => ({
+          id: t.id, title: t.title, status: t.status, priority: t.priority, due: t.due?.toISOString().slice(0, 10) ?? null,
+          owner: members.find((m) => m.id === t.ownerId)?.name ?? t.ownerName, meeting: t.meeting?.title ?? null,
+          link: t.links[0] ? { provider: t.links[0].provider, url: t.links[0].url } : null,
+        }))}
+      />
+    </>
+  );
+}

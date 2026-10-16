@@ -1,0 +1,99 @@
+import type { Integration, TaskStatus } from "@prisma/client";
+import { db } from "../db";
+import { getAdapter } from "./registry";
+import { adapterCtx } from "./store";
+import type { PmStatus, TaskInput } from "./types";
+import { audit } from "../audit";
+import { parseSettings } from "../settings";
+import { dispatch } from "../jobs";
+
+const toTaskStatus = (s: PmStatus): TaskStatus => (s === "DONE" ? "DONE" : s === "IN_PROGRESS" ? "IN_PROGRESS" : "TODO");
+const toPmStatus = (s: TaskStatus): PmStatus => (s === "DONE" ? "DONE" : s === "IN_PROGRESS" ? "IN_PROGRESS" : "TODO");
+
+export async function defaultPmIntegration(workspaceId: string, preferred?: string | null): Promise<Integration | null> {
+  const all = await db.integration.findMany({ where: { workspaceId, kind: "PM" } });
+  return all.find((i) => i.provider === preferred) ?? all.find((i) => i.isDefault) ?? all[0] ?? null;
+}
+
+/** Promisely member → external user id, auto-mapping by email on first use. */
+async function externalUserId(i: Integration, userId: string | null, email: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const m = await db.membership.findFirst({ where: { workspaceId: i.workspaceId, userId } });
+  const known = (m?.externalIds as Record<string, string> | undefined)?.[i.provider];
+  if (known) return known;
+  if (!email || !m) return null;
+  const adapter = getAdapter(i.provider);
+  try {
+    const users = await adapter.listUsers(await adapterCtx(i, adapter));
+    const hit = users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+    if (hit) {
+      await db.membership.update({ where: { id: m.id }, data: { externalIds: { ...(m.externalIds as object), [i.provider]: hit.id } } });
+      return hit.id;
+    }
+  } catch (e) {
+    console.warn("[sync] user auto-map failed", i.provider, (e as Error).message);
+  }
+  return null;
+}
+
+/** Create the task in the workspace's default PM tool (no-op when none is connected). */
+export async function pushTaskToPm(taskId: string) {
+  const task = await db.task.findUnique({ where: { id: taskId }, include: { meeting: true, owner: true, workspace: true, links: true } });
+  if (!task || task.links.length) return null;
+  const settings = parseSettings(task.workspace.settings);
+  const i = await defaultPmIntegration(task.workspaceId, settings.defaultPmProvider);
+  if (!i) return null;
+  const adapter = getAdapter(i.provider);
+  const cfg = i.config as Record<string, any>;
+  const projectId = task.project ?? cfg.projectByMeetingType?.[task.meeting?.type ?? "general"] ?? cfg.defaultProject ?? null;
+  const input: TaskInput = {
+    title: task.title,
+    description: [task.description, task.sourceQuote && `“${task.sourceQuote}”`].filter(Boolean).join("\n\n") || null,
+    ownerExternalId: await externalUserId(i, task.ownerId, task.owner?.email ?? task.ownerEmail),
+    ownerEmail: task.owner?.email ?? task.ownerEmail,
+    due: task.due,
+    priority: task.priority,
+    projectId,
+    sourceUrl: task.meetingId ? `${process.env.APP_URL}/meetings/${task.meetingId}` : null,
+  };
+  const ctx = await adapterCtx(i, adapter);
+  const { externalId, url } = await adapter.createTask(ctx, input);
+  await db.externalTaskLink.create({ data: { taskId, provider: i.provider, externalId, url, lastSyncedStatus: "TODO" } });
+  await db.task.update({ where: { id: taskId }, data: { externalRefs: { ...(task.externalRefs as object), [i.provider]: externalId } } });
+  await audit(task.workspaceId, null, "task.pushed", "task", taskId, { provider: i.provider, externalId });
+  return { provider: i.provider, externalId, url };
+}
+
+/** Push local edits (status/owner/due/priority/title) to every linked tool. */
+export async function pushTaskUpdate(taskId: string) {
+  const task = await db.task.findUnique({ where: { id: taskId }, include: { links: true, owner: true } });
+  if (!task) return;
+  for (const link of task.links) {
+    const i = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId: task.workspaceId, provider: link.provider } } });
+    if (!i) continue;
+    const adapter = getAdapter(i.provider);
+    const status = toPmStatus(task.status);
+    await adapter.updateTask(await adapterCtx(i, adapter), link.externalId, {
+      title: task.title,
+      priority: task.priority,
+      due: task.due,
+      ownerExternalId: await externalUserId(i, task.ownerId, task.owner?.email ?? null),
+      status,
+    });
+    await db.externalTaskLink.update({ where: { id: link.id }, data: { lastSyncedStatus: status } });
+  }
+}
+
+/** Inbound: external tool says this item changed status. Marks done in Promisely and stops reminders. */
+export async function applyExternalStatus(provider: string, externalId: string, status: PmStatus) {
+  const link = await db.externalTaskLink.findUnique({ where: { provider_externalId: { provider, externalId } }, include: { task: true } });
+  if (!link) return false;
+  if (link.lastSyncedStatus === status) return false; // echo of our own update
+  const next = toTaskStatus(status);
+  await db.externalTaskLink.update({ where: { id: link.id }, data: { lastSyncedStatus: status } });
+  if (link.task.status === next || link.task.status === "REJECTED") return false;
+  await db.task.update({ where: { id: link.taskId }, data: { status: next, completedAt: next === "DONE" ? new Date() : null } });
+  await dispatch("webhook/emit", { workspaceId: link.task.workspaceId, event: next === "DONE" ? "task.completed" : "task.updated", taskId: link.taskId });
+  await audit(link.task.workspaceId, null, "task.synced_from_pm", "task", link.taskId, { provider, status });
+  return true;
+}

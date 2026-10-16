@@ -1,0 +1,64 @@
+import { db } from "./db";
+import { loadSegments } from "./meetings";
+import { createHash } from "crypto";
+import { extractFromTranscript, normalizeTasks, parseExtraction } from "./ai/extract";
+import { parseSettings } from "./settings";
+import { dispatch } from "./jobs";
+import { audit } from "./audit";
+
+/** Transcript → structured extraction → decisions + tasks (pending review or auto-approved). Idempotent per meeting. */
+export async function processMeeting(meetingId: string) {
+  const meeting = await db.meeting.findUnique({ where: { id: meetingId }, include: { workspace: true } });
+  if (!meeting) return;
+  try {
+    const segments = await loadSegments(meetingId);
+    const memberships = await db.membership.findMany({ where: { workspaceId: meeting.workspaceId }, include: { user: true } });
+    const members = memberships.map((m) => ({ userId: m.userId, name: m.user.name, email: m.user.email }));
+    // Same transcript + model + roster → reuse the stored extraction (re-runs cost zero tokens).
+    const hash = createHash("sha256").update(JSON.stringify([segments.map((s) => [s.speaker, s.text]), (process.env.AI_PROVIDER ?? "") + (process.env.OPENAI_MODEL ?? "") + (process.env.SARVAM_MODEL ?? ""), members.map((m) => m.email).sort()])).digest("hex");
+    let extraction;
+    let tokens = 0;
+    if (meeting.transcriptHash === hash && meeting.extractionJson) extraction = parseExtraction(meeting.extractionJson);
+    else {
+      ({ extraction, tokens } = await extractFromTranscript({ meetingTitle: meeting.title, meetingDate: meeting.startedAt, members, segments }));
+    }
+    const tasks = normalizeTasks(extraction, meeting.startedAt, members);
+    const settings = parseSettings(meeting.workspace.settings);
+
+    const approvedIds: string[] = [];
+    await db.$transaction(async (tx) => {
+      await tx.task.deleteMany({ where: { meetingId, status: "PENDING_REVIEW" } });
+      await tx.decision.deleteMany({ where: { meetingId } });
+      await tx.meeting.update({
+        where: { id: meetingId },
+        data: { summary: extraction.summary, openQuestions: extraction.open_questions, risks: extraction.risks_or_blockers, error: null, transcriptHash: hash, extractionJson: extraction as never, ...(tokens ? { aiTokens: tokens } : {}) },
+      });
+      if (extraction.decisions.length)
+        await tx.decision.createMany({
+          data: extraction.decisions.map((d) => ({
+            workspaceId: meeting.workspaceId,
+            meetingId,
+            text: d.text,
+            decidedBy: d.decided_by ?? null,
+            timestamp: d.timestamp ?? null,
+          })),
+        });
+      for (const t of tasks) {
+        const auto = settings.autoApprove && !t.needsReview && t.confidence >= settings.autoApproveMinConfidence;
+        const row = await tx.task.create({
+          data: { ...t, workspaceId: meeting.workspaceId, meetingId, status: auto ? "TODO" : "PENDING_REVIEW" },
+        });
+        if (auto) approvedIds.push(row.id);
+      }
+      await tx.meeting.update({ where: { id: meetingId }, data: { status: tasks.length && approvedIds.length < tasks.length ? "REVIEW" : "DONE" } });
+    });
+    for (const taskId of approvedIds) await dispatch("task/approved", { taskId });
+    await dispatch("meeting/summary", { meetingId });
+    await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "meeting.processed", meetingId });
+    for (const taskId of approvedIds) await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "task.created", taskId });
+    await audit(meeting.workspaceId, null, "meeting.processed", "meeting", meetingId, { tasks: tasks.length });
+  } catch (e) {
+    await db.meeting.update({ where: { id: meetingId }, data: { status: "FAILED", error: String((e as Error).message).slice(0, 500) } });
+    throw e;
+  }
+}

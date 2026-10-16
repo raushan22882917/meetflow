@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_USER: actionflow, POSTGRES_PASSWORD: actionflow, POSTGRES_DB: actionflow }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  # Self-hosted meeting bot (joins Zoom / Meet / Teams, records, transcribes). Start with:
+  #   docker compose --profile bot up -d bot-worker
+  bot-worker:
+    profiles: ["bot"]
+    build: ./worker
+    restart: unless-stopped
+    shm_size: 1gb           # Chromium needs shared memory
+    environment:
+      # host.docker.internal reaches an app running on your machine; use your public URL in production
+      ACTIONFLOW_URL: ${ACTIONFLOW_URL:-http://host.docker.internal:3000}
+      WORKER_SECRET: ${WORKER_SECRET}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+volumes:
+  pgdata: {}

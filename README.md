@@ -1,0 +1,140 @@
+# Promisely
+
+AI meeting-to-action for small teams. Every promise made in a meeting gets done: transcripts → structured tasks (owners, deadlines, priority) → one-click review → sync to your PM tool → automated follow-up until done.
+
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind · Prisma/PostgreSQL · NextAuth (Google + Microsoft) · Inngest (or Vercel Cron) · OpenAI structured outputs · Deepgram · Recall.ai · Stripe + Razorpay · Resend.
+
+## Quick start (zero external services)
+
+```bash
+npm install --legacy-peer-deps      # (legacy peers: next-auth ↔ react 18 resolver quirk)
+cp .env.example .env                # then set NEXTAUTH_SECRET, ENCRYPTION_KEY (see comments in the file)
+createdb actionflow                 # or: docker compose up -d postgres  (and use the DATABASE_URL in .env.example)
+npx prisma db push
+npm run dev                         # http://localhost:3000
+```
+
+Create a real account at `/signup` (email + password, or Google/Microsoft when configured), then follow the onboarding wizard. Optional: `npm run db:seed` loads a sample workspace, and `ENABLE_DEMO_LOGIN=true` adds a dev-only demo login.
+
+With no API keys the app still runs end-to-end:
+
+| Missing key | Behaviour |
+|---|---|
+| `OPENAI_API_KEY` | A cheap heuristic extractor is used (low confidence) so you can click through the flow |
+| `INNGEST_EVENT_KEY` | Background events run in-process (`lib/jobs.ts`); cron sweeps are triggered via `/api/cron/*` |
+| `RESEND_API_KEY` | Emails are logged to the server console |
+
+```bash
+npm test            # 73 unit tests: extraction parsing, date resolution, owner matching, all 8 adapters, follow-up rules, webhook signatures
+npm run typecheck
+npm run build
+```
+
+> **Credentials:** see [SETUP-CREDENTIALS.md](./SETUP-CREDENTIALS.md) for exactly which sign-in and integration keys you need, how long each takes and where to get them.
+
+## SEO / AEO
+The product name and positioning live in `src/lib/brand.ts` (change `BRAND.name` to rebrand everything). Marketing pages ship per-page metadata, canonical URLs, Open Graph, and JSON-LD (Organization, WebSite, SoftwareApplication with offers, FAQPage, Article, HowTo, BreadcrumbList). `/llms.txt` and `/llms-full.txt` give AI assistants a clean map and full text; `robots.txt` welcomes search and AI crawlers on public pages only; `/sitemap.xml` covers guides and per-integration pages. Content lives in `src/lib/content/*` (FAQ, guides, integrations) so the visible page and structured data always match.
+
+## How the AI connects
+
+**Providers.** Extraction: OpenAI (`OPENAI_API_KEY`, strict JSON schema, default `gpt-4o-mini`) or **Sarvam** (`SARVAM_API_KEY`, `sarvam-105b`, JSON-object mode validated by zod with one repair retry). Speech-to-text: **Sarvam** (batch API with speaker diarization and auto language detection — Hindi, Hinglish, English and 20+ more) or Deepgram. `AI_PROVIDER` / `STT_PROVIDER` force a choice; otherwise OpenAI is preferred for extraction and Sarvam for transcription. Sarvam's chat model reasons by default, which multiplies token use ~5×; the app turns thinking off (`reasoning_effort: null`) unless `SARVAM_REASONING` is set. Dates mentioned in the quoted sentence ("Thursday tak", "kal") are resolved in code rather than trusted to the model.
+
+1. Set `OPENAI_API_KEY` in `.env` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`). Settings → *AI & services* shows whether it is connected and this month's token use.
+2. When a transcript arrives, `lib/pipeline.ts` calls `extractFromTranscript` once: strict JSON-schema structured output, `temperature 0`, validated by zod, then owners are matched to members and dates resolved in code.
+3. Audio files go to Deepgram (`DEEPGRAM_API_KEY`); bot meetings go through Recall.ai. Both just produce a transcript for step 2.
+
+**Token budget:** one LLM call per meeting. Filler turns are dropped and same-speaker turns merged (~25-45% fewer input tokens), the prompt is ~250 tokens, output is capped at 2,500 tokens, very long meetings are trimmed to commitment-bearing turns, and results are cached by transcript hash so re-processing costs nothing. Owner matching, date resolution, reminders, digests, agendas and reports use no AI at all.
+
+## Developer platform (API, webhooks, MCP)
+
+Everything is documented in-app at **`/docs`** (public) and managed at **Developers** in the sidebar.
+
+- **REST API** `/api/v1/*`: tasks, meetings, decisions, members, summary. Bearer API keys (`af_…`, stored hashed, read or read+write scope, 120 req/min), cursor pagination, uniform errors, OpenAPI 3.1 at `/api/v1/openapi.json`. Submitting a transcript via `POST /meetings` runs the same extraction pipeline.
+- **Webhooks**: `meeting.processed`, `task.created`, `task.updated`, `task.completed`, signed with `X-Webhook-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`, 3 attempts, auto-disable after 20 consecutive failures, SSRF-guarded URLs.
+- **MCP server** `/api/mcp` (Streamable HTTP, stateless): 11 tools (summary, list/get/create/update/complete task, meetings, transcript ingestion, decision search, members). Same API keys; a read-only key gives a read-only assistant. Connect Claude Code, Claude Desktop, Cursor from the Developers page.
+
+REST, MCP and webhooks all call the same service layer (`src/lib/service.ts`), so behaviour (validation, PM-tool sync, reminders, audit log) is identical everywhere. The docs page and OpenAPI spec are generated from the same endpoint/tool definitions (`lib/api-docs.ts`, `lib/mcp.ts`, `lib/docs-content.ts`), so they cannot drift from the code.
+
+## How it fits together
+
+```
+src/
+  app/                 Next.js routes
+    (app)/             authenticated screens: dashboard, meetings, review, tasks, decisions, integrations, team, settings, billing, analytics, audit
+    api/               REST handlers (zod-validated, role-checked, audit-logged)
+    api/webhooks/      Jira/Asana/Trello/ClickUp/Notion/Linear/Monday, Recall, Stripe, Razorpay
+    api/slack, api/whatsapp, api/t/[token]   button callbacks
+    api/cron/[job]     reminders, digest, agenda, calendar, poll, weekly, retention
+  lib/
+    ai/                prompt, JSON schema (strict structured outputs), zod parsing, owner matching
+    dates.ts           "Friday" / "next week" / "kal" → ISO date relative to the meeting
+    integrations/      PMAdapter interface, 8 adapters, token store (encrypted + auto-refresh), two-way sync
+    comms/             Slack, Teams, WhatsApp (Twilio), email (Resend), signed action links
+    followup.ts        reminder planning + sweeps (working hours, quiet hours, time zones)
+    bot/recall.ts      meeting bot + transcript ingestion
+    billing.ts         Stripe/Razorpay + plan gating
+  inngest/             Inngest functions (event handlers + cron)
+prisma/schema.prisma   data model;  prisma/seed.ts  demo data
+tests/                 vitest
+```
+
+**Pipeline:** upload/paste/bot → `Transcript` (encrypted) → `meeting/process` job → OpenAI extraction → decisions + tasks (`PENDING_REVIEW`, or auto-approved if enabled and confident) → Review screen → `task/approved` job → push to default PM tool + notify owner → webhooks/polling update status back → reminders stop when `DONE`.
+
+**Adapter interface** (`src/lib/integrations/types.ts`): `createTask, updateTask, getTaskStatus, listProjects, listUsers, handleWebhook` (+ `authUrl/exchangeCode/refresh/registerWebhook`). Add a provider by implementing it and registering it in `registry.ts` and `catalog.ts`.
+
+**Security:** OAuth tokens and transcripts are AES-256-GCM encrypted (`ENCRYPTION_KEY`); roles Admin/Member/Viewer enforced server-side; inbound webhooks verified by per-integration secret and/or provider signature; rate limiting on uploads/webhooks (in-memory — swap for Redis when running multiple instances); every mutation writes an `AuditLog`.
+
+## Environment
+
+All keys are listed and commented in [`.env.example`](./.env.example). Redirect URI pattern for every OAuth app:
+
+`{APP_URL}/api/integrations/{provider}/callback` — providers: `jira, asana, trello, clickup, notion, linear, monday, sheets, slack, google-calendar, outlook-calendar`.
+Sign-in redirect URIs: `{APP_URL}/api/auth/callback/google` and `/api/auth/callback/azure-ad`.
+
+## OAuth / service setup
+
+- **Google sign-in + Calendar + Sheets** — Google Cloud Console → OAuth consent screen → create *Web* client. Add redirect URIs for sign-in (`/api/auth/callback/google`), `google-calendar` and `sheets`. Enable the Calendar and Sheets APIs. Env: `GOOGLE_CLIENT_ID/SECRET`.
+- **Microsoft sign-in + Outlook** — Entra ID → App registration (multi-tenant) → redirect URIs `/api/auth/callback/azure-ad` and `/api/integrations/outlook-calendar/callback`; API permissions `User.Read`, `Calendars.Read`, `offline_access`. Env: `AZURE_AD_*`.
+- **Jira** — developer.atlassian.com → OAuth 2.0 (3LO) app; scopes `read:jira-work write:jira-work read:jira-user manage:jira-webhook offline_access`; callback `/api/integrations/jira/callback`. After connecting, pick the default project in Integrations; Promisely registers a dynamic webhook (needs a public `APP_URL`). Map assignees by email automatically or manually.
+- **Notion** — notion.so/my-integrations → *Public* integration; redirect URI above. Share your tasks database with the integration. Database needs properties `Name` (title), `Status` (status or select), `Owner` (people), `Due` (date), `Priority` (select) — rename via **Field mapping**. For two-way sync, add a Notion webhook subscription pointing at the URL shown in Integrations (the polling cron heals missed events).
+- **Asana** — app console → OAuth app; redirect URI above. Webhook is registered automatically when you select a project.
+- **Trello** — trello.com/power-ups/admin → API key (`TRELLO_API_KEY`); add your app origin to *Allowed origins*. Connect, then choose a list (its board is remembered, enabling the webhook and member mapping).
+- **ClickUp** — Settings → Apps → create app; redirect URI above. Pick a list; webhook auto-registers.
+- **Linear** — Settings → API → OAuth application (`LINEAR_CLIENT_ID/SECRET`); webhooks signed with `LINEAR_WEBHOOK_SECRET`. Pick a team.
+- **Monday.com** — developer center → OAuth app with `boards:read boards:write users:read webhooks:write`. Pick a board; board needs columns `person`, `status`, `date`, `priority` (override ids via Field mapping).
+- **Google Sheets** — paste the spreadsheet ID as the “default project”; a `Tasks` tab is created. Sheets has no webhooks, so status is read by the hourly `poll` job.
+- **Slack** — api.slack.com/apps → bot scopes `chat:write, chat:write.public, im:write, users:read, users:read.email, channels:read, groups:read`; **Interactivity Request URL** = `{APP_URL}/api/slack/interactions`; set `SLACK_SIGNING_SECRET`. Set the summary channel ID in Integrations.
+- **Microsoft Teams** — create an *Incoming Webhook* (or Workflows “post to channel”) in the channel and paste the URL in Integrations. Incoming webhooks can't receive button callbacks, so the card buttons are signed links (Done / Snooze / Need help) that open a one-tap confirm page. True in-card callbacks need a Bot Framework bot (not included).
+- **WhatsApp (Twilio)** — enable the WhatsApp sandbox/sender; set `TWILIO_*`; “When a message comes in” → `{APP_URL}/api/whatsapp/inbound`. Users add their number under **Settings → My profile**. Replies `1/2/3` (or tapping quick-reply buttons from a Content template, `TWILIO_WA_TEMPLATE_SID`) update the last task they were asked about. Gupshup can be swapped in by replacing `lib/comms/whatsapp.ts`.
+- **Meeting bot** — two interchangeable providers (`BOT_PROVIDER` forces one). **Self-hosted (no vendor):** set `WORKER_SECRET`, then `docker compose --profile bot up -d --build bot-worker`; the worker (`./worker`, Playwright + Xvfb + PulseAudio + ffmpeg) joins Zoom/Meet/Teams as a named guest, records, transcribes with Deepgram or Whisper and posts the transcript back. See `worker/README.md` for limits (host must admit it; selectors need maintenance; Linux/Docker only). **Managed:** `RECALL_API_KEY`, `RECALL_REGION`, `RECALL_WEBHOOK_SECRET` and a Recall webhook to `{APP_URL}/api/webhooks/recall`. Both announce themselves by bot name and post the consent message in the meeting chat.
+- **Deepgram** — `DEEPGRAM_API_KEY` for audio-file uploads (diarization on, language auto-detected).
+- **Email** — pick one. **SMTP (no vendor):** set `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`; works with Google Workspace/Gmail (create an *App Password*; the From address must be that mailbox), Zoho, cPanel, or any relay. **Resend:** `RESEND_API_KEY` + a verified domain (HTTP API, best deliverability, works where hosts block outbound SMTP ports). SMTP wins if both are set. Verify with Settings → *Send test email*. Some hosts (including some Railway plans) block outbound SMTP ports; if the test email times out, use Resend or an SMTP relay on an allowed port.
+- **Stripe** — create two recurring per-seat prices (Pro $12, Business $25) → `STRIPE_PRICE_PRO/BUSINESS`; webhook `{APP_URL}/api/webhooks/stripe` for `checkout.session.completed`, `customer.subscription.updated|deleted`.
+- **Razorpay** — create plans (Pro ₹799, Business ₹1999 per seat) → `RAZORPAY_PLAN_*`; webhook `{APP_URL}/api/webhooks/razorpay` with `subscription.*` events.
+
+Calendar integrations are **workspace-level** (the admin who connects supplies the calendar). Turn the bot on per meeting under *Meetings → Upcoming*, or default-on in Settings.
+
+## Background jobs
+
+Choose **one** scheduler:
+- **Vercel Cron** (default): `vercel.json` hits `/api/cron/{reminders,digest,agenda,calendar,poll,weekly,retention}`; set `CRON_SECRET` (Vercel sends it as a Bearer token).
+- **Inngest**: set `INNGEST_EVENT_KEY`/`INNGEST_SIGNING_KEY`, sync `{APP_URL}/api/inngest` in the Inngest dashboard — event jobs (extraction, push, summaries) get retries and the same sweeps run on Inngest crons. Remove `vercel.json` crons if you use this.
+
+Sweeps are idempotent (reminders dedupe on `(task, kind, key)`), so overlapping runs are safe. Rules: reminder 24 h before and on the due date; overdue nudge; organizer escalation after `escalateAfterHours`; only within each person's working hours, outside quiet hours, in their time zone; snoozed/done tasks are skipped; daily digest at the start of working hours; weekly promised-vs-kept report on Mondays.
+
+## Deployment
+
+**App → Vercel.** Import the repo, set all env vars, `APP_URL`/`NEXTAUTH_URL` to the production URL, and `ENABLE_DEMO_LOGIN=false` (it is also hard-disabled in production builds). Build command is `npm run build` (runs `prisma generate`). Run `npx prisma migrate deploy` against the production DB (`prisma migrate dev --name init` locally first; the repo uses `db push` for quick start).
+
+**Database → Railway/Render/Neon Postgres.** Use the pooled connection string for serverless.
+
+**Workers → Railway/Render (optional).** Vercel handles everything above via cron + Inngest. If you prefer a long-running worker (e.g. BullMQ), implement the `dispatch()` function in `src/lib/jobs.ts` against Redis and run the handlers from `src/lib/handlers.ts` in a Node process; the handler bodies are framework-free.
+
+**Long uploads:** `/api/meetings` has `maxDuration = 300` (Vercel Pro). For very large recordings upload to object storage and transcribe via a worker instead.
+
+## Known limitations / next steps
+
+- SAML SSO (Business) isn't implemented — Google/Microsoft OAuth sign-in is. Add via NextAuth's SAML provider or an IdP like WorkOS.
+- Seat counts sync to billing at checkout only; adjust the subscription quantity when members change.
+- In-memory rate limiter is per-instance.
+- Teams buttons are link-based (see above).

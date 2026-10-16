@@ -1,0 +1,104 @@
+import { chromium } from "playwright-core";
+import { mkdir, rm } from "node:fs/promises";
+import { claim, complete, shouldStop, type Job } from "./api.js";
+import { detectPlatform } from "./platform.js";
+import { hasEnded, join, JoinError, leave, meetAlone } from "./join.js";
+import { Recorder, SilenceMonitor } from "./record.js";
+import { transcribe } from "./transcribe.js";
+
+const POLL_MS = Number(process.env.POLL_SECONDS ?? 5) * 1000;
+const ADMIT_MS = Number(process.env.ADMIT_TIMEOUT_MINUTES ?? 10) * 60_000;
+const DIR = process.env.WORK_DIR ?? "/tmp/actionflow-bot";
+const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
+const SILENCE_MS = Number(process.env.SILENCE_MINUTES ?? 5) * 60_000;
+const ALONE_MS = Number(process.env.ALONE_MINUTES ?? 3) * 60_000;
+let shuttingDown = false; // SIGTERM: finish the current recording gracefully instead of losing it
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function runJob(job: Job) {
+  const platform = detectPlatform(job.url);
+  if (!platform) return complete(job.meetingId, { error: "Unsupported meeting link (Zoom, Google Meet or Teams only)." });
+  await mkdir(DIR, { recursive: true });
+  const file = `${DIR}/${job.meetingId}.mp3`;
+  const rec = new Recorder(file);
+  const quiet = new SilenceMonitor();
+  log(`[${job.meetingId}] joining ${platform}: ${job.title}`);
+
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    headless: false, // real (Xvfb) display: far fewer bot checks and audio output works
+    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
+  });
+  let started = false;
+  try {
+    // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
+    const state = process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined;
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state, userAgent: process.env.BOT_USER_AGENT });
+    const page = await ctx.newPage();
+    try {
+      await join(page, platform, { url: job.url, name: job.botName, consent: job.consentMessage, admitTimeoutMs: ADMIT_MS, signedIn: !!state });
+    } catch (e) {
+      await page.screenshot({ path: `${DIR}/fail-${job.meetingId}.png` }).catch(() => {});
+      throw e;
+    }
+    rec.start();
+    quiet.start();
+    started = true;
+    log(`[${job.meetingId}] in meeting, recording`);
+
+    const deadline = Date.now() + job.maxMinutes * 60_000;
+    let goneChecks = 0, aloneSince = 0, lastPing = 0, reason = "time limit";
+    while (Date.now() < deadline) {
+      await sleep(5000);
+      if (shuttingDown) { reason = "worker shutting down"; break; }
+      goneChecks = (await hasEnded(platform, page).catch(() => true)) ? goneChecks + 1 : 0;
+      if (goneChecks >= 2) { reason = "meeting ended"; break; }
+      if (quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      if (platform === "meet" && (await meetAlone(page))) { aloneSince ||= Date.now(); if (Date.now() - aloneSince > ALONE_MS) { reason = "alone in the meeting"; break; } } else aloneSince = 0;
+      if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }
+    }
+    log(`[${job.meetingId}] leaving: ${reason}`);
+    await leave(page, platform);
+  } catch (e) {
+    quiet.stop();
+    await rec.stop();
+    await browser.close().catch(() => {});
+    const msg = e instanceof JoinError ? e.message : `Bot error: ${(e as Error).message}`;
+    log(`[${job.meetingId}] failed: ${msg}`);
+    await complete(job.meetingId, { error: msg });
+    await rm(file, { force: true });
+    return;
+  }
+  quiet.stop();
+  await rec.stop();
+  await browser.close().catch(() => {});
+  try {
+    const segments = started ? await transcribe(file) : [];
+    log(`[${job.meetingId}] transcribed ${segments.length} segments`);
+    await complete(job.meetingId, segments.length ? { segments } : { error: "The bot recorded no speech." });
+  } catch (e) {
+    await complete(job.meetingId, { error: `Transcription failed: ${(e as Error).message}` });
+  } finally {
+    if (!process.env.KEEP_AUDIO) await rm(file, { force: true }); // don't retain recordings
+  }
+}
+
+async function main() {
+  if (!process.env.WORKER_SECRET) throw new Error("WORKER_SECRET is required (same value as the app)");
+  log(`worker up; polling ${process.env.ACTIONFLOW_URL ?? "http://localhost:3000"} every ${POLL_MS / 1000}s`);
+  let stop = false;
+  const halt = () => { stop = true; shuttingDown = true; };
+  process.on("SIGTERM", halt);
+  process.on("SIGINT", halt);
+  while (!stop) {
+    try {
+      const job = await claim();
+      if (job) await runJob(job);
+      else await sleep(POLL_MS);
+    } catch (e) {
+      log("loop error:", (e as Error).message);
+      await sleep(POLL_MS * 2);
+    }
+  }
+}
+main().catch((e) => { console.error(e); process.exit(1); });

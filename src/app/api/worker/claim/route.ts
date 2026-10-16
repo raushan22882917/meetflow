@@ -1,0 +1,33 @@
+export const dynamic = "force-dynamic";
+import { db } from "@/lib/db";
+import { handler } from "@/lib/api";
+import { assertWorker } from "@/lib/bot";
+import { parseSettings } from "@/lib/settings";
+
+/**
+ * Self-hosted bot worker polls this. Atomically claims the next due meeting (SCHEDULED → RECORDING)
+ * and returns what the worker needs to join. Returns {job: null} when idle.
+ */
+export const POST = handler(async (req: Request) => {
+  assertWorker(req);
+  const soon = new Date(Date.now() + 60_000);
+  for (let tries = 0; tries < 3; tries++) {
+    const m = await db.meeting.findFirst({
+      where: { botProvider: "self", botEnabled: true, status: "SCHEDULED", botClaimedAt: null, meetingUrl: { not: null }, OR: [{ scheduledAt: null }, { scheduledAt: { lte: soon } }] },
+      orderBy: { createdAt: "asc" },
+      include: { workspace: true },
+    });
+    if (!m) return { job: null };
+    const won = await db.meeting.updateMany({ where: { id: m.id, botClaimedAt: null }, data: { botClaimedAt: new Date(), status: "RECORDING" } });
+    if (!won.count) continue; // another worker got it
+    return {
+      job: {
+        meetingId: m.id, url: m.meetingUrl, title: m.title,
+        botName: "Promisely Notetaker (recording)",
+        consentMessage: parseSettings(m.workspace.settings).consentMessage,
+        maxMinutes: 180,
+      },
+    };
+  }
+  return { job: null };
+});

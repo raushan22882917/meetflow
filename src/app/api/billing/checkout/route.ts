@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { apiCtx } from "@/lib/session";
+import { handler } from "@/lib/api";
+import { HttpError } from "@/lib/rbac";
+import { razorpay, razorpayPlan, stripe, stripePrice } from "@/lib/billing";
+
+const body = z.object({ plan: z.enum(["PRO", "BUSINESS"]), provider: z.enum(["stripe", "razorpay"]) });
+
+export const POST = handler(async (req: Request) => {
+  const ctx = await apiCtx("ADMIN");
+  const { plan, provider } = body.parse(await req.json());
+  const seats = Math.max(1, await db.membership.count({ where: { workspaceId: ctx.workspace.id } }));
+  const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
+
+  if (provider === "stripe") {
+    const price = stripePrice(plan);
+    if (!process.env.STRIPE_SECRET_KEY || !price) throw new HttpError(501, "Stripe is not configured");
+    const s = await stripe().checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price, quantity: seats }],
+      client_reference_id: ctx.workspace.id,
+      customer: sub?.provider === "stripe" ? sub.customerId ?? undefined : undefined,
+      customer_email: sub?.customerId ? undefined : ctx.user.email ?? undefined,
+      subscription_data: { metadata: { workspaceId: ctx.workspace.id, plan } },
+      metadata: { workspaceId: ctx.workspace.id, plan },
+      success_url: `${process.env.APP_URL}/billing?success=1`,
+      cancel_url: `${process.env.APP_URL}/billing`,
+    });
+    return { url: s.url };
+  }
+  const planId = razorpayPlan(plan);
+  if (!process.env.RAZORPAY_KEY_ID || !planId) throw new HttpError(501, "Razorpay is not configured");
+  const r: any = await razorpay().subscriptions.create({ plan_id: planId, total_count: 120, quantity: seats, customer_notify: 1, notes: { workspaceId: ctx.workspace.id, plan } } as never);
+  await db.subscription.upsert({ where: { workspaceId: ctx.workspace.id }, update: { provider: "razorpay", subscriptionId: r.id, status: "created" }, create: { workspaceId: ctx.workspace.id, provider: "razorpay", subscriptionId: r.id, status: "created" } });
+  return { url: r.short_url };
+});

@@ -1,0 +1,372 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+enum Plan {
+  FREE
+  PRO
+  BUSINESS
+}
+enum MeetingStatus {
+  SCHEDULED
+  RECORDING
+  PROCESSING
+  REVIEW
+  DONE
+  FAILED
+}
+enum MeetingSource {
+  UPLOAD
+  TRANSCRIPT
+  BOT
+}
+enum TaskStatus {
+  PENDING_REVIEW
+  TODO
+  IN_PROGRESS
+  DONE
+  REJECTED
+}
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+enum ReminderKind {
+  BEFORE_DUE
+  DUE_TODAY
+  OVERDUE_NUDGE
+  ESCALATION
+  DIGEST
+}
+enum ReminderChannel {
+  EMAIL
+  SLACK
+  TEAMS
+  WHATSAPP
+}
+
+// ---------- Auth (NextAuth) ----------
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  timezone      String    @default("UTC")
+  phone         String?
+  passwordHash  String?
+  icsKey        String? // rotating secret for the private calendar-feed URL
+  slackUserId   String?
+  createdAt     DateTime  @default(now())
+
+  accounts    Account[]
+  sessions    Session[]
+  memberships Membership[]
+  ownedTasks  Task[]       @relation("TaskOwner")
+  organized   Meeting[]    @relation("Organizer")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------- Tenancy ----------
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(FREE)
+  settings  Json     @default("{}") // WorkspaceSettings, validated by zod in lib/settings.ts
+  createdAt DateTime @default(now())
+
+  memberships   Membership[]
+  meetings      Meeting[]
+  tasks         Task[]
+  decisions     Decision[]
+  integrations  Integration[]
+  invites       Invite[]
+  auditLogs     AuditLog[]
+  apiKeys       ApiKey[]
+  webhookEndpoints WebhookEndpoint[]
+  subscription  Subscription?
+}
+
+model Membership {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role      @default(MEMBER)
+  // external user mapping: { jira: "accountId", slack: "U123", ... }
+  externalIds Json      @default("{}")
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  workspaceId String
+  email       String
+  role        Role      @default(MEMBER)
+  token       String    @unique @default(cuid())
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, email])
+}
+
+// ---------- Meetings ----------
+model Meeting {
+  id            String        @id @default(cuid())
+  workspaceId   String
+  organizerId   String?
+  title         String
+  type          String        @default("general") // used for default project per meeting type
+  seriesKey     String? // recurring meeting identifier (calendar recurringEventId)
+  source        MeetingSource @default(TRANSCRIPT)
+  status        MeetingStatus @default(PROCESSING)
+  scheduledAt   DateTime?
+  startedAt     DateTime      @default(now())
+  durationSec   Int?
+  language      String?
+  meetingUrl    String?
+  botId         String?
+  botProvider   String? // recall | self
+  botClaimedAt  DateTime?
+  botStopRequested Boolean @default(false)
+  botEnabled    Boolean       @default(false)
+  calendarEventId String?
+  summary       String?       @db.Text
+  transcriptHash String?
+  extractionJson Json?
+  aiTokens      Int?
+  openQuestions Json          @default("[]")
+  risks         Json          @default("[]")
+  error         String?
+  createdAt     DateTime      @default(now())
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  organizer  User?      @relation("Organizer", fields: [organizerId], references: [id])
+  transcript Transcript?
+  decisions  Decision[]
+  tasks      Task[]
+
+  @@index([workspaceId, startedAt])
+}
+
+model Transcript {
+  id         String @id @default(cuid())
+  meetingId  String @unique
+  // full text stored AES-256-GCM encrypted (lib/crypto.ts)
+  fullTextEnc String @db.Text
+  meeting    Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  segments   TranscriptSegment[]
+}
+
+model TranscriptSegment {
+  id           String     @id @default(cuid())
+  transcriptId String
+  idx          Int
+  speaker      String
+  textEnc      String     @db.Text // encrypted
+  start        Float      @default(0)
+  end          Float      @default(0)
+  transcript   Transcript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+
+  @@index([transcriptId, idx])
+}
+
+model Decision {
+  id          String   @id @default(cuid())
+  workspaceId String
+  meetingId   String
+  text        String   @db.Text
+  decidedBy   String?
+  timestamp   Float?
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  meeting     Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+// ---------- Tasks ----------
+model Task {
+  id            String     @id @default(cuid())
+  workspaceId   String
+  meetingId     String?
+  title         String
+  description   String?    @db.Text
+  status        TaskStatus @default(PENDING_REVIEW)
+  priority      Priority   @default(MEDIUM)
+  ownerId       String?
+  ownerName     String? // raw name from AI when no member matched
+  ownerEmail    String?
+  due           DateTime?
+  confidence    Float      @default(0.8)
+  needsReview   Boolean    @default(false) // owner/deadline unclear
+  sourceQuote   String?    @db.Text
+  timestamp     Float?
+  project       String? // target project/board override
+  snoozedUntil  DateTime?
+  completedAt   DateTime?
+  externalRefs  Json       @default("{}") // { jira: "KEY-1", ... } quick lookup
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  meeting   Meeting?           @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  owner     User?              @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  links     ExternalTaskLink[]
+  reminders Reminder[]
+
+  @@index([workspaceId, status])
+  @@index([ownerId, status])
+  @@index([due])
+}
+
+model Integration {
+  id          String   @id @default(cuid())
+  workspaceId String
+  provider    String // jira | asana | ... | slack | teams | whatsapp
+  kind        String // PM | COMMS
+  // AES-256-GCM encrypted JSON: { accessToken, refreshToken, expiresAt, ... }
+  tokensEnc   String?  @db.Text
+  // non-secret config: defaultProject, projectByMeetingType, fieldMapping, userMapping, channel, cloudId...
+  config      Json     @default("{}")
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, provider])
+}
+
+model ExternalTaskLink {
+  id         String   @id @default(cuid())
+  taskId     String
+  provider   String
+  externalId String
+  url        String?
+  lastSyncedStatus String?
+  createdAt  DateTime @default(now())
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@index([taskId])
+}
+
+model Reminder {
+  id          String          @id @default(cuid())
+  taskId      String
+  kind        ReminderKind
+  channel     ReminderChannel @default(EMAIL)
+  scheduledFor DateTime
+  sentAt      DateTime?
+  task        Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, kind, scheduledFor])
+  @@index([sentAt, scheduledFor])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  workspaceId String
+  actorId     String?
+  action      String
+  entity      String?
+  entityId    String?
+  meta        Json     @default("{}")
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model Subscription {
+  id                 String   @id @default(cuid())
+  workspaceId        String   @unique
+  plan               Plan     @default(FREE)
+  provider           String? // stripe | razorpay
+  customerId         String?
+  subscriptionId     String?
+  status             String   @default("active")
+  seats              Int      @default(1)
+  currentPeriodEnd   DateTime?
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  name        String
+  prefix      String // first chars of the key, safe to display
+  hash        String    @unique // sha256 of the full key; the key itself is shown once
+  scopes      String[]  @default(["read"])
+  createdById String?
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model WebhookEndpoint {
+  id          String    @id @default(cuid())
+  workspaceId String
+  url         String
+  secret      String // used to sign deliveries (HMAC-SHA256)
+  events      String[]
+  active      Boolean   @default(true)
+  failures    Int       @default(0)
+  lastStatus  Int?
+  lastAt      DateTime?
+  createdAt   DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}

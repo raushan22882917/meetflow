@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireCtx } from "@/lib/session";
+import { PageHeader } from "@/components/page-header";
+import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CompletionChart } from "./chart";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, ListTodo } from "lucide-react";
+
+const open = ["TODO", "IN_PROGRESS"] as const;
+
+export default async function Dashboard() {
+  const ctx = await requireCtx();
+  const ws = ctx.workspace.id;
+  const now = new Date();
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const end = new Date(now.getTime() - (7 - i) * 7 * 86400000);
+    return { end, start: new Date(end.getTime() - 7 * 86400000) };
+  });
+  const [openCount, overdue, upcoming, pending, recentTasks, recentMeetings, created, done] = await Promise.all([
+    db.task.count({ where: { workspaceId: ws, status: { in: [...open] } } }),
+    db.task.findMany({ where: { workspaceId: ws, status: { in: [...open] }, due: { lt: now } }, include: { owner: true }, orderBy: { due: "asc" }, take: 8 }),
+    db.meeting.findMany({ where: { workspaceId: ws, scheduledAt: { gte: now } }, orderBy: { scheduledAt: "asc" }, take: 5 }),
+    db.task.count({ where: { workspaceId: ws, status: "PENDING_REVIEW" } }),
+    db.task.findMany({ where: { workspaceId: ws, status: { in: [...open] } }, include: { owner: true }, orderBy: { due: { sort: "asc", nulls: "last" } }, take: 8 }),
+    db.meeting.findMany({ where: { workspaceId: ws, startedAt: { lte: now } }, orderBy: { startedAt: "desc" }, take: 5 }),
+    db.task.findMany({ where: { workspaceId: ws, createdAt: { gte: weeks[0].start }, status: { not: "REJECTED" } }, select: { createdAt: true } }),
+    db.task.findMany({ where: { workspaceId: ws, completedAt: { gte: weeks[0].start } }, select: { completedAt: true } }),
+  ]);
+  const chart = weeks.map((w) => {
+    const c = created.filter((t) => t.createdAt > w.start && t.createdAt <= w.end).length;
+    const d = done.filter((t) => t.completedAt! > w.start && t.completedAt! <= w.end).length;
+    return { week: w.end.toLocaleDateString("en", { month: "short", day: "numeric" }), created: c, completed: d };
+  });
+  const total = await db.task.count({ where: { workspaceId: ws, status: { notIn: ["PENDING_REVIEW", "REJECTED"] } } });
+  const completed = await db.task.count({ where: { workspaceId: ws, status: "DONE" } });
+  const rate = total ? Math.round((completed / total) * 100) : 0;
+
+  const stat = (label: string, value: string | number, Icon: typeof ListTodo, tint: string, href?: string, valueTone = "") => {
+    const body = (
+      <div className="flex items-center gap-4 p-5">
+        <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tint}`}><Icon className="h-5 w-5" /></div>
+        <div><div className={`text-3xl font-bold tracking-tight ${valueTone}`}>{value}</div><div className="text-sm text-muted-foreground">{label}</div></div>
+      </div>
+    );
+    return <Card className="transition-shadow hover:shadow-md">{href ? <Link href={href} className="block">{body}</Link> : body}</Card>;
+  };
+  return (
+    <>
+      <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
+      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stat("Open tasks", openCount, ListTodo, "bg-white/5 text-foreground ", "/tasks")}
+        {stat("Overdue", overdue.length, AlertTriangle, "bg-red-500/10 text-red-400 ", "/tasks?filter=overdue", overdue.length ? "text-red-400 " : "")}
+        {stat("Awaiting review", pending, ClipboardCheck, "bg-amber-500/10 text-amber-300 ", "/review", pending ? "text-amber-300 " : "")}
+        {stat("Completion rate", `${rate}%`, CheckCircle2, "bg-emerald-500/10 text-emerald-400 ")}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2"><CardHeader><CardTitle>Promises made vs kept (8 weeks)</CardTitle></CardHeader><CardBody><CompletionChart data={chart} /></CardBody></Card>
+        <Card>
+          <CardHeader><CardTitle>Upcoming meetings</CardTitle></CardHeader>
+          <CardBody className="space-y-2 text-sm">
+            {upcoming.map((m) => <div key={m.id} className="flex justify-between"><span>{m.title}</span><span className="text-muted-foreground">{m.scheduledAt?.toLocaleString()}</span></div>)}
+            {!upcoming.length && <p className="text-muted-foreground">None scheduled. Connect a calendar in Integrations.</p>}
+          </CardBody>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>Open tasks</CardTitle><Link className="text-xs text-primary" href="/tasks">All tasks</Link></CardHeader>
+          <div className="divide-y divide-border">
+            {recentTasks.map((t) => (
+              <div key={t.id} className="flex items-center justify-between p-3 text-sm">
+                <span>{t.title}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">{t.owner?.name ?? t.ownerName ?? "Unassigned"} {t.due && <Badge tone={t.due < now ? "red" : "gray"}>{t.due.toISOString().slice(0, 10)}</Badge>}</span>
+              </div>
+            ))}
+            {!recentTasks.length && <p className="p-4 text-sm text-muted-foreground">No open tasks.</p>}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Recent meetings</CardTitle></CardHeader>
+          <CardBody className="space-y-2 text-sm">
+            {recentMeetings.map((m) => <Link key={m.id} href={`/meetings/${m.id}`} className="block hover:underline">{m.title}</Link>)}
+            {!recentMeetings.length && <Link href="/meetings/new" className="text-primary">Add your first meeting →</Link>}
+          </CardBody>
+        </Card>
+      </div>
+    </>
+  );
+}

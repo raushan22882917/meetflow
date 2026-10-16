@@ -1,0 +1,141 @@
+import type { Page } from "playwright-core";
+import { meetingUrlFor, type Platform } from "./platform.js";
+
+export class JoinError extends Error {}
+
+type Opts = { url: string; name: string; consent: string; admitTimeoutMs: number; signedIn?: boolean };
+
+/**
+ * Best-effort guest-join automation for each platform's web client. Selectors target the UIs as of writing and WILL
+ * need maintenance as vendors change them — keep them isolated here. Everything optional (mic/cam toggles, chat) is
+ * non-fatal; only "could not get into the meeting" throws JoinError.
+ */
+const tryClick = async (page: Page, sels: string[], timeout = 1500) => {
+  for (const s of sels) {
+    const el = page.locator(s).first();
+    try { await el.click({ timeout }); return true; } catch { /* next */ }
+  }
+  return false;
+};
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (page: Page, sels: string[], timeout: number) => {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    for (const s of sels) if (await page.locator(s).first().isVisible().catch(() => false)) return s;
+    await sleep(500);
+  }
+  return null;
+};
+
+export async function join(page: Page, platform: Platform, o: Opts) {
+  await page.goto(meetingUrlFor(platform, o.url), { waitUntil: "domcontentloaded", timeout: 45_000 });
+  if (platform === "meet") await joinMeet(page, o);
+  else if (platform === "zoom") await joinZoom(page, o);
+  else await joinTeams(page, o);
+}
+
+/* ---------------- Google Meet ---------------- */
+const MEET_IN = ['button[aria-label*="Leave call" i]'];
+async function joinMeet(page: Page, o: Opts) {
+  await tryClick(page, ['button:has-text("Got it")', 'button:has-text("Dismiss")'], 1000);
+  const JOIN = ['button:has-text("Ask to join")', 'button:has-text("Join now")', 'button:has-text("Switch here")'];
+  // Guests see a name box; a signed-in bot account goes straight to the join button.
+  const first = await waitFor(page, ['input[aria-label="Your name"]', 'input[placeholder="Your name"]', ...JOIN], 25_000);
+  const body = async () => (await page.locator("body").innerText().catch(() => "")).slice(0, 400);
+  if (!first) throw new JoinError(`Could not find the Meet join screen. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
+  if (first.startsWith("input")) await page.fill(first, o.name);
+  const t = await body();
+  if (/you can't join this video call|can't join this video call/i.test(t) && !(await waitFor(page, JOIN, 500)))
+    throw new JoinError(o.signedIn
+      ? "Google refused the bot's account for this meeting. The host may restrict it to their organization, or Google asked the account to verify (re-run the login script)."
+      : "Google blocks anonymous guests for this meeting. Give the bot its own signed-in Google account (worker/README.md → \"Meet needs a signed-in bot account\").");
+  await tryClick(page, ['[aria-label*="Turn off microphone" i]'], 800);
+  await tryClick(page, ['[aria-label*="Turn off camera" i]'], 800);
+  if (!(await tryClick(page, JOIN, 5000))) throw new JoinError("Could not click Ask to join / Join now.");
+  await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
+  await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent);
+}
+export const meetEnded = async (page: Page) => {
+  // Redirected away from the call (landing page / home / feedback screen)?
+  if (!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i.test(page.url())) return true;
+  const t = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
+  if (/you left the meeting|you've left the meeting|the meeting has ended|meeting ended|you were removed|you've been removed|return to home screen|rejoin/.test(t)) return true;
+  return !(await page.locator(MEET_IN[0]).count().catch(() => 0));
+};
+export const meetAlone = async (page: Page) => page.getByText(/(you're|you’re) the only one here|everyone else (has )?left/i).first().isVisible().catch(() => false);
+
+/* ---------------- Zoom (web client) ---------------- */
+const ZOOM_IN = ['button[aria-label*="Leave" i]', "#wc-footer", ".footer__leave-btn", 'button:has-text("Leave")'];
+async function joinZoom(page: Page, o: Opts) {
+  await tryClick(page, ['button:has-text("Accept")', "#onetrust-accept-btn-handler"], 1000);
+  const nameBox = await waitFor(page, ["#input-for-name", 'input[placeholder*="name" i]'], 25_000);
+  if (!nameBox) throw new JoinError("Could not find the Zoom web-client join form (the host may disallow browser joins).");
+  await page.fill(nameBox, o.name);
+  await tryClick(page, ["button.preview-join-button", 'button:has-text("Join")'], 5000);
+  await admitted(page, ZOOM_IN, ["meeting has been ended", "invalid meeting", "Meeting passcode"], o.admitTimeoutMs, ['text=/Join Audio by Computer/i']);
+  await tryClick(page, ['button:has-text("Join Audio by Computer")', "button.join-audio-by-voip__join-btn"], 5000);
+  await tryClick(page, ['button[aria-label*="mute" i]'], 800);
+  await sendChat(page, ['button[aria-label*="chat" i]', 'button:has-text("Chat")'], ['div[aria-label*="message" i][contenteditable]', "textarea.chat-box__chat-textarea", 'textarea[placeholder*="Type message" i]'], o.consent);
+}
+export const zoomEnded = async (page: Page) => {
+  const t = await page.locator("body").innerText().catch(() => "");
+  return /meeting has been ended|host has ended|removed you from|You have left the meeting/i.test(t);
+};
+
+/* ---------------- Microsoft Teams (web) ---------------- */
+const TEAMS_IN = ['button#hangup-button', '[data-tid="hangup-main-btn"]', 'button[aria-label*="Leave" i]'];
+async function joinTeams(page: Page, o: Opts) {
+  await tryClick(page, ['button:has-text("Continue on this browser")', 'a:has-text("Continue on this browser")', '[data-tid="joinOnWeb"]'], 8000);
+  const nameBox = await waitFor(page, ['input[data-tid="prejoin-display-name-input"]', 'input[placeholder*="name" i]'], 30_000);
+  if (!nameBox) throw new JoinError("Could not find the Teams join form (tenant may require sign-in).");
+  await page.fill(nameBox, o.name);
+  await tryClick(page, ['[data-tid="toggle-mute"]', '[aria-label*="Mute" i]'], 800);
+  await tryClick(page, ['[data-tid="toggle-video"]', '[aria-label*="Turn camera off" i]'], 800);
+  if (!(await tryClick(page, ['[data-tid="prejoin-join-button"]', 'button:has-text("Join now")'], 5000))) throw new JoinError("Could not click Join now.");
+  await admitted(page, TEAMS_IN, ["can't join this meeting", "Meeting not found"], o.admitTimeoutMs);
+  await sendChat(page, ['button#chat-button', '[data-tid="chat-button"]'], ['[data-tid="ckeditor"]', 'div[role="textbox"]'], o.consent);
+}
+export const teamsEnded = async (page: Page) => !(await waitFor(page, TEAMS_IN, 1000));
+
+/* ---------------- shared ---------------- */
+async function admitted(page: Page, inMeeting: string[], fatalText: string[], timeout: number, alsoOk: string[] = []) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await waitFor(page, [...inMeeting, ...alsoOk], 700)) return;
+    const txt = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
+    for (const f of fatalText) if (txt.includes(f.toLowerCase())) throw new JoinError(`Join blocked: "${f}"`);
+  }
+  throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “Promisely Notetaker”.");
+}
+
+/** Post the recording notice in the meeting chat. Never fatal. */
+async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string) {
+  try {
+    await tryClick(page, openBtn, 3000);
+    const sel = await waitFor(page, inputSel, 4000);
+    if (!sel) {
+      // Diagnostics so selectors can be fixed from the logs.
+      const labels = await page.$$eval("button", (bs) => bs.map((b) => b.getAttribute("aria-label") || b.textContent?.trim() || "").filter(Boolean).slice(0, 40)).catch(() => []);
+      const boxes = await page.$$eval("textarea,[contenteditable=true],input[type=text]", (els) => els.map((e) => `${e.tagName}:${e.getAttribute("aria-label") ?? e.getAttribute("placeholder") ?? ""}`).slice(0, 10)).catch(() => []);
+      return console.warn("[chat] input not found; consent notice not posted. buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
+    }
+    await page.click(sel);
+    await page.keyboard.type(text, { delay: 5 });
+    await page.keyboard.press("Enter");
+  } catch (e) {
+    console.warn("[chat] failed:", (e as Error).message);
+  }
+}
+
+/** Click Leave so the bot disappears from the participant list instead of hanging around. Never throws. */
+export async function leave(page: Page, platform: Platform) {
+  const sels = platform === "meet" ? MEET_IN : platform === "zoom" ? ZOOM_IN : TEAMS_IN;
+  try {
+    if (await tryClick(page, sels, 2000)) {
+      await tryClick(page, ['button:has-text("Leave meeting")', 'button:has-text("Leave")'], 1500); // Zoom confirm
+      await sleep(1500);
+    }
+  } catch { /* closing the browser removes us anyway */ }
+}
+
+export const hasEnded = (p: Platform, page: Page) => (p === "meet" ? meetEnded(page) : p === "zoom" ? zoomEnded(page) : teamsEnded(page));

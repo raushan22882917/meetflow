@@ -1,0 +1,30 @@
+import { NextResponse } from "next/server";
+import { apiCtx } from "@/lib/session";
+import { decrypt } from "@/lib/crypto";
+import { getOAuthProvider } from "@/lib/integrations/oauth";
+import { saveIntegration } from "@/lib/integrations/store";
+import { assertIntegrationQuota } from "@/lib/billing";
+import { audit } from "@/lib/audit";
+import { handler } from "@/lib/api";
+import { HttpError } from "@/lib/rbac";
+
+export const GET = handler(async (req: Request, { params }: { params: { provider: string } }) => {
+  const ctx = await apiCtx("ADMIN");
+  const url = new URL(req.url);
+  const back = (q: string) => NextResponse.redirect(`${process.env.APP_URL}/integrations?${q}`);
+  if (url.searchParams.get("error")) return back(`error=${encodeURIComponent(url.searchParams.get("error")!)}`);
+  const p = getOAuthProvider(params.provider);
+  if (!p) throw new HttpError(404, "Unknown provider");
+  let st: { ws: string; uid: string; exp: number };
+  try {
+    st = JSON.parse(decrypt(url.searchParams.get("state") ?? ""));
+  } catch {
+    throw new HttpError(400, "Invalid state");
+  }
+  if (st.exp < Date.now() || st.ws !== ctx.workspace.id || st.uid !== ctx.user.id) throw new HttpError(400, "State mismatch or expired");
+  await assertIntegrationQuota(ctx.workspace.id, ctx.workspace.plan, params.provider);
+  const { tokens, config } = await p.exchangeCode(url.searchParams, `${process.env.APP_URL}/api/integrations/${params.provider}/callback`);
+  await saveIntegration(ctx.workspace.id, params.provider, p.kind, tokens, config ?? {});
+  await audit(ctx.workspace.id, ctx.user.id, "integration.connected", "integration", params.provider);
+  return back(`connected=${params.provider}`);
+});
