@@ -22,7 +22,13 @@ export const linear: PMAdapter = {
     const t = await api(f, "https://api.linear.app/oauth/token", {
       form: { grant_type: "authorization_code", client_id: env("LINEAR_CLIENT_ID"), client_secret: env("LINEAR_CLIENT_SECRET"), redirect_uri: redirectUri, code: params.get("code")! },
     });
-    return { tokens: { accessToken: t.access_token, ...(t.expires_in ? { expiresAt: Date.now() + t.expires_in * 1000 } : {}) } };
+    return { tokens: { accessToken: t.access_token, ...(t.refresh_token ? { refreshToken: t.refresh_token } : {}), ...(t.expires_in ? { expiresAt: Date.now() + t.expires_in * 1000 } : {}) } };
+  },
+  /** Linear access tokens can be short-lived; when a refresh token was issued, renew automatically. */
+  async refresh(tokens, f = fetch) {
+    if (!tokens.refreshToken) throw new Error("Linear token expired and no refresh token is stored. Reconnect Linear.");
+    const t = await api(f, "https://api.linear.app/oauth/token", { form: { grant_type: "refresh_token", client_id: env("LINEAR_CLIENT_ID"), client_secret: env("LINEAR_CLIENT_SECRET"), refresh_token: tokens.refreshToken } });
+    return { accessToken: t.access_token, refreshToken: t.refresh_token ?? tokens.refreshToken, ...(t.expires_in ? { expiresAt: Date.now() + t.expires_in * 1000 } : {}) };
   },
   async createTask(ctx, i) {
     const teamId = i.projectId ?? ctx.config.defaultProject;

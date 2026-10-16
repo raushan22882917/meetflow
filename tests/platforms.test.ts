@@ -128,3 +128,21 @@ describe("passwords", () => {
     expect(await hashPassword("same")).not.toBe(await hashPassword("same"));
   });
 });
+
+import { linear } from "@/lib/integrations/adapters/linear";
+describe("linear token lifecycle", () => {
+  it("stores the refresh token and expiry from the code exchange", async () => {
+    process.env.LINEAR_CLIENT_ID = "cid"; process.env.LINEAR_CLIENT_SECRET = "sec";
+    const { f } = mock([{ access_token: "a1", refresh_token: "r1", expires_in: 86400 }]);
+    const r = await linear.exchangeCode(new URLSearchParams({ code: "c" }), "https://x/cb", f);
+    expect(r.tokens).toMatchObject({ accessToken: "a1", refreshToken: "r1" });
+    expect(r.tokens.expiresAt! - Date.now()).toBeGreaterThan(80_000_000);
+  });
+  it("refreshes with the stored refresh token and keeps it when Linear doesn't rotate it", async () => {
+    const { f, calls } = mock([{ access_token: "a2", expires_in: 86400 }]);
+    const t = await linear.refresh!({ accessToken: "a1", refreshToken: "r1" }, f);
+    expect(t).toMatchObject({ accessToken: "a2", refreshToken: "r1" });
+    expect(String(calls[0].init.body)).toContain("grant_type=refresh_token");
+    await expect(linear.refresh!({ accessToken: "x" }, mock([]).f)).rejects.toThrow(/Reconnect/);
+  });
+});
