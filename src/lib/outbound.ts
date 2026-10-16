@@ -47,7 +47,7 @@ async function deliver(ep: { id: string; url: string; secret: string; failures: 
     try {
       const res = await fetch(ep.url, {
         method: "POST",
-        headers: { "content-type": "application/json", "user-agent": "Promisely-Webhooks/1", "x-webhook-signature": sign(ep.secret, body) },
+        headers: { "content-type": "application/json", "user-agent": "Notemaker-Webhooks/1", "x-webhook-signature": sign(ep.secret, body) },
         body, redirect: "manual", signal: AbortSignal.timeout(8000),
       });
       status = res.status;
@@ -73,6 +73,6 @@ export async function emitEvent(workspaceId: string, event: EventName, ids: { ta
 export async function sendTestEvent(endpointId: string, workspaceId: string) {
   const ep = await db.webhookEndpoint.findFirst({ where: { id: endpointId, workspaceId } });
   if (!ep) throw new HttpError(404, "Not found");
-  const body = JSON.stringify({ id: "evt_test", type: "ping", created: new Date().toISOString(), data: { message: "Hello from Promisely" } });
+  const body = JSON.stringify({ id: "evt_test", type: "ping", created: new Date().toISOString(), data: { message: "Hello from Notemaker" } });
   return { ok: await deliver(ep, body) };
 }

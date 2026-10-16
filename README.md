@@ -1,4 +1,4 @@
-# Promisely
+# Notemaker
 
 AI meeting-to-action for small teams. Every promise made in a meeting gets done: transcripts → structured tasks (owners, deadlines, priority) → one-click review → sync to your PM tool → automated follow-up until done.
 
@@ -95,7 +95,7 @@ Sign-in redirect URIs: `{APP_URL}/api/auth/callback/google` and `/api/auth/callb
 
 - **Google sign-in + Calendar + Sheets** — Google Cloud Console → OAuth consent screen → create *Web* client. Add redirect URIs for sign-in (`/api/auth/callback/google`), `google-calendar` and `sheets`. Enable the Calendar and Sheets APIs. Env: `GOOGLE_CLIENT_ID/SECRET`.
 - **Microsoft sign-in + Outlook** — Entra ID → App registration (multi-tenant) → redirect URIs `/api/auth/callback/azure-ad` and `/api/integrations/outlook-calendar/callback`; API permissions `User.Read`, `Calendars.Read`, `offline_access`. Env: `AZURE_AD_*`.
-- **Jira** — developer.atlassian.com → OAuth 2.0 (3LO) app; scopes `read:jira-work write:jira-work read:jira-user manage:jira-webhook offline_access`; callback `/api/integrations/jira/callback`. After connecting, pick the default project in Integrations; Promisely registers a dynamic webhook (needs a public `APP_URL`). Map assignees by email automatically or manually.
+- **Jira** — developer.atlassian.com → OAuth 2.0 (3LO) app; scopes `read:jira-work write:jira-work read:jira-user manage:jira-webhook offline_access`; callback `/api/integrations/jira/callback`. After connecting, pick the default project in Integrations; Notemaker registers a dynamic webhook (needs a public `APP_URL`). Map assignees by email automatically or manually.
 - **Notion** — notion.so/my-integrations → *Public* integration; redirect URI above. Share your tasks database with the integration. Database needs properties `Name` (title), `Status` (status or select), `Owner` (people), `Due` (date), `Priority` (select) — rename via **Field mapping**. For two-way sync, add a Notion webhook subscription pointing at the URL shown in Integrations (the polling cron heals missed events).
 - **Asana** — app console → OAuth app; redirect URI above. Webhook is registered automatically when you select a project.
 - **Trello** — trello.com/power-ups/admin → API key (`TRELLO_API_KEY`); add your app origin to *Allowed origins*. Connect, then choose a list (its board is remembered, enabling the webhook and member mapping).

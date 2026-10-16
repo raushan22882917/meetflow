@@ -1,11 +1,11 @@
-# Promisely bot worker (self-hosted)
+# Notemaker bot worker (self-hosted)
 
-Joins Zoom, Google Meet and Microsoft Teams calls **as a named guest** ("Promisely Notetaker (recording)"), posts your recording-consent message in the meeting chat, records the audio, transcribes it, and sends the transcript to Promisely for task extraction. No third-party bot vendor.
+Joins Zoom, Google Meet and Microsoft Teams calls **as a named guest** ("Notemaker Bot (recording)"), posts your recording-consent message in the meeting chat, records the audio, transcribes it, and sends the transcript to Notemaker for task extraction. No third-party bot vendor.
 
 ```
-Promisely app ──(POST /api/worker/claim)──► worker ──► Chromium (Xvfb) joins the call as a guest
+Notemaker app ──(POST /api/worker/claim)──► worker ──► Chromium (Xvfb) joins the call as a guest
                                                          PulseAudio null sink ──► ffmpeg (opus)
-Promisely app ◄─(POST /api/worker/complete)── worker ◄── Deepgram (diarized) or Whisper
+Notemaker app ◄─(POST /api/worker/complete)── worker ◄── Deepgram (diarized) or Whisper
 ```
 
 ## Run it
@@ -43,6 +43,6 @@ Google blocks most **anonymous** guests ("You can't join this video call"), espe
 1. Create a dedicated account (e.g. `notetaker@yourcompany.com`). Don't use a personal one.
 2. On your computer: `cd worker && npm install && npx tsx scripts/save-google-login.ts`. A Chrome window opens; sign in, press Enter. It writes `google-state.b64`.
 3. Set it on the worker: `railway variable set --service bot-worker GOOGLE_STORAGE_STATE_B64="$(cat google-state.b64)"` (or paste into your host's env), then delete the file.
-4. The bot now joins as that account and shows its Google display name (set the account's name to "Promisely Notetaker"). The host still has to admit it unless the account is in the host's organization or on the invite list. **Inviting the bot's email to the calendar event** lets it in without admission in many setups.
+4. The bot now joins as that account and shows its Google display name (set the account's name to "Notemaker Bot"). The host still has to admit it unless the account is in the host's organization or on the invite list. **Inviting the bot's email to the calendar event** lets it in without admission in many setups.
 
 Sessions can expire or trigger a Google security check from a new location; if joins start failing again, re-run the script. Zoom and Teams guests are less restricted, but tenants can require sign-in there too.

@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbLd, faqLd, pageMeta, softwareLd } from "@/lib/seo";
 import { PricingTable } from "./pricing-table";
 
-export const metadata = pageMeta({ title: "Pricing: free plan, Pro $12 and Business $25 per user", description: `Promisely pricing: Free (5 meetings a month, 1 integration), Pro $12 per user per month (₹799) with unlimited meetings and all integrations, Business $25 (₹1,999) with analytics, audit log and retention policies.`, path: "/pricing" });
+export const metadata = pageMeta({ title: "Pricing: free plan, Pro $12 and Business $25 per user", description: `Notemaker pricing: Free (5 meetings a month, 1 integration), Pro $12 per user per month (₹799) with unlimited meetings and all integrations, Business $25 (₹1,999) with analytics, audit log and retention policies.`, path: "/pricing" });
 
 const faqs = [
   ["Is there a free trial?", "The Free plan is permanent: 5 meetings a month and one integration. Upgrade when you outgrow it."],

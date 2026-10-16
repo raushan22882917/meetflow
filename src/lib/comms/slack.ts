@@ -49,7 +49,7 @@ export async function postMeetingSummary(workspaceId: string, meeting: Meeting, 
     blocks: [
       { type: "header", text: { type: "plain_text", text: `📝 ${meeting.title}`.slice(0, 150) } },
       { type: "section", text: { type: "mrkdwn", text: (meeting.summary ?? "").slice(0, 2800) || "_No summary_" } },
-      { type: "section", text: { type: "mrkdwn", text: `*${taskCount}* action items · <${process.env.APP_URL}/meetings/${meeting.id}|Open in Promisely>` } },
+      { type: "section", text: { type: "mrkdwn", text: `*${taskCount}* action items · <${process.env.APP_URL}/meetings/${meeting.id}|Open in Notemaker>` } },
     ],
   });
   return true;

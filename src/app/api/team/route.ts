@@ -26,7 +26,7 @@ export const POST = handler(async (req: Request) => {
       update: { role },
       create: { workspaceId: ctx.workspace.id, email: e, role },
     });
-    await sendEmail(e, `${ctx.user.name ?? "A teammate"} invited you to ${ctx.workspace.name} on Promisely`,
+    await sendEmail(e, `${ctx.user.name ?? "A teammate"} invited you to ${ctx.workspace.name} on Notemaker`,
       `<p>Join the workspace: <a href="${process.env.APP_URL}/login">${process.env.APP_URL}/login</a> (sign in with ${e}).</p>`);
   }
   await audit(ctx.workspace.id, ctx.user.id, "member.invited", "user", e, { role });

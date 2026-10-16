@@ -1,6 +1,6 @@
 import { SiteFooter, SiteHeader } from "./chrome";
 
-export const COMPANY = () => process.env.COMPANY_NAME || "Promisely";
+export const COMPANY = () => process.env.COMPANY_NAME || "Notemaker";
 export const SUPPORT = () => process.env.SUPPORT_EMAIL || process.env.SMTP_USER || "support@autobot360.com";
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {

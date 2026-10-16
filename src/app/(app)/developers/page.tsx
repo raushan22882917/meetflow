@@ -15,7 +15,7 @@ export default async function Developers() {
   const base = process.env.APP_URL ?? "http://localhost:3000";
   return (
     <>
-      <PageHeader title="Developers" sub="Use Promisely from your own software: REST API, webhooks, and an MCP server for AI assistants." />
+      <PageHeader title="Developers" sub="Use Notemaker from your own software: REST API, webhooks, and an MCP server for AI assistants." />
       <DevelopersView
         admin={admin} base={base}
         keys={keys.map((k) => ({ id: k.id, name: k.name, prefix: k.prefix, scopes: k.scopes, lastUsedAt: k.lastUsedAt?.toISOString() ?? null, createdAt: k.createdAt.toISOString() }))}

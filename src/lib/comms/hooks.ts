@@ -29,7 +29,7 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt
 export function render(provider: HookProvider, m: Rich) {
   const links = m.links ?? [];
   if (provider === "discord")
-    return { username: "Promisely", embeds: [{ title: m.title.slice(0, 250), description: [m.text, links.map((l) => `[${l.label}](${l.url})`).join("  ·  ")].filter(Boolean).join("\n\n").slice(0, 4000), color: 0x6366f1 }] };
+    return { username: "Notemaker", embeds: [{ title: m.title.slice(0, 250), description: [m.text, links.map((l) => `[${l.label}](${l.url})`).join("  ·  ")].filter(Boolean).join("\n\n").slice(0, 4000), color: 0x6366f1 }] };
   if (provider === "gchat")
     return { cardsV2: [{ cardId: "af", card: { header: { title: m.title.slice(0, 200) }, sections: [{ widgets: [{ textParagraph: { text: esc(m.text).replace(/\n/g, "<br>") } }, ...(links.length ? [{ buttonList: { buttons: links.map((l) => ({ text: l.label, onClick: { openLink: { url: l.url } } })) } }] : [])] }] } }] };
   return { text: `<b>${esc(m.title)}</b>\n${esc(m.text)}`, parse_mode: "HTML", disable_web_page_preview: true, ...(links.length ? { reply_markup: { inline_keyboard: [links.map((l) => ({ text: l.label, url: l.url }))] } } : {}) };
@@ -64,7 +64,7 @@ export const taskRich = (task: Task, intro: string, ownerLabel: string): Rich =>
 export const summaryRich = (m: Meeting, taskCount: number): Rich => ({
   title: `📝 ${m.title}`,
   text: `${(m.summary ?? "").slice(0, 1500)}\n\n${taskCount} action items`,
-  links: [{ label: "Open in Promisely", url: `${process.env.APP_URL}/meetings/${m.id}` }],
+  links: [{ label: "Open in Notemaker", url: `${process.env.APP_URL}/meetings/${m.id}` }],
 });
 
 /** Meeting summary to every connected hook platform; failures are logged, never thrown. */

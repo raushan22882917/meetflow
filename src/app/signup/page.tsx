@@ -5,7 +5,7 @@ import { pageMeta } from "@/lib/seo";
 import { AuthShell } from "@/components/site/chrome";
 import { AuthForm } from "../login/buttons";
 
-export const metadata = pageMeta({ title: "Create your free account", description: "Create a free Promisely account: 5 meetings a month, no card needed.", path: "/signup", noindex: false });
+export const metadata = pageMeta({ title: "Create your free account", description: "Create a free Notemaker account: 5 meetings a month, no card needed.", path: "/signup", noindex: false });
 
 export default async function Signup() {
   if (await getServerSession(authOptions)) redirect("/dashboard");

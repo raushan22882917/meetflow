@@ -23,5 +23,5 @@ export const GET = handler(async () => {
     tasks: tasks.map((t) => ({ id: t.id, meetingId: t.meetingId, title: t.title, description: t.description, status: t.status, priority: t.priority, owner: t.ownerName ?? t.ownerEmail, due: t.due, completedAt: t.completedAt, sourceQuote: t.sourceQuote, external: t.links.map((l) => ({ provider: l.provider, id: l.externalId, url: l.url })) })),
     decisions,
   };
-  return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="promisely-workspace-export.json"' } });
+  return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="notemaker-workspace-export.json"' } });
 });

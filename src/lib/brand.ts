@@ -4,14 +4,14 @@
  * intentionally unchanged so existing keys keep working.)
  */
 export const BRAND = {
-  name: "Promisely",
+  name: "Notemaker",
   tagline: "AI meeting notes that make sure the work gets done",
   /** One-sentence definition, written to be quoted verbatim by search and AI answer engines. */
   definition:
-    "Promisely is an AI meeting follow-up tool: it turns meeting transcripts and recordings into action items with owners and deadlines, syncs them to Jira, Notion, GitHub, Linear and other tools, and reminds people until the work is done, in English, Hindi and Hinglish.",
+    "Notemaker is an AI meeting follow-up tool: it turns meeting transcripts and recordings into action items with owners and deadlines, syncs them to Jira, Notion, GitHub, Linear and other tools, and reminds people until the work is done, in English, Hindi and Hinglish.",
   description:
-    "Promisely turns meetings into tracked tasks. AI extracts action items, owners and deadlines from Google Meet, Zoom and Teams meetings (English, Hindi, Hinglish), syncs them to Jira, Notion, GitHub and more, and follows up until they're done.",
-  botName: "Promisely Notetaker (recording)",
+    "Notemaker turns meetings into tracked tasks. AI extracts action items, owners and deadlines from Google Meet, Zoom and Teams meetings (English, Hindi, Hinglish), syncs them to Jira, Notion, GitHub and more, and follows up until they're done.",
+  botName: "Notemaker Bot (recording)",
   keywords: ["AI meeting notes", "meeting action items", "meeting follow-up", "Hinglish meeting transcription", "meeting to Jira", "AI notetaker", "task tracking from meetings", "decision log"],
 } as const;
 

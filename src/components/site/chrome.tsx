@@ -10,7 +10,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 px-4 pt-4">
       <div className="relative mx-auto flex max-w-5xl items-center justify-between rounded-2xl border border-border bg-background/70 px-4 py-2.5 backdrop-blur-xl">
-        <Link href="/" aria-label="Promisely home" className="px-1"><Logo size={26} /></Link>
+        <Link href="/" aria-label="Notemaker home" className="px-1"><Logo size={26} /></Link>
         <nav className="hidden items-center gap-1 text-sm md:flex">
           {LINKS.map(([href, label]) => <Link key={href} href={href} className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">{label}</Link>)}
         </nav>
@@ -34,7 +34,7 @@ export function SiteFooter() {
         <div className={col}><div className="eyebrow mb-3">Legal</div><Link className="block hover:text-foreground" href="/privacy">Privacy</Link><Link className="block hover:text-foreground" href="/terms">Terms</Link></div>
         <div className={col}><div className="eyebrow mb-3">Account</div><Link className="block hover:text-foreground" href="/login">Log in</Link><Link className="block hover:text-foreground" href="/signup">Sign up</Link></div>
       </div>
-      <p className="mt-12 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Promisely</p>
+      <p className="mt-12 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Notemaker</p>
     </footer>
   );
 }

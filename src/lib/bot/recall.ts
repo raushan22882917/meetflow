@@ -18,7 +18,7 @@ export async function createBot(opts: { meetingUrl: string; joinAt?: Date | null
     headers: auth(),
     json: {
       meeting_url: opts.meetingUrl,
-      bot_name: "Promisely Notetaker (recording)",
+      bot_name: "Notemaker Bot (recording)",
       recording_config: { transcript: { provider: { recallai_streaming: { language_code: "auto" } } } },
       chat: { on_bot_join: { send_to: "everyone", message: opts.consentMessage } },
       ...join,

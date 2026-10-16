@@ -17,12 +17,12 @@ describe("email transport", () => {
   });
 
   it("sends through SMTP with STARTTLS on 587 and a plain-text alternative", async () => {
-    Object.assign(env, { SMTP_HOST: "smtp.gmail.com", SMTP_PORT: "587", SMTP_USER: "bot@acme.com", SMTP_PASS: "app-pass", EMAIL_FROM: "Promisely <bot@acme.com>" });
+    Object.assign(env, { SMTP_HOST: "smtp.gmail.com", SMTP_PORT: "587", SMTP_USER: "bot@acme.com", SMTP_PASS: "app-pass", EMAIL_FROM: "Notemaker <bot@acme.com>" });
     const m = await load();
     await m.sendEmail("you@x.com", "Hi", "<h2>Reset</h2><p>Click <a href='https://a.test/x'>here</a></p>");
     expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({ host: "smtp.gmail.com", port: 587, secure: false, auth: { user: "bot@acme.com", pass: "app-pass" } }));
     const msg = sendMail.mock.calls[0][0] as any;
-    expect(msg).toMatchObject({ from: "Promisely <bot@acme.com>", to: "you@x.com", subject: "Hi" });
+    expect(msg).toMatchObject({ from: "Notemaker <bot@acme.com>", to: "you@x.com", subject: "Hi" });
     expect(msg.text).toContain("Reset");
     expect(msg.text).not.toContain("<");
   });

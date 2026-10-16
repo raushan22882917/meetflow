@@ -15,7 +15,7 @@ export async function defaultPmIntegration(workspaceId: string, preferred?: stri
   return all.find((i) => i.provider === preferred) ?? all.find((i) => i.isDefault) ?? all[0] ?? null;
 }
 
-/** Promisely member → external user id, auto-mapping by email on first use. */
+/** Notemaker member → external user id, auto-mapping by email on first use. */
 async function externalUserId(i: Integration, userId: string | null, email: string | null): Promise<string | null> {
   if (!userId) return null;
   const m = await db.membership.findFirst({ where: { workspaceId: i.workspaceId, userId } });
@@ -84,7 +84,7 @@ export async function pushTaskUpdate(taskId: string) {
   }
 }
 
-/** Inbound: external tool says this item changed status. Marks done in Promisely and stops reminders. */
+/** Inbound: external tool says this item changed status. Marks done in Notemaker and stops reminders. */
 export async function applyExternalStatus(provider: string, externalId: string, status: PmStatus) {
   const link = await db.externalTaskLink.findUnique({ where: { provider_externalId: { provider, externalId } }, include: { task: true } });
   if (!link) return false;

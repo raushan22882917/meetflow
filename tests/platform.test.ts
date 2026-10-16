@@ -79,7 +79,7 @@ describe("mcp", () => {
   it("initializes and negotiates protocol version", async () => {
     const r: any = await handleRpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }, readOnly);
     expect(r.result.protocolVersion).toBe("2025-03-26");
-    expect(r.result.serverInfo.name).toBe("promisely");
+    expect(r.result.serverInfo.name).toBe("notemaker");
     expect(r.result.capabilities.tools).toBeTruthy();
     expect(((await handleRpc({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999" } }, readOnly)) as any).result.protocolVersion).toBe("2025-06-18");
   });

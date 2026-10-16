@@ -106,6 +106,6 @@ describe("marketing claims match what the product enforces", () => {
   });
   it("no leftover old brand in user-facing content", () => {
     const all = JSON.stringify([FAQS, GUIDES, CONNECT_PAGES, PLAN_CARDS, BRAND]);
-    expect(all).not.toMatch(/ActionFlow/);
+    expect(all).not.toMatch(/ActionFlow|Promisely/);
   });
 });

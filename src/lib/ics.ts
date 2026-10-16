@@ -30,7 +30,7 @@ const fold = (l: string) => (l.length <= 74 ? l : l.match(/.{1,73}/g)!.join("\r\
 
 export function buildIcs(tasks: { id: string; title: string; description: string | null; due: Date; priority: string; status: string; workspaceName: string }[], name: string) {
   const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Promisely//Tasks//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${esc(name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Notemaker//Tasks//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${esc(name)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   for (const t of tasks) {
     const start = new Date(Date.UTC(t.due.getUTCFullYear(), t.due.getUTCMonth(), t.due.getUTCDate()));
     const end = new Date(start.getTime() + 86400000);

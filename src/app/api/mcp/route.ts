@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     c = await authenticateKey(req, "read");
   } catch (e) {
     const s = e instanceof HttpError ? e.status : 500;
-    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: e instanceof HttpError ? e.message : "Auth failed" } }, { status: s, headers: { ...CORS, "www-authenticate": 'Bearer realm="promisely"' } });
+    return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: e instanceof HttpError ? e.message : "Auth failed" } }, { status: s, headers: { ...CORS, "www-authenticate": 'Bearer realm="notemaker"' } });
   }
   let body: any;
   try { body = await req.json(); } catch { return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400, headers: CORS }); }

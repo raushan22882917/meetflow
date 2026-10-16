@@ -6,7 +6,7 @@ import { CONNECTIONS } from "@/lib/docs-content";
 import { toolList } from "@/lib/mcp";
 import { pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "Developer documentation for Promisely: REST API with OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and step-by-step setup for every integration.", path: "/docs" });
+export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "Developer documentation for Notemaker: REST API with OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and step-by-step setup for every integration.", path: "/docs" });
 
 const base = () => process.env.APP_URL ?? "http://localhost:3000";
 const Code = ({ children }: { children: string }) => <pre className="my-3 overflow-x-auto rounded-xl border border-border bg-card/70 p-4 font-mono text-xs leading-relaxed text-foreground/90">{children}</pre>;
@@ -33,8 +33,8 @@ export default function Docs() {
 
         <main className="min-w-0 flex-1">
           <p className="eyebrow">Documentation</p>
-          <h1 className="font-display mt-2 text-5xl">Build on Promisely</h1>
-          <P>Promisely turns meetings into tracked tasks: it extracts decisions and action items from a transcript, lets you review them, pushes them to your project tool, and follows up until they are done. Everything the app does is also available to your own software through a REST API, signed webhooks, and an MCP server for AI assistants.</P>
+          <h1 className="font-display mt-2 text-5xl">Build on Notemaker</h1>
+          <P>Notemaker turns meetings into tracked tasks: it extracts decisions and action items from a transcript, lets you review them, pushes them to your project tool, and follows up until they are done. Everything the app does is also available to your own software through a REST API, signed webhooks, and an MCP server for AI assistants.</P>
           <Code>{`meeting / transcript ──► AI extraction ──► review ──► Jira · Notion · Asana · Linear …
                                                 │              │
                        REST API ◄───────────────┤              ├──► Slack · Teams · WhatsApp · email reminders
@@ -124,7 +124,7 @@ Content-Type: application/json
           <P>The signature is <code className={code}>HMAC-SHA256(secret, timestamp + "." + rawBody)</code> in hex. Reject requests whose timestamp is more than 5 minutes old. Always verify against the <b>raw</b> body.</P>
           <Code>{`// Node / Express
 import { createHmac, timingSafeEqual } from "crypto";
-app.post("/hooks/promisely", express.raw({ type: "application/json" }), (req, res) => {
+app.post("/hooks/notemaker", express.raw({ type: "application/json" }), (req, res) => {
   const [t, v1] = req.get("X-Webhook-Signature").split(",").map(p => p.split("=")[1]);
   const expected = createHmac("sha256", process.env.AF_WEBHOOK_SECRET).update(t + "." + req.body).digest("hex");
   const ok = expected.length === v1.length && timingSafeEqual(Buffer.from(expected), Buffer.from(v1))
@@ -141,17 +141,17 @@ def verify(secret, header, raw_body: bytes) -> bool:
     return hmac.compare_digest(expected, parts["v1"]) and abs(time.time() - int(parts["t"])) < 300`}</Code>
 
           <H2 id="mcp">MCP server (for AI assistants)</H2>
-          <P>Promisely ships a remote <b>Model Context Protocol</b> server so assistants like Claude and Cursor can answer &quot;what&apos;s overdue?&quot;, &quot;what did we decide about pricing?&quot; and create or complete tasks. Endpoint: <code className={code}>{B}/api/mcp</code> (Streamable HTTP, stateless). Authenticate with the same API key; its scopes limit which tools work, so give assistants a <b>read-only</b> key unless you want them to change things.</P>
+          <P>Notemaker ships a remote <b>Model Context Protocol</b> server so assistants like Claude and Cursor can answer &quot;what&apos;s overdue?&quot;, &quot;what did we decide about pricing?&quot; and create or complete tasks. Endpoint: <code className={code}>{B}/api/mcp</code> (Streamable HTTP, stateless). Authenticate with the same API key; its scopes limit which tools work, so give assistants a <b>read-only</b> key unless you want them to change things.</P>
           <H3>Connect</H3>
           <Code>{`# Claude Code
-claude mcp add --transport http promisely ${B}/api/mcp \\
+claude mcp add --transport http notemaker ${B}/api/mcp \\
   --header "Authorization: Bearer af_YOUR_KEY"`}</Code>
           <Code>{`// Claude Desktop → Settings → Developer → Edit Config
-{ "mcpServers": { "promisely": {
+{ "mcpServers": { "notemaker": {
     "command": "npx",
     "args": ["-y", "mcp-remote", "${B}/api/mcp", "--header", "Authorization: Bearer af_YOUR_KEY"] } } }`}</Code>
           <Code>{`// Cursor → ~/.cursor/mcp.json
-{ "mcpServers": { "promisely": { "url": "${B}/api/mcp", "headers": { "Authorization": "Bearer af_YOUR_KEY" } } } }`}</Code>
+{ "mcpServers": { "notemaker": { "url": "${B}/api/mcp", "headers": { "Authorization": "Bearer af_YOUR_KEY" } } } }`}</Code>
           <P>Anything else that speaks MCP over HTTP works the same way. You can also test by hand:</P>
           <Code>{`curl ${B}/api/mcp -H "Authorization: Bearer af_YOUR_KEY" -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}</Code>

@@ -81,7 +81,7 @@ export async function reminderSweep(now = new Date()) {
       try {
         if (d.kind === "ESCALATION") {
           if (target.email)
-            await sendEmail(target.email, `Overdue: ${t.title}`, `<p>${INTRO.ESCALATION}.</p><p><b>${t.title}</b> (owner: ${t.owner?.name ?? t.ownerName}) was due ${t.due!.toISOString().slice(0, 10)} and is still open.</p><p><a href="${process.env.APP_URL}/tasks">Open Promisely</a></p>`);
+            await sendEmail(target.email, `Overdue: ${t.title}`, `<p>${INTRO.ESCALATION}.</p><p><b>${t.title}</b> (owner: ${t.owner?.name ?? t.ownerName}) was due ${t.due!.toISOString().slice(0, 10)} and is still open.</p><p><a href="${process.env.APP_URL}/tasks">Open Notemaker</a></p>`);
         } else {
           await notifyTaskOwner(t as Task, INTRO[d.kind]);
         }
@@ -112,7 +112,7 @@ export async function dailyDigestSweep(now = new Date()) {
     const tasks = await db.task.findMany({ where: { workspaceId: m.workspaceId, ownerId: m.userId, status: { in: ["TODO", "IN_PROGRESS"] } }, orderBy: { due: { sort: "asc", nulls: "last" } }, take: 25 });
     if (!tasks.length) continue;
     const li = tasks.map((t) => `<li>${t.due && t.due < now ? "🔴 " : ""}${t.title.replace(/</g, "&lt;")} <small>${t.due ? "due " + t.due.toISOString().slice(0, 10) : "no deadline"}</small></li>`).join("");
-    await sendEmail(m.user.email, `Your open tasks today (${tasks.length})`, `<h3>Your open tasks today</h3><ul>${li}</ul><p><a href="${process.env.APP_URL}/tasks?owner=me">Open Promisely</a></p>`);
+    await sendEmail(m.user.email, `Your open tasks today (${tasks.length})`, `<h3>Your open tasks today</h3><ul>${li}</ul><p><a href="${process.env.APP_URL}/tasks?owner=me">Open Notemaker</a></p>`);
     await audit(m.workspaceId, m.userId, "digest.sent", "digest", key);
     sent++;
   }

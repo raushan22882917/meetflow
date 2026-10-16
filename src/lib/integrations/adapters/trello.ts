@@ -10,7 +10,7 @@ export const trello: PMAdapter = {
   // Trello's auth returns the token in the URL fragment, so we bounce through a client page that forwards it.
   authUrl(state, redirectUri) {
     const ret = `${new URL(redirectUri).origin}/integrations/trello-callback?state=${encodeURIComponent(state)}`;
-    return `https://trello.com/1/authorize?${new URLSearchParams({ expiration: "never", name: "Promisely", scope: "read,write", response_type: "token", key: env("TRELLO_API_KEY"), callback_method: "fetch", return_url: ret })}`;
+    return `https://trello.com/1/authorize?${new URLSearchParams({ expiration: "never", name: "Notemaker", scope: "read,write", response_type: "token", key: env("TRELLO_API_KEY"), callback_method: "fetch", return_url: ret })}`;
   },
   async exchangeCode(params) {
     const token = params.get("token");
@@ -50,7 +50,7 @@ export const trello: PMAdapter = {
   },
   async registerWebhook(ctx, url, config) {
     if (!config.boardId) return;
-    const r = await api(ctx.fetch, `${B}/webhooks?${q(ctx, { callbackURL: url, idModel: config.boardId, description: "Promisely" })}`, { method: "POST" });
+    const r = await api(ctx.fetch, `${B}/webhooks?${q(ctx, { callbackURL: url, idModel: config.boardId, description: "Notemaker" })}`, { method: "POST" });
     return { webhookId: r.id };
   },
   async handleWebhook(req) {

@@ -34,9 +34,9 @@ export function DevelopersView({ admin, base, keys, hooks }: { admin: boolean; b
   }
   const keyForSnippet = fresh || "af_YOUR_KEY";
   const snippets: Record<string, string> = {
-    "claude-code": `claude mcp add --transport http promisely ${base}/api/mcp \\\n  --header "Authorization: Bearer ${keyForSnippet}"`,
-    "claude-desktop": `{\n  "mcpServers": {\n    "promisely": {\n      "command": "npx",\n      "args": ["-y", "mcp-remote", "${base}/api/mcp",\n               "--header", "Authorization: Bearer ${keyForSnippet}"]\n    }\n  }\n}`,
-    cursor: `{\n  "mcpServers": {\n    "promisely": {\n      "url": "${base}/api/mcp",\n      "headers": { "Authorization": "Bearer ${keyForSnippet}" }\n    }\n  }\n}`,
+    "claude-code": `claude mcp add --transport http notemaker ${base}/api/mcp \\\n  --header "Authorization: Bearer ${keyForSnippet}"`,
+    "claude-desktop": `{\n  "mcpServers": {\n    "notemaker": {\n      "command": "npx",\n      "args": ["-y", "mcp-remote", "${base}/api/mcp",\n               "--header", "Authorization: Bearer ${keyForSnippet}"]\n    }\n  }\n}`,
+    cursor: `{\n  "mcpServers": {\n    "notemaker": {\n      "url": "${base}/api/mcp",\n      "headers": { "Authorization": "Bearer ${keyForSnippet}" }\n    }\n  }\n}`,
     curl: `curl -s ${base}/api/v1/tasks?status=TODO \\\n  -H "Authorization: Bearer ${keyForSnippet}"`,
   };
 
@@ -82,7 +82,7 @@ export function DevelopersView({ admin, base, keys, hooks }: { admin: boolean; b
             <CardBody className="space-y-3">
               <p className="text-xs text-muted-foreground">We POST signed JSON to your URL when things happen. Verify the <code>X-Webhook-Signature</code> header with the endpoint secret (see docs).</p>
               <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); if (await call("/api/webhook-endpoints", "POST", { url, events: evs })) setUrl(""); }}>
-                <div><Label>Endpoint URL (https)</Label><Input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourapp.com/hooks/promisely" /></div>
+                <div><Label>Endpoint URL (https)</Label><Input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://yourapp.com/hooks/notemaker" /></div>
                 <div className="flex flex-wrap gap-3 text-xs">{EVENTS.map((ev) => <label key={ev}><input type="checkbox" checked={evs.includes(ev)} onChange={(e) => setEvs(e.target.checked ? [...evs, ev] : evs.filter((x) => x !== ev))} /> {ev}</label>)}</div>
                 <Button disabled={!evs.length}>Add endpoint</Button>
               </form>

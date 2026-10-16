@@ -46,7 +46,7 @@ export function openApi(baseUrl: string) {
   }
   return {
     openapi: "3.1.0",
-    info: { title: "Promisely API", version: "1.0.0", description: "Turn meetings into tracked, followed-up tasks from your own software." },
+    info: { title: "Notemaker API", version: "1.0.0", description: "Turn meetings into tracked, followed-up tasks from your own software." },
     servers: [{ url: `${baseUrl}/api/v1` }],
     components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "API key from Developers → API keys (af_…)" } } },
     paths,

@@ -1,13 +1,13 @@
 import { pageMeta } from "@/lib/seo";
 import { COMPANY, LegalPage, SUPPORT } from "@/components/site/legal";
 
-export const metadata = pageMeta({ title: "Privacy Policy", description: "How Promisely collects, uses, secures and deletes personal data, including meeting transcripts, and your rights under GDPR and India's DPDP Act.", path: "/privacy" });
+export const metadata = pageMeta({ title: "Privacy Policy", description: "How Notemaker collects, uses, secures and deletes personal data, including meeting transcripts, and your rights under GDPR and India's DPDP Act.", path: "/privacy" });
 
 export default function Privacy() {
   const c = COMPANY();
   return (
     <LegalPage title="Privacy Policy" updated="October 2026">
-      <p>{c} ("we") provides Promisely, which turns meeting transcripts into tracked tasks. This policy explains what we collect, why, who processes it, and your rights (including under the GDPR and India's Digital Personal Data Protection Act, 2023).</p>
+      <p>{c} ("we") provides Notemaker, which turns meeting transcripts into tracked tasks. This policy explains what we collect, why, who processes it, and your rights (including under the GDPR and India's Digital Personal Data Protection Act, 2023).</p>
       <h2>What we collect</h2>
       <ul>
         <li><b>Account data:</b> name, email, password hash (never the password), time zone, optional phone number for WhatsApp reminders.</li>
@@ -31,7 +31,7 @@ export default function Privacy() {
       <h2>International transfers</h2>
       <p>Our providers may process data outside your country. Where required we rely on appropriate safeguards such as standard contractual clauses.</p>
       <h2>Children</h2>
-      <p>Promisely is for business use and not directed at children under 16.</p>
+      <p>Notemaker is for business use and not directed at children under 16.</p>
       <h2>Changes and contact</h2>
       <p>We will notify you of material changes. Questions or requests: {SUPPORT()}.</p>
     </LegalPage>

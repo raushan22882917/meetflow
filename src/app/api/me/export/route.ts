@@ -14,6 +14,6 @@ export const GET = handler(async () => {
     db.auditLog.findMany({ where: { actorId: ctx.user.id }, select: { action: true, entity: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 1000 }),
   ]);
   return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), user, memberships, tasksOwned: tasks, meetingsOrganized: organized, activity: audit }, null, 2), {
-    headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="promisely-my-data.json"' },
+    headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="notemaker-my-data.json"' },
   });
 });
