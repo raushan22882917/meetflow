@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { apiCtx } from "@/lib/session";
 import { decrypt } from "@/lib/crypto";
 import { getOAuthProvider } from "@/lib/integrations/oauth";
+import { isEnabled } from "@/lib/integrations/enabled";
 import { saveIntegration } from "@/lib/integrations/store";
 import { assertIntegrationQuota } from "@/lib/billing";
 import { audit } from "@/lib/audit";
@@ -13,7 +14,7 @@ export const GET = handler(async (req: Request, { params }: { params: { provider
   const url = new URL(req.url);
   const back = (q: string) => NextResponse.redirect(`${process.env.APP_URL}/integrations?${q}`);
   if (url.searchParams.get("error")) return back(`error=${encodeURIComponent(url.searchParams.get("error")!)}`);
-  const p = getOAuthProvider(params.provider);
+  const p = isEnabled(params.provider) ? getOAuthProvider(params.provider) : null;
   if (!p) throw new HttpError(404, "Unknown provider");
   let st: { ws: string; uid: string; exp: number };
   try {

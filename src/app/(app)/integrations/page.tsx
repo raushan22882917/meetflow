@@ -2,14 +2,14 @@ import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { workspaceMembers } from "@/components/members";
-import { CATALOG } from "@/lib/integrations/catalog";
+import { enabledCatalog } from "@/lib/integrations/enabled";
 import { pmAdapters } from "@/lib/integrations/registry";
 import { IntegrationsView } from "./integrations-view";
 
 export default async function Integrations({ searchParams }: { searchParams: { connected?: string; error?: string } }) {
   const ctx = await requireCtx();
   const [rows, members] = await Promise.all([db.integration.findMany({ where: { workspaceId: ctx.workspace.id } }), workspaceMembers(ctx.workspace.id)]);
-  const items = CATALOG.map((c) => {
+  const items = enabledCatalog().map((c) => {
     const r = rows.find((x) => x.provider === c.provider);
     const cfg = { ...((r?.config as Record<string, unknown>) ?? {}) };
     delete cfg.webhookSecret; delete cfg.webhookToken;

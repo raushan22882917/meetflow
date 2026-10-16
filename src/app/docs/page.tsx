@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { ENDPOINTS, WEBHOOK_EVENTS } from "@/lib/api-docs";
 import { CONNECTIONS } from "@/lib/docs-content";
+import { isEnabled } from "@/lib/integrations/enabled";
 import { toolList } from "@/lib/mcp";
 import { pageMeta } from "@/lib/seo";
 
@@ -53,7 +54,7 @@ export default function Docs() {
           <H2 id="connect">Where to connect what</H2>
           <P>All connections live under <Link className="text-primary" href="/integrations">Integrations</Link> (admins only). Your callback/redirect URLs are your app URL plus the path shown. For this deployment the app URL is <code className={code}>{B}</code>. Self-hosting? Put the credentials in <code className={code}>.env</code> (see the README).</P>
           <div className="space-y-3">
-            {CONNECTIONS.map((c) => (
+            {CONNECTIONS.filter((c) => isEnabled(c.id) || ["ics", "zapier", "bot"].includes(c.id)).map((c) => (
               <details key={c.id} className="rounded-xl border border-border bg-card/50 p-4" id={c.id}>
                 <summary className="cursor-pointer text-sm font-medium">{c.name} <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">{c.kind}</span></summary>
                 <div className="mt-3 text-sm text-muted-foreground">

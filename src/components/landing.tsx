@@ -8,9 +8,10 @@ import { JsonLd } from "./seo/json-ld";
 import { FAQS } from "@/lib/content/faq";
 import { GUIDES } from "@/lib/content/guides";
 import { BRAND } from "@/lib/brand";
+import { enabledCatalog } from "@/lib/integrations/enabled";
 import { faqLd, softwareLd } from "@/lib/seo";
 
-const tools = ["Jira", "Notion", "GitHub", "Asana", "Linear", "Trello", "ClickUp", "Monday.com", "Todoist", "Google Sheets", "Slack", "Microsoft Teams", "WhatsApp", "Discord", "Google Chat", "Telegram", "Google Meet", "Zoom", "Google Calendar"];
+const tools = [...enabledCatalog().map((c) => c.label), "Google Meet", "Zoom"];
 
 const sample = [
   { who: "P", name: "Priya", task: "Finalize pricing page", due: "Wed", prio: ["High", "red"], src: "“I'll finalize it by Wednesday”", status: ["Approved", "green"] },
@@ -36,7 +37,7 @@ export function Landing() {
           <div className="relative mx-auto max-w-3xl">
             <Link href="/docs#mcp" className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-4 py-1.5 text-sm text-foreground/90 hover:bg-card">New: MCP server for Claude &amp; Cursor <ArrowRight className="h-3.5 w-3.5" /></Link>
             <h1 className="font-display mt-6 text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">Every promise made in a meeting gets done.</h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{BRAND.name} is an AI meeting follow-up tool. It finds the action items in your meetings, gives each an owner and a deadline, puts them in Jira, Notion, GitHub or your tool of choice, and reminds people until they&apos;re done. Works in English, Hindi and Hinglish.</p>
+            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">{BRAND.name} is an AI meeting follow-up tool. It finds the action items in your meetings, gives each an owner and a deadline, puts them in Jira, Asana, Trello, Notion or your tool of choice, and reminds people until they&apos;re done. Works in English, Hindi and Hinglish.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/signup" className={ctaClass("primary", "lg")}>Start free</Link>
               <Link href="/#how" className={ctaClass("outline", "lg")}>See how it works</Link>
@@ -106,7 +107,7 @@ export function Landing() {
             </div>
             <div className="card-glass flex flex-col p-5">
               <div className="flex-1 space-y-2 rounded-xl border border-border bg-background/60 p-3 text-xs">
-                {[["Jira", "OPS-142 created"], ["Notion", "Row added to Tasks"], ["GitHub", "acme/app#87 opened"]].map(([a, b]) => <div key={a} className="flex items-center gap-2 rounded-md border border-border bg-card/60 px-2.5 py-2"><span className="grid h-5 w-5 place-items-center rounded bg-muted text-[10px] font-bold">{a[0]}</span><span className="flex-1"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Dot ok /></div>)}
+                {[["Jira", "OPS-142 created"], ["Notion", "Row added to Tasks"], ["Asana", "Task assigned to Priya"]].map(([a, b]) => <div key={a} className="flex items-center gap-2 rounded-md border border-border bg-card/60 px-2.5 py-2"><span className="grid h-5 w-5 place-items-center rounded bg-muted text-[10px] font-bold">{a[0]}</span><span className="flex-1"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Dot ok /></div>)}
               </div>
               <h3 className="mt-5 text-sm font-medium">3. Synced and followed up</h3>
               <p className="mt-1 text-sm text-muted-foreground">Tasks land in your tool. Mark one done there and it&apos;s done here, and reminders stop.</p>
@@ -127,7 +128,7 @@ export function Landing() {
                 <div className="mt-4 flex flex-wrap gap-2 text-xs"><span className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground">✓ Done</span><span className="rounded-md border border-border px-3 py-1.5">Snooze 24h</span><span className="rounded-md border border-border px-3 py-1.5">Reassign</span><span className="rounded-md border border-border px-3 py-1.5">Need help</span></div>
               </div>
               <h3 className="mt-5 font-medium">Reminders where your team already talks</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Slack, Teams, WhatsApp, Discord, Google Chat, Telegram or email. Working hours, quiet hours and time zones are respected.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Slack, Microsoft Teams, WhatsApp or email. Working hours, quiet hours and time zones are respected.</p>
             </div>
             <div className="card-glass p-6">
               <div className="space-y-2 rounded-xl border border-border bg-background/60 p-4 text-xs">

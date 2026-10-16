@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND, abs } from "./brand";
 import { PLAN_CARDS } from "@/components/plan-cards";
+import { chatList, pmList } from "./integrations/enabled";
 
 type Meta = { title: string; description: string; path: string; type?: "website" | "article"; noindex?: boolean; published?: string };
 
@@ -31,8 +32,8 @@ export const softwareLd = () => ({
     "AI extraction of action items, owners, deadlines and decisions from meeting transcripts",
     "English, Hindi and Hinglish support",
     "Meeting bot for Google Meet, Zoom and Microsoft Teams",
-    "Two-way sync with Jira, Notion, GitHub Issues, Linear, Asana, Trello, ClickUp, Monday.com, Todoist and Google Sheets",
-    "Reminders and escalation on Slack, Microsoft Teams, WhatsApp, Discord, Google Chat, Telegram and email",
+    `Two-way sync with ${pmList()}`,
+    `Reminders and escalation on ${chatList()} and email`,
     "Searchable decision log, daily digest and weekly promises-kept report",
     "REST API, signed webhooks and an MCP server",
   ],

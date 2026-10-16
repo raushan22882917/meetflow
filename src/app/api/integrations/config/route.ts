@@ -9,6 +9,7 @@ import { getAdapter, pmAdapters } from "@/lib/integrations/registry";
 import { adapterCtx } from "@/lib/integrations/store";
 import { assertIntegrationQuota } from "@/lib/billing";
 import { validateHookUrl } from "@/lib/comms/hooks";
+import { isEnabled } from "@/lib/integrations/enabled";
 import { saveIntegration } from "@/lib/integrations/store";
 
 const body = z.object({
@@ -75,6 +76,7 @@ const enable = z.object({ provider: z.enum(["teams", "whatsapp", "discord", "gch
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("ADMIN");
   const { provider } = enable.parse(await req.json());
+  if (!isEnabled(provider)) throw new HttpError(404, "Unknown provider");
   if (provider === "whatsapp" && ctx.workspace.plan === "FREE") throw new HttpError(402, "WhatsApp requires the Pro plan");
   await assertIntegrationQuota(ctx.workspace.id, ctx.workspace.plan, provider);
   await saveIntegration(ctx.workspace.id, provider, "COMMS", null, {});

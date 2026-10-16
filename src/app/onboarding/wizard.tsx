@@ -18,7 +18,7 @@ const panels = [
     { label: "Notion", href: "/api/integrations/notion/connect" },
     { label: "Jira", href: "/api/integrations/jira/connect" },
     { label: "Asana", href: "/api/integrations/asana/connect" },
-    { label: "Linear", href: "/api/integrations/linear/connect" },
+    { label: "Trello", href: "/api/integrations/trello/connect" },
   ]),
   connect("Where should follow-ups happen?", "Owners get DMs with Done / Snooze / Reassign / Need-help buttons.", [
     { label: "Slack", href: "/api/integrations/slack/connect" },

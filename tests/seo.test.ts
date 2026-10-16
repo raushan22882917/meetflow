@@ -63,7 +63,8 @@ describe("content catalogue", () => {
     expect(GUIDES.length).toBeGreaterThanOrEqual(5);
     for (const g of GUIDES) { expect(g.title.length).toBeLessThanOrEqual(75); expect(g.description.length).toBeLessThanOrEqual(175); expect(g.faqs.length).toBeGreaterThan(0); }
     for (const p of CONNECT_PAGES) { expect(p.steps.length).toBeGreaterThan(0); expect(p.what.length).toBeGreaterThan(0); }
-    expect(CONNECT_PAGES.map((p) => p.slug)).toEqual(expect.arrayContaining(["jira", "notion", "github", "slack", "todoist", "telegram"]));
+    expect(CONNECT_PAGES.map((p) => p.slug)).toEqual(expect.arrayContaining(["jira", "asana", "trello", "notion", "slack", "teams", "whatsapp"]));
+    expect(CONNECT_PAGES.map((p) => p.slug)).not.toEqual(expect.arrayContaining(["linear"])); // hidden from the public list
   });
 });
 
@@ -113,5 +114,10 @@ describe("marketing claims match what the product enforces", () => {
     expect(all).not.toMatch(/Outlook|Microsoft (and|sign)|Google and Microsoft/);
     expect(CONNECT_PAGES.map((p) => p.slug)).not.toContain("outlook-calendar");
     expect(all).toContain("Microsoft Teams"); // Teams uses a webhook and stays
+  });
+  it("only advertises the enabled integrations", () => {
+    const all = JSON.stringify([FAQS, GUIDES, PLAN_CARDS, BRAND]) + llmsTxt() + llmsFullTxt();
+    for (const hidden of ["Linear", "Todoist", "Monday", "Discord", "Telegram", "GitHub Issues", "Google Chat"]) expect(all, hidden).not.toContain(hidden);
+    for (const shown of ["Jira", "Asana", "Trello", "Notion", "Slack", "WhatsApp"]) expect(all, shown).toContain(shown);
   });
 });

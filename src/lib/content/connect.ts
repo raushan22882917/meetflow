@@ -1,6 +1,7 @@
 import { CATALOG } from "../integrations/catalog";
 import { CONNECTIONS } from "../docs-content";
 import { BRAND } from "../brand";
+import { isEnabled } from "../integrations/enabled";
 
 export type ConnectPage = { slug: string; name: string; kind: string; title: string; h1: string; description: string; what: string[]; steps: string[]; faqs: { q: string; a: string }[] };
 
@@ -25,7 +26,7 @@ const WHAT: Record<string, string[]> = {
   "google-calendar": ["Lists upcoming meetings that have a video link so you can switch the bot on per meeting, and builds agendas for recurring meetings."],
 };
 
-export const CONNECT_PAGES: ConnectPage[] = CONNECTIONS.filter((c) => WHAT[c.id]).map((c) => {
+export const CONNECT_PAGES: ConnectPage[] = CONNECTIONS.filter((c) => WHAT[c.id] && isEnabled(c.id)).map((c) => {
   const cat = CATALOG.find((x) => x.provider === c.id);
   const name = cat?.label ?? c.name;
   const task = ["Project tool", "Project tool (fallback)"].includes(c.kind);

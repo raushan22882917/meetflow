@@ -3,14 +3,16 @@
  * metadata, structured data, llms.txt and emails. (Technical identifiers such as the `af_` API-key prefix are
  * intentionally unchanged so existing keys keep working.)
  */
+import { pmNames } from "./integrations/enabled";
+
 export const BRAND = {
   name: "Notemaker",
   tagline: "AI meeting notes that make sure the work gets done",
   /** One-sentence definition, written to be quoted verbatim by search and AI answer engines. */
   definition:
-    "Notemaker is an AI meeting follow-up tool: it turns meeting transcripts and recordings into action items with owners and deadlines, syncs them to Jira, Notion, GitHub, Linear and other tools, and reminds people until the work is done, in English, Hindi and Hinglish.",
+    `Notemaker is an AI meeting follow-up tool: it turns meeting transcripts and recordings into action items with owners and deadlines, syncs them to ${pmNames().slice(0, 4).join(", ")} and other tools, and reminds people until the work is done, in English, Hindi and Hinglish.`,
   description:
-    "Notemaker turns meetings into tracked tasks. AI extracts action items, owners and deadlines from Google Meet, Zoom and Teams meetings (English, Hindi, Hinglish), syncs them to Jira, Notion, GitHub and more, and follows up until they're done.",
+    `Notemaker turns meetings into tracked tasks. AI extracts action items, owners and deadlines from Google Meet, Zoom and Teams meetings (English, Hindi, Hinglish), syncs them to ${pmNames().slice(0, 3).join(", ")} and more, and follows up until they're done.`,
   botName: "Notemaker Bot (recording)",
   keywords: ["AI meeting notes", "meeting action items", "meeting follow-up", "Hinglish meeting transcription", "meeting to Jira", "AI notetaker", "task tracking from meetings", "decision log"],
 } as const;

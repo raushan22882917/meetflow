@@ -3,6 +3,7 @@ import { PLAN_CARDS } from "@/components/plan-cards";
 import { FAQS } from "./content/faq";
 import { GUIDES } from "./content/guides";
 import { CONNECT_PAGES } from "./content/connect";
+import { chatList, pmList } from "./integrations/enabled";
 
 /** llms.txt (llmstxt.org): a concise, link-rich map of the site for AI assistants and answer engines. */
 export function llmsTxt() {
@@ -10,7 +11,7 @@ export function llmsTxt() {
 
 > ${BRAND.definition}
 
-${BRAND.name} is a web app (${abs("/")}). Key facts: extracts action items, owners, deadlines and decisions from meeting transcripts; languages: English, Hindi, Hinglish; task tools: Jira, Notion, GitHub Issues, Linear, Asana, Trello, ClickUp, Monday.com, Todoist, Google Sheets; messaging: Slack, Microsoft Teams, WhatsApp, Discord, Google Chat, Telegram, email; developer surface: REST API, webhooks, MCP server.
+${BRAND.name} is a web app (${abs("/")}). Key facts: extracts action items, owners, deadlines and decisions from meeting transcripts; languages: English, Hindi, Hinglish; task tools: ${pmList()}; messaging: ${chatList()}, email; developer surface: REST API, webhooks, MCP server.
 
 ## Product
 - [Home](${abs("/")}): what ${BRAND.name} does and how it works
