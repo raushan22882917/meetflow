@@ -23,7 +23,13 @@ export const handlers = {
 
   "webhook/emit": async ({ workspaceId, event, taskId, meetingId }: { workspaceId: string; event: "meeting.processed" | "task.created" | "task.updated" | "task.completed"; taskId?: string; meetingId?: string }) => emitEvent(workspaceId, event, { taskId, meetingId }),
 
-  "task/updated": async ({ taskId }: { taskId: string; fields: string[] }) => pushTaskUpdate(taskId),
+  "task/updated": async ({ taskId, fields }: { taskId: string; fields: string[] }) => {
+    await pushTaskUpdate(taskId);
+    if (fields.includes("owner")) {
+      const t = await db.task.findUnique({ where: { id: taskId } });
+      if (t?.ownerId && t.status === "TODO") await notifyTaskOwner(t, "A task was assigned to you");
+    }
+  },
 
   "meeting/summary": async ({ meetingId }: { meetingId: string }) => {
     const m = await db.meeting.findUnique({ where: { id: meetingId }, include: { tasks: true, organizer: true } });

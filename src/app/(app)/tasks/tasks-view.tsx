@@ -2,13 +2,59 @@
 import { useState } from "react";
 import { Badge, priorityTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
+import { useRouter } from "next/navigation";
 
-type T = { id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
+type Member = { id: string; name: string };
+type T = { ownerId: string | null; project: string | null; id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
 const COLS = [["TODO", "To do"], ["IN_PROGRESS", "In progress"], ["DONE", "Done"]] as const;
 
-export function TasksView({ tasks: initial, view, canEdit }: { tasks: T[]; view: "board" | "table"; canEdit: boolean }) {
+function NewTask({ members, projects }: { members: Member[]; projects: string[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const body = { title: String(f.get("title")), owner_id: String(f.get("owner") || "") || null, due_date: String(f.get("due") || "") || undefined, priority: String(f.get("priority")), project: String(f.get("project") || "") || null };
+    setBusy(true); setErr("");
+    const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    setBusy(false);
+    if (!r.ok) return setErr("Could not create the task.");
+    setOpen(false); router.refresh();
+  }
+  if (!open) return <button onClick={() => setOpen(true)} className="mb-4 h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground">+ New task</button>;
+  return (
+    <Card className="mb-4 p-4">
+      <form onSubmit={submit} className="grid gap-2 text-sm md:grid-cols-6">
+        <Input name="title" required placeholder="What needs to be done?" className="md:col-span-6" />
+        <Select name="owner" defaultValue=""><option value="">Unassigned</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select>
+        <Input name="due" type="date" />
+        <Select name="priority" defaultValue="MEDIUM"><option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option></Select>
+        <Input name="project" list="projects" placeholder="Project (optional)" className="md:col-span-2" />
+        <datalist id="projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+        <div className="flex gap-2"><button disabled={busy} className="h-9 rounded-md bg-primary px-3 text-primary-foreground">Add</button><button type="button" onClick={() => setOpen(false)} className="h-9 px-2 text-muted-foreground">Cancel</button></div>
+        {err && <p className="text-xs text-red-500 md:col-span-6">{err}</p>}
+      </form>
+    </Card>
+  );
+}
+
+export function TasksView({ tasks: initial, view, canEdit, members, projects }: { tasks: T[]; view: "board" | "table"; canEdit: boolean; members: Member[]; projects: string[] }) {
   const [tasks, setTasks] = useState(initial);
+  async function assign(id: string, ownerId: string) {
+    const prev = tasks;
+    const name = members.find((m) => m.id === ownerId)?.name ?? null;
+    setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ownerId: ownerId || null, owner: name } : t)));
+    const r = await fetch(`/api/tasks/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ ownerId: ownerId || null }) });
+    if (!r.ok) setTasks(prev);
+  }
+  const ownerSelect = (t: T) => (
+    <Select className="h-7 w-36 text-xs" disabled={!canEdit} value={t.ownerId ?? ""} onChange={(e) => assign(t.id, e.target.value)}>
+      <option value="">Unassigned</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+    </Select>
+  );
   const today = new Date().toISOString().slice(0, 10);
   async function move(id: string, status: string) {
     const prev = tasks;
@@ -23,15 +69,16 @@ export function TasksView({ tasks: initial, view, canEdit }: { tasks: T[]; view:
   );
   const overdue = (t: T) => t.due && t.due < today && t.status !== "DONE";
 
+  const head = canEdit ? <NewTask members={members} projects={projects} /> : null;
   if (view === "table")
-    return (
+    return (<>{head}
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="border-b border-border text-left text-xs text-muted-foreground"><tr>{["Task", "Owner", "Due", "Priority", "Meeting", "Status", "Synced"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
+          <thead className="border-b border-border text-left text-xs text-muted-foreground"><tr>{["Task", "Project", "Owner", "Due", "Priority", "Meeting", "Status", "Synced"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {tasks.map((t) => (
               <tr key={t.id}>
-                <td className="p-3 font-medium">{t.title}</td><td className="p-3">{t.owner ?? "—"}</td>
+                <td className="p-3 font-medium">{t.title}</td><td className="p-3 text-muted-foreground">{t.project ?? "—"}</td><td className="p-3">{ownerSelect(t)}</td>
                 <td className="p-3">{t.due ? <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge> : "—"}</td>
                 <td className="p-3"><Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge></td>
                 <td className="p-3 text-muted-foreground">{t.meeting ?? "—"}</td><td className="p-3">{statusSelect(t)}</td>
@@ -41,10 +88,10 @@ export function TasksView({ tasks: initial, view, canEdit }: { tasks: T[]; view:
           </tbody>
         </table>
         {!tasks.length && <p className="p-8 text-center text-sm text-muted-foreground">No tasks match.</p>}
-      </Card>
+      </Card></>
     );
 
-  return (
+  return (<>{head}
     <div className="grid gap-4 md:grid-cols-3">
       {COLS.map(([v, label]) => (
         <div key={v} className="rounded-lg bg-muted p-2">
@@ -54,14 +101,14 @@ export function TasksView({ tasks: initial, view, canEdit }: { tasks: T[]; view:
               <Card key={t.id} className="p-3 text-sm">
                 <div className="font-medium">{t.title}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  <span>{t.owner ?? "Unassigned"}</span>{t.due && <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge>}<Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge>
+                  {t.project && <Badge tone="gray">{t.project}</Badge>}{t.due && <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge>}<Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge>
                 </div>
-                <div className="mt-2">{statusSelect(t)}</div>
+                <div className="mt-2 flex flex-wrap gap-1">{ownerSelect(t)}{statusSelect(t)}</div>
               </Card>
             ))}
           </div>
         </div>
       ))}
-    </div>
+    </div></>
   );
 }
