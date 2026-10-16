@@ -4,8 +4,9 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { CONNECT_PAGES } from "@/lib/content/connect";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
 import { BRAND } from "@/lib/brand";
+import { chatList, chatNames, pmList, pmNames } from "@/lib/integrations/enabled";
 
-export const metadata = pageMeta({ title: "Integrations: Jira, Notion, GitHub, Slack, Teams, WhatsApp and more", description: `${BRAND.name} syncs meeting action items to Jira, Notion, GitHub, Linear, Asana, Trello, ClickUp, Monday, Todoist and Sheets, and follows up on Slack, Teams, WhatsApp, Discord, Google Chat and Telegram.`, path: "/connect" });
+export const metadata = pageMeta({ title: `Integrations: ${pmNames().slice(0, 4).join(", ")}, ${chatNames().slice(0, 3).join(", ")} and more`, description: `${BRAND.name} syncs meeting action items to ${pmList()}, and follows up on ${chatList()} and email.`, path: "/connect" });
 
 export default function Connect() {
   const groups: [string, (p: (typeof CONNECT_PAGES)[number]) => boolean][] = [["Task tools", (p) => p.kind.startsWith("Project")], ["Messaging", (p) => p.kind.startsWith("Chat")], ["Calendars", (p) => p.kind === "Calendar"]];

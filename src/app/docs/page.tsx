@@ -36,7 +36,7 @@ export default function Docs() {
           <p className="eyebrow">Documentation</p>
           <h1 className="font-display mt-2 text-5xl">Build on Notemaker</h1>
           <P>Notemaker turns meetings into tracked tasks: it extracts decisions and action items from a transcript, lets you review them, pushes them to your project tool, and follows up until they are done. Everything the app does is also available to your own software through a REST API, signed webhooks, and an MCP server for AI assistants.</P>
-          <Code>{`meeting / transcript ──► AI extraction ──► review ──► Jira · Notion · Asana · Linear …
+          <Code>{`meeting / transcript ──► AI extraction ──► review ──► Jira · Asana · Trello · Notion …
                                                 │              │
                        REST API ◄───────────────┤              ├──► Slack · Teams · WhatsApp · email reminders
                        Webhooks ◄───────────────┤              │
