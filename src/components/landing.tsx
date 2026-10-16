@@ -10,7 +10,7 @@ import { GUIDES } from "@/lib/content/guides";
 import { BRAND } from "@/lib/brand";
 import { faqLd, softwareLd } from "@/lib/seo";
 
-const tools = ["Jira", "Notion", "GitHub", "Asana", "Linear", "Trello", "ClickUp", "Monday.com", "Todoist", "Google Sheets", "Slack", "Microsoft Teams", "WhatsApp", "Discord", "Google Chat", "Telegram", "Google Meet", "Zoom", "Outlook & Google Calendar"];
+const tools = ["Jira", "Notion", "GitHub", "Asana", "Linear", "Trello", "ClickUp", "Monday.com", "Todoist", "Google Sheets", "Slack", "Microsoft Teams", "WhatsApp", "Discord", "Google Chat", "Telegram", "Google Meet", "Zoom", "Google Calendar"];
 
 const sample = [
   { who: "P", name: "Priya", task: "Finalize pricing page", due: "Wed", prio: ["High", "red"], src: "“I'll finalize it by Wednesday”", status: ["Approved", "green"] },

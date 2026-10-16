@@ -23,7 +23,6 @@ const WHAT: Record<string, string[]> = {
   gchat: ["Posts summaries and reminder cards to a Google Chat space with action buttons."],
   telegram: ["Sends summaries and reminders to a group or channel with inline Done, Snooze and Need-help buttons."],
   "google-calendar": ["Lists upcoming meetings that have a video link so you can switch the bot on per meeting, and builds agendas for recurring meetings."],
-  "outlook-calendar": ["Lists upcoming Outlook meetings that have a video link so you can switch the bot on per meeting."],
 };
 
 export const CONNECT_PAGES: ConnectPage[] = CONNECTIONS.filter((c) => WHAT[c.id]).map((c) => {

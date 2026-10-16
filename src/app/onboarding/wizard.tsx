@@ -13,7 +13,6 @@ const panels = [
   null,
   connect("Connect your calendar", "Notemaker's bot joins meetings that have the toggle on. You can also upload recordings or paste transcripts.", [
     { label: "Google Calendar", href: "/api/integrations/google-calendar/connect" },
-    { label: "Outlook Calendar", href: "/api/integrations/outlook-calendar/connect" },
   ]),
   connect("Where should tasks go?", "Approved tasks are pushed to your project tool. Skip to use Notemaker's built-in board.", [
     { label: "Notion", href: "/api/integrations/notion/connect" },

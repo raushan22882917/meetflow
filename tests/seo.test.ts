@@ -108,4 +108,10 @@ describe("marketing claims match what the product enforces", () => {
     const all = JSON.stringify([FAQS, GUIDES, CONNECT_PAGES, PLAN_CARDS, BRAND]);
     expect(all).not.toMatch(/ActionFlow|Promisely/);
   });
+  it("doesn't promise Microsoft sign-in or Outlook Calendar while they are not enabled", () => {
+    const all = JSON.stringify([FAQS, GUIDES, CONNECT_PAGES, PLAN_CARDS]) + llmsTxt() + llmsFullTxt();
+    expect(all).not.toMatch(/Outlook|Microsoft (and|sign)|Google and Microsoft/);
+    expect(CONNECT_PAGES.map((p) => p.slug)).not.toContain("outlook-calendar");
+    expect(all).toContain("Microsoft Teams"); // Teams uses a webhook and stays
+  });
 });

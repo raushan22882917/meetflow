@@ -19,5 +19,4 @@ export const CATALOG: CatalogItem[] = [
   { provider: "telegram", label: "Telegram", kind: "COMMS", envKeys: [], blurb: "Bot messages to a group or channel" },
   { provider: "whatsapp", label: "WhatsApp", kind: "COMMS", envKeys: ["TWILIO_ACCOUNT_SID"], blurb: "Reminders with quick replies (Pro)" },
   { provider: "google-calendar", label: "Google Calendar", kind: "CALENDAR", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Auto-join meetings with the bot" },
-  { provider: "outlook-calendar", label: "Outlook Calendar", kind: "CALENDAR", envKeys: ["AZURE_AD_CLIENT_ID"], blurb: "Auto-join meetings with the bot" },
 ];

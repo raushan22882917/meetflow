@@ -10,7 +10,7 @@ Production URL: `https://notemaker.autobot360.com`. Set every variable on the Ra
 |---|---|---|---|---|
 | **GitHub** | ~2 min | Free | None | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` |
 | **Google** | ~10 min | Free | None for basic sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
-| **Microsoft** | ~10 min | Free | None | `AZURE_AD_CLIENT_ID`, `AZURE_AD_CLIENT_SECRET`, `AZURE_AD_TENANT_ID=common` |
+| Microsoft *(skipped: not enabled; the code is dormant until credentials are set)* | ~10 min | Free | None | `AZURE_AD_CLIENT_ID`, `AZURE_AD_CLIENT_SECRET`, `AZURE_AD_TENANT_ID=common` |
 
 **GitHub (easiest).** github.com → Settings → Developer settings → OAuth Apps → *New OAuth App*.
 Homepage `https://notemaker.autobot360.com`. Authorization callback URL: `https://notemaker.autobot360.com/api` (GitHub accepts any sub-path, so this one app also works for the GitHub Issues integration). Generate a client secret. Use the ID/secret for `AUTH_GITHUB_*` (and for `GITHUB_CLIENT_ID/SECRET` if you want the Issues integration).
