@@ -21,7 +21,7 @@ export default async function Decisions({ searchParams }: { searchParams: { q?: 
         {rows.map((d) => (
           <div key={d.id} className="p-4 text-sm">
             <p className="font-medium">{d.text}</p>
-            <p className="text-xs text-muted-foreground">{d.decidedBy && `${d.decidedBy} · `}<Link className="text-primary" href={`/meetings/${d.meeting.id}`}>{d.meeting.title}</Link> · {d.meeting.startedAt.toLocaleDateString()}</p>
+            <p className="text-xs text-muted-foreground">{d.decidedBy && `${d.decidedBy} · `}<Link className="text-brand hover:underline" href={`/meetings/${d.meeting.id}`}>{d.meeting.title}</Link> · {d.meeting.startedAt.toLocaleDateString()}</p>
           </div>
         ))}
         {!rows.length && <p className="p-8 text-center text-sm text-muted-foreground">No decisions found.</p>}

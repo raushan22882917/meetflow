@@ -18,3 +18,16 @@ export function Logo({ size = 28, className, text = true }: { size?: number; cla
     </span>
   );
 }
+
+/** App-shell variant: mark sits in a brand-gradient tile for a product-icon feel in the sidebar. */
+export function AppLogo({ size = 26, className, text = true }: { size?: number; className?: string; text?: boolean }) {
+  const box = Math.round(size * 1.5);
+  return (
+    <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight text-foreground", className)}>
+      <span className="brand-gradient grid shrink-0 place-items-center rounded-xl text-white shadow-soft" style={{ width: box, height: box }}>
+        <LogoMark size={size * 0.72} />
+      </span>
+      {text && <span style={{ fontSize: size * 0.62 }}>Notemaker</span>}
+    </span>
+  );
+}

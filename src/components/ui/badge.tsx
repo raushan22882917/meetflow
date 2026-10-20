@@ -8,6 +8,7 @@ const tones = {
   amber: "border-amber-400/20 bg-amber-400/10 text-amber-300",
   blue: "border-sky-400/20 bg-sky-400/10 text-sky-300",
   violet: "border-purple-400/20 bg-purple-400/10 text-purple-300",
+  brand: "border-brand/25 bg-brand/10 text-brand",
 };
 
 export function Badge({ tone = "gray", className, ...p }: React.HTMLAttributes<HTMLSpanElement> & { tone?: keyof typeof tones }) {

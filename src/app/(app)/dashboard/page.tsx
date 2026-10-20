@@ -43,18 +43,18 @@ export default async function Dashboard() {
         <div><div className={`text-3xl font-bold tracking-tight ${valueTone}`}>{value}</div><div className="text-sm text-muted-foreground">{label}</div></div>
       </div>
     );
-    return <Card className="transition-shadow hover:shadow-md">{href ? <Link href={href} className="block">{body}</Link> : body}</Card>;
+    return <Card className="transition-all hover:-translate-y-0.5 hover:shadow-md">{href ? <Link href={href} className="block">{body}</Link> : body}</Card>;
   };
   return (
     <>
       <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stat("Open tasks", openCount, ListTodo, "bg-white/5 text-foreground ", "/tasks")}
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stat("Open tasks", openCount, ListTodo, "bg-brand/10 text-brand ", "/tasks")}
         {stat("Overdue", overdue.length, AlertTriangle, "bg-red-500/10 text-red-400 ", "/tasks?filter=overdue", overdue.length ? "text-red-400 " : "")}
         {stat("Awaiting review", pending, ClipboardCheck, "bg-amber-500/10 text-amber-300 ", "/review", pending ? "text-amber-300 " : "")}
         {stat("Completion rate", `${rate}%`, CheckCircle2, "bg-emerald-500/10 text-emerald-400 ")}
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2"><CardHeader><CardTitle>Promises made vs kept (8 weeks)</CardTitle></CardHeader><CardBody><CompletionChart data={chart} /></CardBody></Card>
         <Card>
           <CardHeader><CardTitle>Upcoming meetings</CardTitle></CardHeader>
@@ -64,10 +64,10 @@ export default async function Dashboard() {
           </CardBody>
         </Card>
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Open tasks</CardTitle><Link className="text-xs text-primary" href="/tasks">All tasks</Link></CardHeader>
+          <CardHeader><CardTitle>Open tasks</CardTitle><Link className="text-xs font-medium text-brand hover:underline" href="/tasks">All tasks</Link></CardHeader>
           <div className="divide-y divide-border">
             {recentTasks.map((t) => (
-              <div key={t.id} className="flex items-center justify-between p-3 text-sm">
+              <div key={t.id} className="flex items-center justify-between p-3 text-sm transition-colors hover:bg-muted/30">
                 <span>{t.title}</span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">{t.owner?.name ?? t.ownerName ?? "Unassigned"} {t.due && <Badge tone={t.due < now ? "red" : "gray"}>{t.due.toISOString().slice(0, 10)}</Badge>}</span>
               </div>
@@ -78,8 +78,8 @@ export default async function Dashboard() {
         <Card>
           <CardHeader><CardTitle>Recent meetings</CardTitle></CardHeader>
           <CardBody className="space-y-2 text-sm">
-            {recentMeetings.map((m) => <Link key={m.id} href={`/meetings/${m.id}`} className="block hover:underline">{m.title}</Link>)}
-            {!recentMeetings.length && <Link href="/meetings/new" className="text-primary">Add your first meeting →</Link>}
+            {recentMeetings.map((m) => <Link key={m.id} href={`/meetings/${m.id}`} className="block hover:text-brand hover:underline">{m.title}</Link>)}
+            {!recentMeetings.length && <Link href="/meetings/new" className="font-medium text-brand hover:underline">Add your first meeting →</Link>}
           </CardBody>
         </Card>
       </div>

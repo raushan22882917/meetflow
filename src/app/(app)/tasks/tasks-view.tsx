@@ -82,7 +82,7 @@ export function TasksView({ tasks: initial, view, canEdit, members, projects }: 
                 <td className="p-3">{t.due ? <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge> : "—"}</td>
                 <td className="p-3"><Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge></td>
                 <td className="p-3 text-muted-foreground">{t.meeting ?? "—"}</td><td className="p-3">{statusSelect(t)}</td>
-                <td className="p-3">{t.link ? <a className="text-primary" href={t.link.url ?? "#"} target="_blank">{t.link.provider}</a> : "—"}</td>
+                <td className="p-3">{t.link ? <a className="text-brand hover:underline" href={t.link.url ?? "#"} target="_blank">{t.link.provider}</a> : "—"}</td>
               </tr>
             ))}
           </tbody>

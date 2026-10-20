@@ -18,6 +18,7 @@ const config: Config = {
         accent: "hsl(var(--accent))",
         card: "hsl(var(--card))",
         sidebar: { DEFAULT: "hsl(var(--sidebar))", border: "hsl(var(--sidebar-border))" },
+        brand: { DEFAULT: "hsl(var(--brand))", 2: "hsl(var(--brand-2))", foreground: "hsl(var(--brand-foreground))" },
       },
       borderRadius: { lg: "0.5rem", md: "0.375rem", sm: "0.25rem", xl: "0.75rem", "2xl": "1rem" },
       letterSpacing: { eyebrow: "0.2em" },

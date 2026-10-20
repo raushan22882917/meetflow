@@ -99,7 +99,7 @@ export function DevelopersView({ admin, base, keys, hooks }: { admin: boolean; b
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <Badge tone={!h.active ? "red" : h.lastStatus && h.lastStatus < 300 ? "green" : "gray"}>{!h.active ? "disabled (too many failures)" : h.lastStatus ? `last: ${h.lastStatus}` : "no deliveries yet"}</Badge>
                       <span>{h.events.join(", ")}</span>
-                      <button className="text-primary" onClick={() => setShown(shown === h.id ? null : h.id)}>{shown === h.id ? "hide secret" : "show secret"}</button>
+                      <button className="text-xs font-medium text-brand hover:underline" onClick={() => setShown(shown === h.id ? null : h.id)}>{shown === h.id ? "hide secret" : "show secret"}</button>
                     </div>
                     {shown === h.id && <code className="block break-all rounded bg-muted p-2 text-xs">{h.secret}</code>}
                   </div>

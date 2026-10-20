@@ -7,7 +7,7 @@ import Link from "next/link";
 export default async function Analytics() {
   const ctx = await requireCtx();
   if (ctx.workspace.plan !== "BUSINESS")
-    return (<><PageHeader title="Analytics" /><Card><CardBody>Analytics is part of the Business plan. <Link className="text-primary" href="/billing">Upgrade</Link></CardBody></Card></>);
+    return (<><PageHeader title="Analytics" /><Card><CardBody>Analytics is part of the Business plan. <Link className="text-brand hover:underline" href="/billing">Upgrade</Link></CardBody></Card></>);
   const s = await weeklyStats(ctx.workspace.id);
   const pct = s.promised ? Math.round((s.kept / s.promised) * 100) : 0;
   return (

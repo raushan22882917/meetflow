@@ -91,7 +91,7 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
                       </div>
                     )}
                     <div>
-                      <div className="flex items-center justify-between"><Label>User mapping</Label><button className="text-xs text-primary" onClick={() => load("users")}>Load {item.label} users</button></div>
+                      <div className="flex items-center justify-between"><Label>User mapping</Label><button className="text-xs font-medium text-brand hover:underline" onClick={() => load("users")}>Load {item.label} users</button></div>
                       {members.map((m) => (
                         <div key={m.id} className="mb-1 flex items-center gap-2"><span className="w-32 truncate">{m.name}</span>
                           <Select value={mapping[m.id] ?? ""} onChange={(e) => setMapping({ ...mapping, [m.id]: e.target.value })}><option value="">auto (by email)</option>{users?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></div>

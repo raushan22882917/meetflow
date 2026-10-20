@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { BarChart3, BookMarked, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "./logo";
+import { AppLogo } from "./logo";
 
 const groups = [
   { label: "Work", items: [["/dashboard", "Dashboard", LayoutDashboard], ["/meetings", "Meetings", Video], ["/review", "Review", ClipboardCheck], ["/tasks", "Tasks", ListTodo], ["/decisions", "Decisions", BookMarked]] },
@@ -27,8 +27,10 @@ function Links({ pending, onNavigate }: { pending: number; onNavigate?: () => vo
               const active = path === href || path.startsWith(href + "/");
               return (
                 <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-                  className={cn("group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors", active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
-                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                  className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+                    active ? "bg-brand/10 font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+                  {active && <span className="absolute inset-y-1 left-0 w-[3px] rounded-full brand-gradient" />}
+                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
                   <span className="flex-1">{label}</span>
                   {href === "/review" && pending > 0 && <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{pending}</span>}
                 </Link>
@@ -46,12 +48,12 @@ function Footer({ workspace, user, plan }: Omit<Props, "pending">) {
   return (
     <div className="space-y-3 border-t border-sidebar-border p-3">
       {plan === "FREE" && (
-        <Link href="/billing" className="flex items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/60">
-          <Sparkles className="h-3.5 w-3.5" /> Upgrade for unlimited meetings
+        <Link href="/billing" className="group flex items-center gap-2 overflow-hidden rounded-lg border border-brand/25 bg-brand/10 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-brand/15">
+          <Sparkles className="h-3.5 w-3.5 text-brand" /> Upgrade for unlimited meetings
         </Link>
       )}
-      <div className="flex items-center gap-2.5">
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-muted text-xs font-semibold text-foreground">{initials}</div>
+      <div className="flex items-center gap-2.5 rounded-lg border border-sidebar-border bg-accent/30 p-2">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full brand-gradient text-xs font-semibold text-brand-foreground">{initials}</div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{workspace}</div>
           <div className="truncate text-xs text-muted-foreground">{user}</div>
@@ -71,20 +73,20 @@ export function Nav(p: Props) {
     <>
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <Link href="/dashboard" className="px-5 py-5"><Logo size={26} /></Link>
+        <Link href="/dashboard" className="px-5 py-5"><AppLogo size={26} /></Link>
         <Links pending={p.pending} />
         <Footer workspace={p.workspace} user={p.user} plan={p.plan} />
       </aside>
       {/* mobile top bar + drawer */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar/95 px-4 py-3 backdrop-blur md:hidden">
-        <Link href="/dashboard"><Logo size={26} /></Link>
+        <Link href="/dashboard"><AppLogo size={26} /></Link>
         <button aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="relative rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" />{p.pending > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />}</button>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-sidebar-border bg-sidebar shadow-2xl">
-            <div className="flex items-center justify-between px-4 py-3"><Logo size={26} /><button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-md p-2 hover:bg-muted"><X className="h-5 w-5" /></button></div>
+            <div className="flex items-center justify-between px-4 py-3"><AppLogo size={26} /><button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-md p-2 hover:bg-muted"><X className="h-5 w-5" /></button></div>
             <Links pending={p.pending} onNavigate={() => setOpen(false)} />
             <Footer workspace={p.workspace} user={p.user} plan={p.plan} />
           </div>

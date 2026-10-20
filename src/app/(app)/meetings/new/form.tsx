@@ -59,7 +59,7 @@ export function NewMeetingForm() {
             <div><Label>Meeting type</Label><Input name="type" placeholder="general / standup / sales" defaultValue="general" /></div>
           </div>
           <div>
-            <div className="flex items-center justify-between"><Label>Paste transcript</Label><button type="button" className="text-xs text-primary" onClick={() => setText(SAMPLE)}>Use sample</button></div>
+            <div className="flex items-center justify-between"><Label>Paste transcript</Label><button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => setText(SAMPLE)}>Use sample</button></div>
             <Textarea name="transcript" rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={"Speaker: what they said\n[02:15] Priya: I'll send the deck by Friday"} />
           </div>
           <div><Label>…or upload a file (.txt .vtt .srt, or audio/video up to 100MB)</Label><input type="file" name="file" accept=".txt,.vtt,.srt,audio/*,video/*" className="text-sm" /></div>
