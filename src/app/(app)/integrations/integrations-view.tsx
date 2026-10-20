@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { IntegrationIcon } from "@/components/integration-icons";
 
 type Item = { provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
 type Opt = { id: string; name: string };
@@ -12,13 +13,17 @@ type Opt = { id: string; name: string };
 export function IntegrationsView({ items, members, isAdmin, plan }: { items: Item[]; members: Opt[]; isAdmin: boolean; plan: string }) {
   const sections = [["PM", "Project management"], ["COMMS", "Communication"], ["CALENDAR", "Calendars"]];
   return (
-    <div className="space-y-6">
-      {sections.map(([kind, title]) => (
-        <section key={kind}>
-          <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{title}</h2>
-          <div className="grid gap-3 md:grid-cols-2">{items.filter((i) => i.kind === kind).map((i) => <Row key={i.provider} item={i} members={members} isAdmin={isAdmin} plan={plan} />)}</div>
-        </section>
-      ))}
+    <div className="space-y-8">
+      {sections.map(([kind, title]) => {
+        const rows = items.filter((i) => i.kind === kind);
+        if (!rows.length) return null;
+        return (
+          <section key={kind}>
+            <h2 className="eyebrow mb-3">{title}</h2>
+            <div className="grid gap-4 md:grid-cols-2">{rows.map((i) => <Row key={i.provider} item={i} members={members} isAdmin={isAdmin} plan={plan} />)}</div>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -46,19 +51,25 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
   const locked = item.provider === "whatsapp" && plan === "FREE";
 
   return (
-    <Card>
+    <Card className="transition-colors hover:border-ring/40">
       <CardBody className="space-y-3">
-        <div className="flex items-start justify-between">
-          <div><div className="font-medium">{item.label} {item.isDefault && <Badge tone="violet">default</Badge>}</div><div className="text-xs text-muted-foreground">{item.blurb}</div></div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <IntegrationIcon provider={item.provider} />
+            <div>
+              <div className="flex items-center gap-1.5 font-medium">{item.label} {item.isDefault && <Badge tone="brand">default</Badge>}</div>
+              <div className="text-xs text-muted-foreground">{item.blurb}</div>
+            </div>
+          </div>
           {item.connected ? <Badge tone="green">connected</Badge> : !item.implemented ? <Badge>coming soon</Badge> : null}
         </div>
         {!item.connected && isAdmin && item.implemented && (
           locked ? <p className="text-xs text-amber-300">Requires Pro plan.</p> :
           ["teams", "whatsapp", "discord", "gchat", "telegram"].includes(item.provider) ? (
             item.provider === "whatsapp" && !item.envConfigured ? <p className="text-xs text-muted-foreground">Set Twilio credentials in .env to enable (see README).</p> :
-            <Button size="sm" onClick={async () => { const r = await fetch("/api/integrations/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: item.provider }) }); if (!r.ok) setMsg((await r.json()).error); router.refresh(); }}>Enable</Button>
+            <Button size="sm" variant="brand" onClick={async () => { const r = await fetch("/api/integrations/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: item.provider }) }); if (!r.ok) setMsg((await r.json()).error); router.refresh(); }}>Enable</Button>
           ) :
-          item.envConfigured ? <Button size="sm" asChild><a href={`/api/integrations/${item.provider}/connect`}>Connect</a></Button> :
+          item.envConfigured ? <Button size="sm" variant="brand" asChild><a href={`/api/integrations/${item.provider}/connect`}>Connect</a></Button> :
           <p className="text-xs text-muted-foreground">Set {item.label} credentials in .env to enable (see README).</p>
         )}
         {msg && !item.connected && <p className="text-xs text-red-400">{msg}</p>}
