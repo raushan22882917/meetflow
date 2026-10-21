@@ -1,3 +1,4 @@
+import { autoSelectProject, backfillUnsynced } from "@/lib/integrations/sync";
 import { NextResponse } from "next/server";
 import { apiCtx } from "@/lib/session";
 import { decrypt } from "@/lib/crypto";
@@ -27,5 +28,9 @@ export const GET = handler(async (req: Request, { params }: { params: { provider
   const { tokens, config } = await p.exchangeCode(url.searchParams, `${process.env.APP_URL}/api/integrations/${params.provider}/callback`);
   await saveIntegration(ctx.workspace.id, params.provider, p.kind, tokens, config ?? {});
   await audit(ctx.workspace.id, ctx.user.id, "integration.connected", "integration", params.provider);
+  if (p.kind === "PM") {
+    await autoSelectProject(ctx.workspace.id, params.provider);
+    await backfillUnsynced(ctx.workspace.id).catch((e) => console.warn("[sync] backfill failed", e.message));
+  }
   return back(`connected=${params.provider}`);
 });

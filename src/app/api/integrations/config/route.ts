@@ -11,6 +11,7 @@ import { assertIntegrationQuota } from "@/lib/billing";
 import { validateHookUrl } from "@/lib/comms/hooks";
 import { isEnabled } from "@/lib/integrations/enabled";
 import { saveIntegration } from "@/lib/integrations/store";
+import { backfillUnsynced } from "@/lib/integrations/sync";
 
 const body = z.object({
   provider: z.string(),
@@ -58,7 +59,9 @@ export const PATCH = handler(async (req: Request) => {
     if (m) await db.membership.update({ where: { id: m.id }, data: { externalIds: { ...(m.externalIds as object), [i.provider]: ext } } });
   }
   await audit(ctx.workspace.id, ctx.user.id, "integration.configured", "integration", i.provider);
-  return { ok: true, note: webhookNote };
+  let synced = 0;
+  if (i.kind === "PM" && cfg.defaultProject) synced = await backfillUnsynced(ctx.workspace.id).catch(() => 0);
+  return { ok: true, note: webhookNote ?? (synced ? `Sending ${synced} existing task${synced === 1 ? "" : "s"} to ${i.provider}…` : undefined) };
 });
 
 export const DELETE = handler(async (req: Request) => {

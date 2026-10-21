@@ -75,6 +75,7 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
         {msg && !item.connected && <p className="text-xs text-red-400">{msg}</p>}
         {item.connected && (
           <>
+            {item.kind === "PM" && !cfg.defaultProject && <p className="text-xs text-amber-400">Choose a default {item.provider === "notion" ? "database" : "project"} in Settings. Until then, tasks stay only in Notemaker.</p>}
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setOpen(!open)}>{open ? "Hide settings" : "Settings"}</Button>
               {isAdmin && <Button size="sm" variant="ghost" onClick={async () => { if (confirm(`Disconnect ${item.label}?`)) { await fetch(`/api/integrations/config?provider=${item.provider}`, { method: "DELETE" }); router.refresh(); } }}>Disconnect</Button>}

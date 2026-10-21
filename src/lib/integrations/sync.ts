@@ -45,7 +45,18 @@ export async function pushTaskToPm(taskId: string) {
   if (!i) return null;
   const adapter = getAdapter(i.provider);
   const cfg = i.config as Record<string, any>;
-  const projectId = task.project ?? cfg.projectByMeetingType?.[task.meeting?.type ?? "general"] ?? cfg.defaultProject ?? null;
+  // `task.project` is a free-text label; only use it as the external project when it matches one by id or name.
+  let labelProject: string | null = null;
+  if (task.project) {
+    try {
+      const all = await adapter.listProjects(await adapterCtx(i, adapter));
+      const q = task.project.trim().toLowerCase();
+      labelProject = all.find((p) => p.id === task.project || p.name.toLowerCase() === q)?.id ?? null;
+    } catch {
+      labelProject = null;
+    }
+  }
+  const projectId = labelProject ?? cfg.projectByMeetingType?.[task.meeting?.type ?? "general"] ?? cfg.defaultProject ?? null;
   const input: TaskInput = {
     title: task.title,
     description: [task.description, task.sourceQuote && `“${task.sourceQuote}”`].filter(Boolean).join("\n\n") || null,
@@ -96,4 +107,32 @@ export async function applyExternalStatus(provider: string, externalId: string, 
   await dispatch("webhook/emit", { workspaceId: link.task.workspaceId, event: next === "DONE" ? "task.completed" : "task.updated", taskId: link.taskId });
   await audit(link.task.workspaceId, null, "task.synced_from_pm", "task", link.taskId, { provider, status });
   return true;
+}
+
+/** After connecting a PM tool, pick its only project/database automatically so syncing works with zero setup. */
+export async function autoSelectProject(workspaceId: string, provider: string) {
+  const i = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId, provider } } });
+  if (!i || i.kind !== "PM") return;
+  const cfg = (i.config ?? {}) as Record<string, any>;
+  if (cfg.defaultProject) return;
+  try {
+    const adapter = getAdapter(provider);
+    const projects = await adapter.listProjects(await adapterCtx(i, adapter));
+    if (projects.length !== 1) return;
+    await db.integration.update({ where: { id: i.id }, data: { config: { ...cfg, defaultProject: projects[0].id } as never } });
+  } catch (e) {
+    console.warn("[sync] auto-select project failed", provider, (e as Error).message);
+  }
+}
+
+/** Push open tasks that were created before the tool was ready (e.g. no database chosen yet). */
+export async function backfillUnsynced(workspaceId: string) {
+  const tasks = await db.task.findMany({
+    where: { workspaceId, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} } },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+  });
+  for (const t of tasks) await dispatch("task/approved", { taskId: t.id });
+  return tasks.length;
 }
