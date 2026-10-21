@@ -46,3 +46,7 @@ Google blocks most **anonymous** guests ("You can't join this video call"), espe
 4. The bot now joins as that account and shows its Google display name (set the account's name to "Notemaker Bot"). The host still has to admit it unless the account is in the host's organization or on the invite list. **Inviting the bot's email to the calendar event** lets it in without admission in many setups.
 
 Sessions can expire or trigger a Google security check from a new location; if joins start failing again, re-run the script. Zoom and Teams guests are less restricted, but tenants can require sign-in there too.
+
+## Leaving an empty meeting
+
+Every 5 s the bot reads the People/Participants count (Meet, Zoom and Teams web clients; Meet also watches for "you're the only one here"). If it is the only participant for `ALONE_SECONDS` (default `60`) it leaves, finishes the recording and sends the transcript. Silence for `SILENCE_MINUTES` (default 5) also ends the recording. The count is read from the vendors' UI, so selectors in `src/join.ts` (`COUNT_SELECTORS`) may need updating when a UI changes.

@@ -28,3 +28,17 @@ export function teamsLauncherUrl(url: string): string {
 }
 
 export const meetingUrlFor = (p: Platform, url: string) => (p === "zoom" ? zoomWebClientUrl(url) : p === "teams" ? teamsLauncherUrl(url) : url);
+
+/**
+ * Participant count from a "People" button label or badge, e.g. "Show everyone (3)", "Participants 2",
+ * "open the participants list pane, 4 particpants". Takes the last standalone integer; null when none is shown.
+ */
+export function parseParticipantCount(text: string | null | undefined): number | null {
+  const m = (text ?? "").match(/\d+(?!.*\d)/);
+  if (!m) return null;
+  const n = Number(m[0]);
+  return n >= 0 && n < 100000 ? n : null;
+}
+
+/** True when the bot (counted in the number) is the only one left. */
+export const isAlone = (count: number | null) => count !== null && count <= 1;

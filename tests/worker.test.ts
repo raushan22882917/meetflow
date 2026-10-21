@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
+import { isAlone, parseParticipantCount, detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
 import { botProvider, assertWorker } from "@/lib/bot";
 
 describe("worker platform helpers", () => {
@@ -37,5 +37,24 @@ describe("bot provider selection", () => {
     expect(() => assertWorker(new Request("http://x"))).toThrow();
     delete env.WORKER_SECRET;
     expect(() => assertWorker(new Request("http://x", { headers: { authorization: "Bearer " } }))).toThrow();
+  });
+});
+
+describe("participant count", () => {
+  it.each([
+    ["Show everyone (3)", 3],
+    ["People 1", 1],
+    ["open the participants list pane, 12 participants", 12],
+    ["Participants 2", 2],
+  ])("parses %s", (t, n) => expect(parseParticipantCount(t)).toBe(n));
+  it("returns null when no number is shown", () => {
+    expect(parseParticipantCount("Show everyone")).toBeNull();
+    expect(parseParticipantCount(null)).toBeNull();
+  });
+  it("is alone only when the bot is the sole participant", () => {
+    expect(isAlone(1)).toBe(true);
+    expect(isAlone(0)).toBe(true);
+    expect(isAlone(2)).toBe(false);
+    expect(isAlone(null)).toBe(false);
   });
 });

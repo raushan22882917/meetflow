@@ -1,5 +1,5 @@
 import type { Page } from "playwright-core";
-import { meetingUrlFor, type Platform } from "./platform.js";
+import { isAlone, meetingUrlFor, parseParticipantCount, type Platform } from "./platform.js";
 
 export class JoinError extends Error {}
 
@@ -139,3 +139,29 @@ export async function leave(page: Page, platform: Platform) {
 }
 
 export const hasEnded = (p: Platform, page: Page) => (p === "meet" ? meetEnded(page) : p === "zoom" ? zoomEnded(page) : teamsEnded(page));
+
+/** Where each platform shows the head-count: the People/Participants button's label or its badge. */
+const COUNT_SELECTORS: Record<Platform, string[]> = {
+  meet: ['button[aria-label*="Show everyone" i]', 'button[aria-label*="People" i]', '[aria-label*="participants" i]'],
+  zoom: ['button[aria-label*="participants" i]', ".footer-button__number-counter", "#participants-ul + *"],
+  teams: ["#roster-button", '[data-tid="calling-participants-button"]', 'button[aria-label*="People" i]', 'button[aria-label*="Participants" i]'],
+};
+
+/** Number of people in the call including the bot, or null when the UI doesn't show one. */
+export async function participantCount(platform: Platform, page: Page): Promise<number | null> {
+  for (const sel of COUNT_SELECTORS[platform]) {
+    const el = page.locator(sel).first();
+    if (!(await el.count().catch(() => 0))) continue;
+    const label = (await el.getAttribute("aria-label").catch(() => null)) ?? "";
+    const text = (await el.innerText().catch(() => "")) ?? "";
+    const n = parseParticipantCount(`${label} ${text}`.trim());
+    if (n !== null) return n;
+  }
+  return null;
+}
+
+/** Alone in the call: the count says so, or (Meet) the "you're the only one here" notice is up. */
+export async function isAloneInCall(platform: Platform, page: Page): Promise<boolean> {
+  if (isAlone(await participantCount(platform, page))) return true;
+  return platform === "meet" ? meetAlone(page) : false;
+}

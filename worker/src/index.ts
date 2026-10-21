@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdir, rm } from "node:fs/promises";
 import { claim, complete, shouldStop, type Job } from "./api.js";
 import { detectPlatform } from "./platform.js";
-import { hasEnded, join, JoinError, leave, meetAlone } from "./join.js";
+import { hasEnded, isAloneInCall, join, JoinError, leave } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 
@@ -11,7 +11,8 @@ const ADMIT_MS = Number(process.env.ADMIT_TIMEOUT_MINUTES ?? 10) * 60_000;
 const DIR = process.env.WORK_DIR ?? "/tmp/actionflow-bot";
 const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
 const SILENCE_MS = Number(process.env.SILENCE_MINUTES ?? 5) * 60_000;
-const ALONE_MS = Number(process.env.ALONE_MINUTES ?? 3) * 60_000;
+// Leave when nobody else is in the call for this long (default 1 minute).
+const ALONE_MS = Number(process.env.ALONE_SECONDS ?? 60) * 1000;
 let shuttingDown = false; // SIGTERM: finish the current recording gracefully instead of losing it
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,7 +55,7 @@ async function runJob(job: Job) {
       goneChecks = (await hasEnded(platform, page).catch(() => true)) ? goneChecks + 1 : 0;
       if (goneChecks >= 2) { reason = "meeting ended"; break; }
       if (quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
-      if (platform === "meet" && (await meetAlone(page))) { aloneSince ||= Date.now(); if (Date.now() - aloneSince > ALONE_MS) { reason = "alone in the meeting"; break; } } else aloneSince = 0;
+      if (await isAloneInCall(platform, page).catch(() => false)) { aloneSince ||= Date.now(); if (Date.now() - aloneSince >= ALONE_MS) { reason = `alone in the meeting for ${Math.round(ALONE_MS / 1000)}s`; break; } } else aloneSince = 0;
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }
     }
     log(`[${job.meetingId}] leaving: ${reason}`);
