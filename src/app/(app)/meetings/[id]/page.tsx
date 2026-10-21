@@ -11,6 +11,8 @@ import { fmtTimestamp } from "@/lib/utils";
 import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./stop-button";
 import { hasRole } from "@/lib/rbac";
+import { Lifecycle } from "./lifecycle";
+import { ReprocessButton } from "./reprocess-button";
 
 export default async function MeetingPage({ params, searchParams }: { params: { id: string }; searchParams: { q?: string } }) {
   const ctx = await requireCtx();
@@ -30,9 +32,12 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       {(m.status === "PROCESSING" || m.status === "RECORDING" || m.status === "SCHEDULED") && <AutoRefresh />}
       <PageHeader title={m.title} sub={`${m.startedAt.toLocaleString()} · ${m.type} · ${m.status.toLowerCase()}`}>
         {m.status === "RECORDING" && hasRole(ctx.role, "MEMBER") && <StopButton id={m.id} />}
+        {segs.length > 0 && m.status !== "RECORDING" && m.status !== "PROCESSING" && hasRole(ctx.role, "MEMBER") && <ReprocessButton id={m.id} label={m.status === "FAILED" ? "Retry processing" : "Re-run extraction"} />}
         {m.tasks.some((t) => t.status === "PENDING_REVIEW") && <Button asChild><Link href="/review">Review tasks</Link></Button>}
       </PageHeader>
-      {m.error && <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Processing failed: {m.error}</p>}
+      <Lifecycle status={m.status} hasTranscript={segs.length > 0} fromBot={m.source === "BOT" || !!m.botProvider} />
+      {m.status === "RECORDING" && <p className="mb-4 text-sm text-muted-foreground">The bot is in the call. When the meeting ends it leaves on its own, then the transcript appears here and tasks are extracted automatically. This page updates live.</p>}
+      {m.error && <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>}
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
           <Card><CardHeader><CardTitle>Summary</CardTitle></CardHeader><CardBody><p className="whitespace-pre-line text-sm">{m.status === "PROCESSING" ? "Extracting…" : m.summary ?? "—"}</p></CardBody></Card>
@@ -71,10 +76,11 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
             <form><input name="q" defaultValue={searchParams.q} placeholder="Search…" className="h-8 w-36 rounded-md border border-border px-2 text-xs" /></form>
           </CardHeader>
           <CardBody className="max-h-[70vh] space-y-3 overflow-auto text-sm">
+            {!segs.length && <p className="text-muted-foreground">{m.status === "RECORDING" ? "The transcript appears here once the meeting ends." : m.status === "PROCESSING" ? "Transcribing…" : "No transcript yet."}</p>}
             {shown.map((s, i) => (
               <div key={i}><span className={`font-semibold ${colors[speakers.indexOf(s.speaker) % colors.length]}`}>{s.speaker}</span> <span className="text-xs text-muted-foreground">{fmtTimestamp(s.start)}</span><p>{s.text}</p></div>
             ))}
-            {!shown.length && <p className="text-muted-foreground">No matches.</p>}
+            {segs.length > 0 && !shown.length && <p className="text-muted-foreground">No matches.</p>}
           </CardBody>
         </Card>
       </div>

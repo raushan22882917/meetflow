@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletionChart } from "./chart";
+import { AutoRefresh } from "../meetings/[id]/auto-refresh";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, ListTodo } from "lucide-react";
 
 const open = ["TODO", "IN_PROGRESS"] as const;
@@ -17,15 +18,16 @@ export default async function Dashboard() {
     const end = new Date(now.getTime() - (7 - i) * 7 * 86400000);
     return { end, start: new Date(end.getTime() - 7 * 86400000) };
   });
-  const [openCount, overdue, upcoming, pending, recentTasks, recentMeetings, created, done] = await Promise.all([
+  const [openCount, overdue, upcoming, pending, recentTasks, recentMeetings, created, done, live] = await Promise.all([
     db.task.count({ where: { workspaceId: ws, status: { in: [...open] } } }),
     db.task.findMany({ where: { workspaceId: ws, status: { in: [...open] }, due: { lt: now } }, include: { owner: true }, orderBy: { due: "asc" }, take: 8 }),
     db.meeting.findMany({ where: { workspaceId: ws, scheduledAt: { gte: now } }, orderBy: { scheduledAt: "asc" }, take: 5 }),
     db.task.count({ where: { workspaceId: ws, status: "PENDING_REVIEW" } }),
     db.task.findMany({ where: { workspaceId: ws, status: { in: [...open] } }, include: { owner: true }, orderBy: { due: { sort: "asc", nulls: "last" } }, take: 8 }),
-    db.meeting.findMany({ where: { workspaceId: ws, startedAt: { lte: now } }, orderBy: { startedAt: "desc" }, take: 5 }),
+    db.meeting.findMany({ where: { workspaceId: ws, startedAt: { lte: now }, status: { notIn: ["SCHEDULED"] } }, orderBy: { startedAt: "desc" }, take: 6, include: { _count: { select: { tasks: true } } } }),
     db.task.findMany({ where: { workspaceId: ws, createdAt: { gte: weeks[0].start }, status: { not: "REJECTED" } }, select: { createdAt: true } }),
     db.task.findMany({ where: { workspaceId: ws, completedAt: { gte: weeks[0].start } }, select: { completedAt: true } }),
+    db.meeting.findMany({ where: { workspaceId: ws, status: { in: ["RECORDING", "PROCESSING"] } }, orderBy: { startedAt: "desc" }, take: 5 }),
   ]);
   const chart = weeks.map((w) => {
     const c = created.filter((t) => t.createdAt > w.start && t.createdAt <= w.end).length;
@@ -48,6 +50,25 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
+      {live.length > 0 && (
+        <>
+          <AutoRefresh />
+          <Card className="mb-5 border-sky-400/30">
+            <CardHeader><CardTitle>Happening now</CardTitle></CardHeader>
+            <div className="divide-y divide-border">
+              {live.map((m) => (
+                <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-muted/30">
+                  <span className="font-medium">{m.title}</span>
+                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
+                    {m.status === "RECORDING" ? "Bot is recording" : "Transcribing and finding tasks"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stat("Open tasks", openCount, ListTodo, "bg-brand/10 text-brand ", "/tasks")}
         {stat("Overdue", overdue.length, AlertTriangle, "bg-red-500/10 text-red-400 ", "/tasks?filter=overdue", overdue.length ? "text-red-400 " : "")}
@@ -78,7 +99,14 @@ export default async function Dashboard() {
         <Card>
           <CardHeader><CardTitle>Recent meetings</CardTitle></CardHeader>
           <CardBody className="space-y-2 text-sm">
-            {recentMeetings.map((m) => <Link key={m.id} href={`/meetings/${m.id}`} className="block hover:text-brand hover:underline">{m.title}</Link>)}
+            {recentMeetings.map((m) => (
+              <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between gap-2 hover:text-brand">
+                <span className="truncate hover:underline">{m.title}</span>
+                <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  {m.status === "FAILED" ? <Badge tone="red">failed</Badge> : m.status === "REVIEW" ? <Badge tone="amber">review</Badge> : m.status === "DONE" ? <>{m._count.tasks} tasks</> : m.status.toLowerCase()}
+                </span>
+              </Link>
+            ))}
             {!recentMeetings.length && <Link href="/meetings/new" className="font-medium text-brand hover:underline">Add your first meeting →</Link>}
           </CardBody>
         </Card>

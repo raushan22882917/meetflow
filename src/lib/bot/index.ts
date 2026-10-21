@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { db } from "../db";
 import { HttpError } from "../rbac";
+import { dispatch } from "../jobs";
 import { consentFor, createBot, deleteBot, leaveCall } from "./recall";
 
 /**
@@ -49,13 +50,25 @@ export function assertWorker(req: Request) {
   if (!want || given.length !== want.length || !timingSafeEqual(Buffer.from(given), Buffer.from(want))) throw new HttpError(401, "Bad worker token");
 }
 
-/** Self-hosted jobs stuck in RECORDING (worker crashed) are failed after 4 hours. */
+/**
+ * Watchdog for the meeting lifecycle (runs with the calendar sweep). Nothing is allowed to sit in a live state forever:
+ *  - RECORDING with no worker heartbeat for 20 min → FAILED (the worker pings every few seconds).
+ *  - SCHEDULED with the bot on, 15 min past start and never claimed → FAILED (worker offline), so the dashboard says why.
+ *  - PROCESSING for 15+ min with a transcript saved → processing is re-queued (extraction is cached per transcript, so it's free).
+ */
 export async function reapStaleBots() {
-  const r = await db.meeting.updateMany({
-    where: { botProvider: "self", status: "RECORDING", botClaimedAt: { lt: new Date(Date.now() - 4 * 3600_000) } },
-    data: { status: "FAILED", error: "The bot worker stopped responding." },
+  const now = Date.now();
+  const lost = await db.meeting.updateMany({
+    where: { botProvider: "self", status: "RECORDING", botClaimedAt: { lt: new Date(now - 20 * 60_000) } },
+    data: { status: "FAILED", error: "The bot worker stopped responding mid-meeting, so no transcript was saved." },
   });
-  return r.count;
+  const unclaimed = await db.meeting.updateMany({
+    where: { botProvider: "self", botEnabled: true, status: "SCHEDULED", botClaimedAt: null, scheduledAt: { lt: new Date(now - 15 * 60_000) } },
+    data: { status: "FAILED", error: "No bot worker picked this meeting up. Check that the bot worker is running." },
+  });
+  const stuck = await db.meeting.findMany({ where: { status: "PROCESSING", createdAt: { lt: new Date(now - 15 * 60_000) }, transcript: { isNot: null } }, select: { id: true }, take: 20 });
+  for (const m of stuck) await dispatch("meeting/process", { meetingId: m.id });
+  return lost.count + unclaimed.count + stuck.length;
 }
 
 /** Ask a live bot to leave now. Self-hosted: flag the job (worker polls it). Recall: tell the bot to leave the call. */
