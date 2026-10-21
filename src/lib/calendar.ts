@@ -50,15 +50,20 @@ export async function syncCalendars(f: typeof fetch = fetch) {
     try {
       const ctx = await adapterCtx(i, { refresh: calendarRefresh[i.provider] } as PMAdapter, f);
       const events = i.provider === "google-calendar" ? await googleEvents(ctx.tokens.accessToken, f) : await outlookEvents(ctx.tokens.accessToken, f);
-      const defaultOn = parseSettings(i.workspace.settings).botDefaultOn;
+      const cal = parseSettings(i.workspace.settings);
+      const defaultOn = cal.botDefaultOn;
       const members = await db.user.findMany({ where: { memberships: { some: { workspaceId: i.workspaceId } } }, select: { id: true, email: true } });
       for (const e of events) {
         if (!e.url) continue; // only meetings with a video link can have a bot
         const existing = await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, calendarEventId: e.id } });
         const data = { title: e.title, scheduledAt: e.start, meetingUrl: e.url, seriesKey: e.seriesKey };
         if (existing) await db.meeting.update({ where: { id: existing.id }, data });
-        else
-          await db.meeting.create({ data: { ...data, workspaceId: i.workspaceId, calendarEventId: e.id, status: "SCHEDULED", source: "BOT", botEnabled: defaultOn, startedAt: e.start, organizerId: members.find((u) => u.email?.toLowerCase() === e.organizerEmail?.toLowerCase())?.id } });
+        else {
+          const organizerId = members.find((u) => u.email?.toLowerCase() === e.organizerEmail?.toLowerCase())?.id;
+          // "organizer" scope: only meetings organised by a workspace member get the bot automatically.
+          const auto = defaultOn && (cal.botScope === "all" || !!organizerId);
+          await db.meeting.create({ data: { ...data, workspaceId: i.workspaceId, calendarEventId: e.id, status: "SCHEDULED", source: "BOT", botEnabled: auto, startedAt: e.start, organizerId } });
+        }
         upserted++;
       }
       const toJoin = await db.meeting.findMany({ where: { workspaceId: i.workspaceId, status: "SCHEDULED", botEnabled: true, botId: null, meetingUrl: { not: null }, scheduledAt: { gte: new Date(Date.now() - 5 * 60_000), lte: new Date(Date.now() + 7 * 86400_000) } } });

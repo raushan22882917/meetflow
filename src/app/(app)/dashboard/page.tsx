@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletionChart } from "./chart";
+import { JoinNow } from "./join-now";
+import { hasRole } from "@/lib/rbac";
 import { AutoRefresh } from "../meetings/[id]/auto-refresh";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, ListTodo } from "lucide-react";
 
@@ -50,6 +52,7 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
+      {hasRole(ctx.role, "MEMBER") && <JoinNow />}
       {live.length > 0 && (
         <>
           <AutoRefresh />
