@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stageIndex } from "../src/app/(app)/meetings/[id]/lifecycle";
+import { stageIndex } from "../src/app/(app)/meetings/[id]/lifecycle-stage";
 
 describe("meeting lifecycle stage", () => {
   it("walks scheduled → recording → ended → processing → ready", () => {
