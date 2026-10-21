@@ -1,16 +1,7 @@
+import { stageIndex, type Status } from "./lifecycle-stage";
 import { Check, Loader2, X } from "lucide-react";
 
-type Status = "SCHEDULED" | "RECORDING" | "PROCESSING" | "REVIEW" | "DONE" | "FAILED";
 const STEPS = ["Scheduled", "Recording", "Meeting ended", "Transcribing & extracting", "Ready"] as const;
-
-/** Where the meeting is in its life, derived from status + whether a transcript exists. */
-export function stageIndex(status: Status, hasTranscript: boolean, fromBot: boolean) {
-  if (status === "SCHEDULED") return 0;
-  if (status === "RECORDING") return 1;
-  if (status === "PROCESSING") return hasTranscript || !fromBot ? 3 : 2;
-  if (status === "FAILED") return hasTranscript ? 3 : fromBot ? 1 : 3;
-  return 4;
-}
 
 export function Lifecycle({ status, hasTranscript, fromBot }: { status: Status; hasTranscript: boolean; fromBot: boolean }) {
   const at = stageIndex(status, hasTranscript, fromBot);
