@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { getAdapter } from "./registry";
 import { adapterCtx } from "./store";
-import { applyExternalStatus } from "./sync";
+import { applyExternalStatus, backfillUnsynced } from "./sync";
 import { sheetSnapshot } from "./adapters/sheets";
 
 /**
@@ -11,6 +11,8 @@ import { sheetSnapshot } from "./adapters/sheets";
 export async function pollSweep() {
   const integrations = await db.integration.findMany({ where: { kind: "PM" } });
   let changed = 0;
+  // Pushes that failed (rate limit, expired token, no database yet) are retried here; in-process jobs have no retry queue.
+  for (const ws of new Set(integrations.map((i) => i.workspaceId))) await backfillUnsynced(ws, 5).catch((e) => console.warn("[poll] backfill", e.message));
   for (const i of integrations) {
     try {
       const adapter = getAdapter(i.provider);

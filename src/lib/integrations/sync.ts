@@ -79,19 +79,28 @@ export async function pushTaskToPm(taskId: string) {
 export async function pushTaskUpdate(taskId: string) {
   const task = await db.task.findUnique({ where: { id: taskId }, include: { links: true, owner: true } });
   if (!task) return;
+  // Never reached the tool (it failed earlier, or no project was chosen yet): create it now instead of dropping the edit.
+  if (!task.links.length) {
+    if (task.status === "TODO" || task.status === "IN_PROGRESS") await pushTaskToPm(taskId);
+    return;
+  }
   for (const link of task.links) {
-    const i = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId: task.workspaceId, provider: link.provider } } });
-    if (!i) continue;
-    const adapter = getAdapter(i.provider);
-    const status = toPmStatus(task.status);
-    await adapter.updateTask(await adapterCtx(i, adapter), link.externalId, {
-      title: task.title,
-      priority: task.priority,
-      due: task.due,
-      ownerExternalId: await externalUserId(i, task.ownerId, task.owner?.email ?? null),
-      status,
-    });
-    await db.externalTaskLink.update({ where: { id: link.id }, data: { lastSyncedStatus: status } });
+    try {
+      const i = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId: task.workspaceId, provider: link.provider } } });
+      if (!i) continue;
+      const adapter = getAdapter(i.provider);
+      const status = toPmStatus(task.status);
+      await adapter.updateTask(await adapterCtx(i, adapter), link.externalId, {
+        title: task.title,
+        priority: task.priority,
+        due: task.due,
+        ownerExternalId: await externalUserId(i, task.ownerId, task.owner?.email ?? null),
+        status,
+      });
+      await db.externalTaskLink.update({ where: { id: link.id }, data: { lastSyncedStatus: status } });
+    } catch (e) {
+      console.warn("[sync] update failed", link.provider, (e as Error).message);
+    }
   }
 }
 
@@ -126,9 +135,9 @@ export async function autoSelectProject(workspaceId: string, provider: string) {
 }
 
 /** Push open tasks that were created before the tool was ready (e.g. no database chosen yet). */
-export async function backfillUnsynced(workspaceId: string) {
+export async function backfillUnsynced(workspaceId: string, olderThanMin = 0) {
   const tasks = await db.task.findMany({
-    where: { workspaceId, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} } },
+    where: { workspaceId, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} }, updatedAt: { lt: new Date(Date.now() - olderThanMin * 60_000) } },
     select: { id: true },
     orderBy: { createdAt: "asc" },
     take: 200,
