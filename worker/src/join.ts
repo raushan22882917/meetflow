@@ -53,7 +53,7 @@ async function joinMeet(page: Page, o: Opts) {
   await tryClick(page, ['[aria-label*="Turn off camera" i]'], 800);
   if (!(await tryClick(page, JOIN, 5000))) throw new JoinError("Could not click Ask to join / Join now.");
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
-  await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent);
+  await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent, "Control+Alt+c");
 }
 export const meetEnded = async (page: Page) => {
   // Redirected away from the call (landing page / home / feedback screen)?
@@ -108,20 +108,34 @@ async function admitted(page: Page, inMeeting: string[], fatalText: string[], ti
   throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “Notemaker Bot”.");
 }
 
-/** Post the recording notice in the meeting chat. Never fatal. */
-async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string) {
+/**
+ * Post the recording notice in the meeting chat. Never fatal. The chat panel is often not ready right after admission and a
+ * blind click can also close a panel that is already open, so: wait for the UI to settle, check for the input first, and only
+ * then (re)open the panel, retrying a few times (button click, then the Meet keyboard shortcut).
+ */
+async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string, shortcut?: string) {
+  const INPUTS = [...inputSel, 'textarea[aria-label*="message" i]', 'textarea[placeholder*="message" i]', '[contenteditable="true"][aria-label*="message" i]'];
   try {
-    await tryClick(page, openBtn, 3000);
-    const sel = await waitFor(page, inputSel, 4000);
+    await sleep(3000);
+    let sel: string | null = null;
+    for (let attempt = 0; attempt < 5 && !sel; attempt++) {
+      sel = (await waitFor(page, INPUTS, attempt === 0 ? 800 : 1500)) ?? null;
+      if (sel) break;
+      if (attempt % 2 === 0 || !shortcut) await tryClick(page, openBtn, 2500);
+      else await page.keyboard.press(shortcut).catch(() => {});
+      await sleep(1500);
+    }
     if (!sel) {
       // Diagnostics so selectors can be fixed from the logs.
       const labels = await page.$$eval("button", (bs) => bs.map((b) => b.getAttribute("aria-label") || b.textContent?.trim() || "").filter(Boolean).slice(0, 40)).catch(() => []);
       const boxes = await page.$$eval("textarea,[contenteditable=true],input[type=text]", (els) => els.map((e) => `${e.tagName}:${e.getAttribute("aria-label") ?? e.getAttribute("placeholder") ?? ""}`).slice(0, 10)).catch(() => []);
-      return console.warn("[chat] input not found; consent notice not posted. buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
+      const note = (await page.locator("body").innerText().catch(() => "")).match(/chat[^\n]{0,60}(turned off|disabled|not available)[^\n]{0,40}/i)?.[0];
+      return console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
     }
     await page.click(sel);
     await page.keyboard.type(text, { delay: 5 });
     await page.keyboard.press("Enter");
+    console.log("[chat] consent notice posted");
   } catch (e) {
     console.warn("[chat] failed:", (e as Error).message);
   }
