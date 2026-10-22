@@ -1,3 +1,4 @@
+import { IntegrationIcon } from "@/components/integration-icons";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -24,8 +25,8 @@ export default function Connect() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {CONNECT_PAGES.filter(f).map((p) => (
                 <Link key={p.slug} href={`/connect/${p.slug}`} className="rounded-2xl border border-border bg-card/50 p-5 transition-colors hover:bg-card">
-                  <h3 className="font-medium">{p.name}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{p.what[0]}</p>
+                  <div className="flex items-center gap-3"><IntegrationIcon provider={p.slug} size={36} /><h3 className="font-medium">{p.name}</h3></div>
+                  <p className="mt-2 text-sm text-muted-foreground">{p.what[0]}</p>
                 </Link>
               ))}
             </div>

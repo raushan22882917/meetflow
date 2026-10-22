@@ -6,6 +6,7 @@ import { FaqList } from "@/components/seo/faq-list";
 import { CONNECT_PAGES, connectBySlug } from "@/lib/content/connect";
 import { breadcrumbLd, faqLd, howToLd, pageMeta } from "@/lib/seo";
 import { ctaClass } from "@/components/ui/button";
+import { IntegrationIcon } from "@/components/integration-icons";
 import { BRAND } from "@/lib/brand";
 
 export const generateStaticParams = () => CONNECT_PAGES.map((p) => ({ slug: p.slug }));
@@ -24,6 +25,7 @@ export default function ConnectPage({ params }: { params: { slug: string } }) {
       <JsonLd data={[howToLd(`Connect ${p.name} to ${BRAND.name}`, p.description, p.steps), faqLd(p.faqs), breadcrumbLd([["Home", "/"], ["Integrations", "/connect"], [p.name, path]])]} />
       <main className="mx-auto max-w-3xl px-6 py-16">
         <nav aria-label="Breadcrumb" className="eyebrow mb-6"><Link href="/connect" className="hover:text-foreground">Integrations</Link></nav>
+        <IntegrationIcon provider={p.slug} size={56} className="mb-5" />
         <h1 className="font-display text-4xl sm:text-5xl">{p.h1}</h1>
         <p className="mt-5 text-lg leading-relaxed text-foreground/90">{p.description}</p>
         <section className="mt-10"><h2 className="font-display text-2xl sm:text-3xl">What syncs</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">{p.what.map((t) => <li key={t}>{t}</li>)}</ul></section>

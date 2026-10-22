@@ -8,11 +8,12 @@ import { JsonLd } from "./seo/json-ld";
 import { FAQS } from "@/lib/content/faq";
 import { GUIDES } from "@/lib/content/guides";
 import { BRAND } from "@/lib/brand";
+import { IntegrationIcon } from "./integration-icons";
 import { BotDemo, SystemFlow } from "./landing-motion";
 import { enabledCatalog } from "@/lib/integrations/enabled";
 import { faqLd, softwareLd } from "@/lib/seo";
 
-const tools = [...enabledCatalog().map((c) => c.label), "Google Meet", "Zoom"];
+const tools: { key: string; label: string }[] = [...enabledCatalog().map((c) => ({ key: c.provider, label: c.label })), { key: "meet", label: "Google Meet" }, { key: "zoom", label: "Zoom" }];
 
 const sample = [
   { who: "P", name: "Priya", task: "Finalize pricing page", due: "Wed", prio: ["High", "red"], src: "“I'll finalize it by Wednesday”", status: ["Approved", "green"] },
@@ -78,7 +79,7 @@ export function Landing() {
         {/* WORKS WITH */}
         <section className="px-6 pb-14 text-center" aria-label="Supported tools">
           <p className="eyebrow">Works with the tools your team already uses</p>
-          <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground">{tools.map((t) => <li key={t}>{t}</li>)}</ul>
+          <ul className="mx-auto mt-6 flex max-w-4xl flex-wrap justify-center gap-x-8 gap-y-3 text-sm text-muted-foreground">{tools.map((t) => <li key={t.key} className="flex items-center gap-2"><IntegrationIcon provider={t.key} size={28} className="rounded-lg" />{t.label}</li>)}</ul>
           <p className="mt-6 text-sm"><Link href="/connect" className="text-foreground underline underline-offset-4">See every integration</Link></p>
         </section>
 
@@ -108,7 +109,7 @@ export function Landing() {
             </div>
             <div className="card-glass flex flex-col p-5">
               <div className="flex-1 space-y-2 rounded-xl border border-border bg-background/60 p-3 text-xs">
-                {[["Jira", "OPS-142 created"], ["Notion", "Row added to Tasks"], ["Asana", "Task assigned to Priya"]].map(([a, b]) => <div key={a} className="flex items-center gap-2 rounded-md border border-border bg-card/60 px-2.5 py-2"><span className="grid h-5 w-5 place-items-center rounded bg-muted text-[10px] font-bold">{a[0]}</span><span className="flex-1"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Dot ok /></div>)}
+                {[["Jira", "OPS-142 created"], ["Notion", "Row added to Tasks"], ["Asana", "Task assigned to Priya"]].map(([a, b]) => <div key={a} className="flex items-center gap-2 rounded-md border border-border bg-card/60 px-2.5 py-2"><IntegrationIcon provider={a.toLowerCase()} size={22} className="rounded-md" /><span className="flex-1"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Dot ok /></div>)}
               </div>
               <h3 className="mt-5 text-sm font-medium">3. Synced and followed up</h3>
               <p className="mt-1 text-sm text-muted-foreground">Tasks land in your tool. Mark one done there and it&apos;s done here, and reminders stop.</p>

@@ -1,0 +1,33 @@
+# Production stack for a single VPS: Postgres + web app + self-hosted meeting bot. Caddy (on the host) proxies to 127.0.0.1:3010.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notemaker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: notemaker
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U notemaker"], interval: 5s, timeout: 3s, retries: 20 }
+
+  app:
+    build: ..
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    env_file: [app.env]
+    environment:
+      DATABASE_URL: postgresql://notemaker:${POSTGRES_PASSWORD}@postgres:5432/notemaker
+      PORT: "3000"
+    ports: ["127.0.0.1:3010:3000"]
+
+  bot-worker:
+    build: ../worker
+    restart: unless-stopped
+    depends_on: [app]
+    shm_size: 1gb
+    env_file: [worker.env]
+    environment:
+      ACTIONFLOW_URL: http://app:3000
+
+volumes:
+  pgdata: {}

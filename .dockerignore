@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env
+.env.*
+worker
+tests
+deploy
+*.tsbuildinfo
