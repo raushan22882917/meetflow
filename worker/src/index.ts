@@ -28,7 +28,7 @@ async function runJob(job: Job) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     headless: false, // real (Xvfb) display: far fewer bot checks and audio output works
-    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
+    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
   });
   let started = false;
   try {

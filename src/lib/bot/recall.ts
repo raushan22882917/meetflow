@@ -1,3 +1,4 @@
+import { consentText } from "./consent";
 import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "../db";
 import { saveTranscript } from "../meetings";
@@ -82,5 +83,5 @@ export function verifyRecall(body: string, h: { id: string | null; ts: string | 
 
 export async function consentFor(workspaceId: string) {
   const w = await db.workspace.findUnique({ where: { id: workspaceId } });
-  return parseSettings(w?.settings).consentMessage;
+  return consentText(parseSettings(w?.settings).consentMessage);
 }

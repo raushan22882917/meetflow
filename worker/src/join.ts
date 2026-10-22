@@ -50,7 +50,7 @@ async function joinMeet(page: Page, o: Opts) {
       ? "Google refused the bot's account for this meeting. The host may restrict it to their organization, or Google asked the account to verify (re-run the login script)."
       : "Google blocks anonymous guests for this meeting. Give the bot its own signed-in Google account (worker/README.md → \"Meet needs a signed-in bot account\").");
   await tryClick(page, ['[aria-label*="Turn off microphone" i]'], 800);
-  await tryClick(page, ['[aria-label*="Turn off camera" i]'], 800);
+  // Camera stays on: the worker feeds a branded tile (logo + "Recording") as the bot's video.
   if (!(await tryClick(page, JOIN, 5000))) throw new JoinError("Could not click Ask to join / Join now.");
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
   await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent, "Control+Alt+c");
@@ -133,7 +133,11 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       return console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
     }
     await page.click(sel);
-    await page.keyboard.type(text, { delay: 5 });
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      await page.keyboard.type(lines[i], { delay: 4 });
+      if (i < lines.length - 1) await page.keyboard.press("Shift+Enter"); // new line inside one message
+    }
     await page.keyboard.press("Enter");
     console.log("[chat] consent notice posted");
   } catch (e) {

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { db } from "@/lib/db";
 import { handler } from "@/lib/api";
 import { assertWorker, markWorkerSeen } from "@/lib/bot";
+import { consentText } from "@/lib/bot/consent";
 import { parseSettings } from "@/lib/settings";
 
 /**
@@ -25,7 +26,7 @@ export const POST = handler(async (req: Request) => {
       job: {
         meetingId: m.id, url: m.meetingUrl, title: m.title,
         botName: "Notemaker Bot (recording)",
-        consentMessage: parseSettings(m.workspace.settings).consentMessage,
+        consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
         maxMinutes: 180,
       },
     };

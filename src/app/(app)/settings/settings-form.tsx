@@ -72,7 +72,7 @@ export function SettingsForm({ ai, initial, isAdmin, plan, me }: { ai: { provide
       </CardBody></Card>
       <Card><CardHeader><CardTitle>Privacy & retention</CardTitle></CardHeader><CardBody className="space-y-3">
         <div className={row}><Label>Delete transcripts after (days, blank = keep)</Label><Input className="w-24" type="number" min="7" value={s.retentionDays ?? ""} onChange={(e) => set("retentionDays", e.target.value ? +e.target.value : null)} /></div>
-        <div><Label>Bot recording-consent announcement</Label><Input value={s.consentMessage} onChange={(e) => set("consentMessage", e.target.value)} /></div>
+        <div><Label>Bot recording announcement (leave as is for the built-in message that explains your integrations)</Label><Input value={s.consentMessage} onChange={(e) => set("consentMessage", e.target.value)} /></div>
         <div className="flex gap-2 border-t border-border pt-3"><Button type="button" variant="outline" size="sm" onClick={() => purge("transcripts")}>Delete all transcripts</Button><Button type="button" variant="destructive" size="sm" onClick={() => purge("meetings")}>Delete all meetings</Button></div>
       </CardBody></Card>
       {isAdmin && <div className="flex items-center gap-3"><Button type="button" onClick={save}>Save settings</Button><span className="text-sm text-muted-foreground">{msg}</span></div>}
