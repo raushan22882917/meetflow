@@ -21,7 +21,7 @@ export async function startScheduler() {
   every("reminders", 15, () => reminderSweep());
   every("digest", 30, () => dailyDigestSweep());
   every("agenda", 15, () => agendaSweep());
-  every("calendar", 10, () => syncCalendars());
+  every("calendar", 5, () => syncCalendars());
   every("poll", 60, () => pollSweep());
   every("weekly", 60, () => weeklyReportSweep()); // internally limited to Mondays, once per week
   every("retention", 360, () => retentionSweep());

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { hasRole } from "@/lib/rbac";
+import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,7 @@ const tone = { SCHEDULED: "gray", RECORDING: "blue", PROCESSING: "amber", REVIEW
 
 export default async function Meetings({ searchParams }: { searchParams: { q?: string } }) {
   const ctx = await requireCtx();
+  const tz = viewerTz(ctx.user.timezone);
   const q = searchParams.q?.trim();
   const scheduled = await db.meeting.findMany({ where: { workspaceId: ctx.workspace.id, status: "SCHEDULED" }, orderBy: { scheduledAt: "asc" }, take: 20 });
   const meetings = await db.meeting.findMany({
@@ -31,7 +33,7 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
           <div className="divide-y divide-border">
             {scheduled.map((m) => (
               <div key={m.id} className="flex items-center justify-between p-3 text-sm">
-                <div><div className="font-medium">{m.title}</div><div className="text-xs text-muted-foreground">{m.scheduledAt?.toLocaleString()}{m.seriesKey && " · recurring"}</div></div>
+                <div><div className="font-medium">{m.title}</div><div className="text-xs text-muted-foreground">{m.scheduledAt && fmtDateTime(m.scheduledAt, tz)}{m.seriesKey && " · recurring"}</div></div>
                 <BotToggle id={m.id} enabled={m.botEnabled} disabled={!hasRole(ctx.role, "MEMBER")} />
               </div>
             ))}
@@ -45,7 +47,7 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
           <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between p-4 hover:bg-muted/50">
             <div>
               <div className="font-medium">{m.title}</div>
-              <div className="text-xs text-muted-foreground">{m.startedAt.toLocaleString()} · {m._count.tasks} tasks · {m.source.toLowerCase()}</div>
+              <div className="text-xs text-muted-foreground">{fmtDateTime(m.startedAt, tz)} · {m._count.tasks} tasks · {m.source.toLowerCase()}</div>
             </div>
             <Badge tone={tone[m.status]}>{m.status.toLowerCase()}</Badge>
           </Link>

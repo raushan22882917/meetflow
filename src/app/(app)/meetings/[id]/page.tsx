@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { loadSegments } from "@/lib/meetings";
+import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge, priorityTone, statusTone } from "@/components/ui/badge";
@@ -16,6 +17,7 @@ import { ReprocessButton } from "./reprocess-button";
 
 export default async function MeetingPage({ params, searchParams }: { params: { id: string }; searchParams: { q?: string } }) {
   const ctx = await requireCtx();
+  const tz = viewerTz(ctx.user.timezone);
   const m = await db.meeting.findFirst({
     where: { id: params.id, workspaceId: ctx.workspace.id },
     include: { tasks: { orderBy: { createdAt: "asc" }, include: { owner: true } }, decisions: true },
@@ -30,7 +32,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
   return (
     <>
       {(m.status === "PROCESSING" || m.status === "RECORDING" || m.status === "SCHEDULED") && <AutoRefresh />}
-      <PageHeader title={m.title} sub={`${m.startedAt.toLocaleString()} · ${m.type} · ${m.status.toLowerCase()}`}>
+      <PageHeader title={m.title} sub={`${fmtDateTime(m.startedAt, tz)} · ${m.type} · ${m.status.toLowerCase()}`}>
         {m.status === "RECORDING" && hasRole(ctx.role, "MEMBER") && <StopButton id={m.id} />}
         {segs.length > 0 && m.status !== "RECORDING" && m.status !== "PROCESSING" && hasRole(ctx.role, "MEMBER") && <ReprocessButton id={m.id} label={m.status === "FAILED" ? "Retry processing" : "Re-run extraction"} />}
         {m.tasks.some((t) => t.status === "PENDING_REVIEW") && <Button asChild><Link href="/review">Review tasks</Link></Button>}

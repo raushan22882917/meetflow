@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
+import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ const open = ["TODO", "IN_PROGRESS"] as const;
 export default async function Dashboard() {
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
+  const tz = viewerTz(ctx.user.timezone);
   const now = new Date();
   const weeks = Array.from({ length: 8 }, (_, i) => {
     const end = new Date(now.getTime() - (7 - i) * 7 * 86400000);
@@ -83,7 +85,7 @@ export default async function Dashboard() {
         <Card>
           <CardHeader><CardTitle>Upcoming meetings</CardTitle></CardHeader>
           <CardBody className="space-y-2 text-sm">
-            {upcoming.map((m) => <div key={m.id} className="flex justify-between"><span>{m.title}</span><span className="text-muted-foreground">{m.scheduledAt?.toLocaleString()}</span></div>)}
+            {upcoming.map((m) => <div key={m.id} className="flex justify-between"><span>{m.title}</span><span className="text-muted-foreground">{m.scheduledAt && fmtDateTime(m.scheduledAt, tz)}</span></div>)}
             {!upcoming.length && <p className="text-muted-foreground">None scheduled. Connect a calendar in Integrations.</p>}
           </CardBody>
         </Card>
