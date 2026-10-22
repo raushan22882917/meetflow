@@ -7,7 +7,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { IntegrationIcon } from "@/components/integration-icons";
 
-type Item = { provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
+type Item = { stat?: string | null; provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
 type Opt = { id: string; name: string };
 
 export function IntegrationsView({ items, members, isAdmin, plan }: { items: Item[]; members: Opt[]; isAdmin: boolean; plan: string }) {
@@ -59,6 +59,7 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
             <div>
               <div className="flex items-center gap-1.5 font-medium">{item.label} {item.isDefault && <Badge tone="brand">default</Badge>}</div>
               <div className="text-xs text-muted-foreground">{item.blurb}</div>
+              {item.connected && item.stat && <div className="mt-1 text-xs font-medium text-emerald-400">{item.stat}{item.kind === "CALENDAR" && <> · <a className="underline underline-offset-4" href="/calendar">open calendar</a></>}</div>}
             </div>
           </div>
           {item.connected ? <Badge tone="green">connected</Badge> : !item.implemented ? <Badge>coming soon</Badge> : null}

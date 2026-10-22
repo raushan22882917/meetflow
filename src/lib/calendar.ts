@@ -42,8 +42,8 @@ export const calendarRefresh: Record<string, NonNullable<PMAdapter["refresh"]>> 
 };
 
 /** Pull the next 7 days of events into Meeting rows and schedule the bot for meetings with the toggle on. */
-export async function syncCalendars(f: typeof fetch = fetch) {
-  const integrations = await db.integration.findMany({ where: { kind: "CALENDAR" }, include: { workspace: true } });
+export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: string) {
+  const integrations = await db.integration.findMany({ where: { kind: "CALENDAR", ...(workspaceId ? { workspaceId } : {}) }, include: { workspace: true } });
   let upserted = 0, bots = 0;
   await reapStaleBots();
   for (const i of integrations as (Integration & { workspace: { settings: unknown } })[]) {

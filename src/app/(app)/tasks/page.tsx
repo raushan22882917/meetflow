@@ -5,6 +5,9 @@ import { hasRole } from "@/lib/rbac";
 import { PageHeader } from "@/components/page-header";
 import { workspaceMembers } from "@/components/members";
 import { TasksView } from "./tasks-view";
+import { IntegrationIcon } from "@/components/integration-icons";
+import { SyncButton } from "../calendar/sync-button";
+import { enabledCatalog } from "@/lib/integrations/enabled";
 
 export default async function Tasks({ searchParams }: { searchParams: { owner?: string; status?: string; meeting?: string; project?: string; filter?: string; view?: string } }) {
   const ctx = await requireCtx();
@@ -23,10 +26,31 @@ export default async function Tasks({ searchParams }: { searchParams: { owner?: 
     db.meeting.findMany({ where: { workspaceId: ctx.workspace.id }, select: { id: true, title: true }, orderBy: { startedAt: "desc" }, take: 50 }),
     db.task.findMany({ where: { workspaceId: ctx.workspace.id, project: { not: null } }, select: { project: true }, distinct: ["project"], take: 100 }),
   ]);
+  const tools = await db.integration.findMany({ where: { workspaceId: ctx.workspace.id, kind: "PM" } });
+  const toolStats = await Promise.all(tools.map(async (t) => ({
+    provider: t.provider,
+    label: enabledCatalog().find((c) => c.provider === t.provider)?.label ?? t.provider,
+    ready: !!(t.config as Record<string, unknown>).defaultProject || t.provider === "sheets",
+    synced: await db.externalTaskLink.count({ where: { provider: t.provider, task: { workspaceId: ctx.workspace.id } } }),
+  })));
+  const waiting = tools.length ? await db.task.count({ where: { workspaceId: ctx.workspace.id, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} } } }) : 0;
   const projects = projRows.map((p) => p.project as string).sort();
   return (
     <>
       <PageHeader title="Tasks" sub="Everything that was promised, in one place." />
+      {toolStats.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/50 p-3 text-sm">
+          {toolStats.map((t) => (
+            <span key={t.provider} className="flex items-center gap-2">
+              <IntegrationIcon provider={t.provider} size={26} className="rounded-lg" />
+              <span className="font-medium">{t.label}</span>
+              <span className="text-xs text-muted-foreground">{t.ready ? `${t.synced} synced` : <Link href="/integrations" className="text-amber-400 underline underline-offset-4">choose a {t.provider === "notion" ? "database" : "project"} to start syncing</Link>}</span>
+            </span>
+          ))}
+          {waiting > 0 && <span className="text-xs text-amber-400">{waiting} waiting to sync</span>}
+          <span className="ml-auto"><SyncButton url="/api/integrations/sync" /></span>
+        </div>
+      )}
       <form className="mb-4 flex flex-wrap gap-2 text-sm">
         <select name="owner" defaultValue={owner ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All owners</option><option value="me">Me</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
         <select name="status" defaultValue={status ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">Open + done</option>{["TODO", "IN_PROGRESS", "DONE"].map((s) => <option key={s}>{s}</option>)}</select>

@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import { db } from "@/lib/db";
 import { handler } from "@/lib/api";
-import { assertWorker } from "@/lib/bot";
+import { assertWorker, markWorkerSeen } from "@/lib/bot";
 import { parseSettings } from "@/lib/settings";
 
 /**
@@ -10,6 +10,7 @@ import { parseSettings } from "@/lib/settings";
  */
 export const POST = handler(async (req: Request) => {
   assertWorker(req);
+  markWorkerSeen();
   const soon = new Date(Date.now() + 60_000);
   for (let tries = 0; tries < 3; tries++) {
     const m = await db.meeting.findFirst({

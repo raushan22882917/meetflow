@@ -8,7 +8,14 @@ import { IntegrationsView } from "./integrations-view";
 
 export default async function Integrations({ searchParams }: { searchParams: { connected?: string; error?: string } }) {
   const ctx = await requireCtx();
-  const [rows, members] = await Promise.all([db.integration.findMany({ where: { workspaceId: ctx.workspace.id } }), workspaceMembers(ctx.workspace.id)]);
+  const ws = ctx.workspace.id;
+  const [rows, members, upcoming, links, waiting] = await Promise.all([
+    db.integration.findMany({ where: { workspaceId: ws } }),
+    workspaceMembers(ws),
+    db.meeting.findMany({ where: { workspaceId: ws, status: "SCHEDULED", scheduledAt: { gte: new Date() } }, select: { botEnabled: true } }),
+    db.externalTaskLink.groupBy({ by: ["provider"], where: { task: { workspaceId: ws } }, _count: true }),
+    db.task.count({ where: { workspaceId: ws, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} } } }),
+  ]);
   const items = enabledCatalog().map((c) => {
     const r = rows.find((x) => x.provider === c.provider);
     const cfg = { ...((r?.config as Record<string, unknown>) ?? {}) };
@@ -17,6 +24,7 @@ export default async function Integrations({ searchParams }: { searchParams: { c
       ...c,
       envConfigured: c.envKeys.every((k) => !!process.env[k]),
       implemented: c.kind !== "PM" || !!pmAdapters[c.provider],
+      stat: !r ? null : c.kind === "CALENDAR" ? `${upcoming.length} upcoming meetings · bot on for ${upcoming.filter((m) => m.botEnabled).length}` : c.kind === "PM" ? `${links.find((l) => l.provider === c.provider)?._count ?? 0} tasks synced${r.isDefault && waiting ? ` · ${waiting} waiting` : ""}` : null,
       connected: !!r, isDefault: !!r?.isDefault, config: cfg,
       webhookUrl: r && c.kind === "PM" ? `${process.env.APP_URL}/api/webhooks/${c.provider}/${r.id}?s=${(r.config as any).webhookSecret}` : null,
     };

@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { BarChart3, BookMarked, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
+import { BarChart3, BookMarked, CalendarDays, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./logo";
 
 const groups = [
-  { label: "Work", items: [["/dashboard", "Dashboard", LayoutDashboard], ["/meetings", "Meetings", Video], ["/review", "Review", ClipboardCheck], ["/tasks", "Tasks", ListTodo], ["/decisions", "Decisions", BookMarked]] },
+  { label: "Work", items: [["/dashboard", "Dashboard", LayoutDashboard], ["/calendar", "Calendar", CalendarDays], ["/meetings", "Meetings", Video], ["/review", "Review", ClipboardCheck], ["/tasks", "Tasks", ListTodo], ["/decisions", "Decisions", BookMarked]] },
   { label: "Connect", items: [["/integrations", "Integrations", Plug], ["/developers", "Developers", Code2]] },
   { label: "Workspace", items: [["/team", "Team", Users], ["/analytics", "Analytics", BarChart3], ["/audit", "Audit log", ScrollText], ["/settings", "Settings", Settings], ["/billing", "Billing", CreditCard]] },
 ] as const;

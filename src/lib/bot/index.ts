@@ -11,6 +11,11 @@ import { consentFor, createBot, deleteBot, leaveCall } from "./recall";
  *              using WORKER_SECRET. No third-party vendor.
  * BOT_PROVIDER=self|recall forces one; otherwise Recall is used when its key exists, else self when WORKER_SECRET exists.
  */
+/** Last time a self-hosted worker polled this server (in-memory; one app process). Drives the "bot ready" indicator. */
+let workerSeenAt = 0;
+export const markWorkerSeen = () => { workerSeenAt = Date.now(); };
+export const workerOnline = () => Date.now() - workerSeenAt < 60_000;
+
 export type BotProvider = "recall" | "self";
 
 export function botProvider(): BotProvider | null {
