@@ -161,7 +161,10 @@ const COUNT_SELECTORS: Record<Platform, string[]> = {
   teams: ["#roster-button", '[data-tid="calling-participants-button"]', 'button[aria-label*="People" i]', 'button[aria-label*="Participants" i]'],
 };
 
-/** Number of people in the call including the bot, or null when the UI doesn't show one. */
+/**
+ * Number of people in the call including the bot, or null when the UI doesn't show one. Tries the People/Participants
+ * control first, then (Meet) the people on screen: the bot's own window often has no People button at all.
+ */
 export async function participantCount(platform: Platform, page: Page): Promise<number | null> {
   for (const sel of COUNT_SELECTORS[platform]) {
     const el = page.locator(sel).first();
@@ -170,6 +173,18 @@ export async function participantCount(platform: Platform, page: Page): Promise<
     const text = (await el.innerText().catch(() => "")) ?? "";
     const n = parseParticipantCount(`${label} ${text}`.trim());
     if (n !== null) return n;
+  }
+  if (platform === "meet") {
+    // Any labelled control that carries a head-count (e.g. "People 2"), else the number of distinct participant tiles.
+    const viaDom = await page.evaluate(() => {
+      for (const el of Array.from(document.querySelectorAll("[aria-label]"))) {
+        const l = el.getAttribute("aria-label") ?? "";
+        if (/^(show everyone|people|participants)\b/i.test(l)) { const m = `${l} ${(el as HTMLElement).innerText ?? ""}`.match(/\d+(?!.*\d)/); if (m) return Number(m[0]); }
+      }
+      const ids = new Set(Array.from(document.querySelectorAll("[data-participant-id]")).map((e) => e.getAttribute("data-participant-id")));
+      return ids.size || null;
+    }).catch(() => null);
+    return viaDom;
   }
   return null;
 }

@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdir, rm } from "node:fs/promises";
 import { claim, complete, shouldStop, type Job } from "./api.js";
 import { detectPlatform } from "./platform.js";
-import { hasEnded, isAloneInCall, join, JoinError, leave } from "./join.js";
+import { hasEnded, isAloneInCall, join, JoinError, leave, participantCount } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 
@@ -48,13 +48,14 @@ async function runJob(job: Job) {
     log(`[${job.meetingId}] in meeting, recording`);
 
     const deadline = Date.now() + job.maxMinutes * 60_000;
-    let goneChecks = 0, aloneSince = 0, lastPing = 0, reason = "time limit";
+    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
       if (shuttingDown) { reason = "worker shutting down"; break; }
       goneChecks = (await hasEnded(platform, page).catch(() => true)) ? goneChecks + 1 : 0;
       if (goneChecks >= 2) { reason = "meeting ended"; break; }
       if (quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")}`); }
       if (await isAloneInCall(platform, page).catch(() => false)) { aloneSince ||= Date.now(); if (Date.now() - aloneSince >= ALONE_MS) { reason = `alone in the meeting for ${Math.round(ALONE_MS / 1000)}s`; break; } } else aloneSince = 0;
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }
     }
