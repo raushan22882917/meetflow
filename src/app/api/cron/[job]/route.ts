@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { agendaSweep } from "@/lib/agenda";
 import { dailyDigestSweep, reminderSweep, retentionSweep, weeklyReportSweep } from "@/lib/followup";
 import { syncCalendars } from "@/lib/calendar";
+import { planExpirySweep } from "@/lib/billing";
 import { pollSweep } from "@/lib/integrations/poll";
 
-const jobs = { reminders: reminderSweep, digest: dailyDigestSweep, weekly: weeklyReportSweep, retention: retentionSweep, agenda: agendaSweep, calendar: syncCalendars, poll: pollSweep };
+const jobs = { reminders: reminderSweep, digest: dailyDigestSweep, weekly: weeklyReportSweep, retention: retentionSweep, agenda: agendaSweep, calendar: syncCalendars, poll: pollSweep, planExpiry: planExpirySweep };
 
 /** Cron entrypoint (Vercel Cron / any scheduler). Authorization: Bearer $CRON_SECRET. */
 export async function GET(req: Request, { params }: { params: { job: string } }) {

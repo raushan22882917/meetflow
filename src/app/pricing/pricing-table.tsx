@@ -16,7 +16,7 @@ export function PricingTable() {
         <div className="inline-flex rounded-full border border-border bg-card/50 p-1 text-sm" role="group" aria-label="Currency">
           {(["INR", "USD"] as const).map((c) => <button key={c} aria-pressed={cur === c} onClick={() => setCur(c)} className={`rounded-full px-4 py-1.5 ${cur === c ? "bg-primary text-primary-foreground" : ""}`}>{c === "INR" ? "₹ INR" : "$ USD"}</button>)}
         </div>
-        <p className="text-xs text-muted-foreground">Yearly saves two months. {cur === "INR" ? "Prices include 18% GST, paid by UPI, card or netbanking." : "Paid in US dollars with PayPal or a card."}</p>
+        <p className="text-xs text-muted-foreground">Yearly saves two months. {cur === "INR" ? "Prices include 18% GST, paid by UPI, card or netbanking." : "Paid in US dollars with PayPal. One payment per period, no automatic renewal."}</p>
       </div>
       <div className="mt-8 grid gap-6 md:grid-cols-3">
         {PLAN_CARDS.map((p) => {

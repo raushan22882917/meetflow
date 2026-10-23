@@ -50,3 +50,49 @@ describe("currency", () => {
     expect(money("INR", 2999)).toBe("₹2,999");
   });
 });
+
+import { captureEvent, captureOrder, createOrder, extendPeriod, usdPrice } from "../src/lib/paypal";
+
+describe("paypal period payments", () => {
+  const d = (s: string) => new Date(`${s}T10:00:00Z`);
+  it("extends from the end of a running plan, or from now when it has lapsed", () => {
+    expect(extendPeriod(d("2026-11-10"), "month", d("2026-10-23")).toISOString().slice(0, 10)).toBe("2026-12-10");
+    expect(extendPeriod(null, "month", d("2026-10-23")).toISOString().slice(0, 10)).toBe("2026-11-23");
+    expect(extendPeriod(d("2026-09-01"), "year", d("2026-10-23")).toISOString().slice(0, 10)).toBe("2027-10-23");
+    expect(extendPeriod(d("2026-01-31"), "month", d("2026-01-02")).toISOString().slice(0, 10)).toBe("2026-02-28");
+  });
+  it("prices come from the plan table", () => {
+    expect(usdPrice("PRO", "month")).toBe(12);
+    expect(usdPrice("BUSINESS", "year")).toBe(360);
+  });
+  it("creates an order with the right amount and returns the approval link", async () => {
+    process.env.PAYPAL_CLIENT_ID = "id"; process.env.PAYPAL_CLIENT_SECRET = "secret"; process.env.PAYPAL_ENV = "sandbox";
+    let body: any;
+    const f = (async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/oauth2/token")) return new Response(JSON.stringify({ access_token: "tok", expires_in: 3000 }));
+      body = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ id: "ORD1", links: [{ rel: "self", href: "x" }, { rel: "payer-action", href: "https://paypal.test/pay" }] }));
+    }) as unknown as typeof fetch;
+    const o = await createOrder({ workspaceId: "ws1", plan: "BUSINESS", interval: "month", returnUrl: "https://a/b", cancelUrl: "https://a/c" }, f);
+    expect(o).toEqual({ id: "ORD1", url: "https://paypal.test/pay" });
+    expect(body.purchase_units[0].amount).toEqual({ currency_code: "USD", value: "36.00" });
+    expect(body.purchase_units[0].custom_id).toBe("ws1|BUSINESS|month");
+  });
+  it("captures an approved order once and reports who paid for what", async () => {
+    const calls: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${url.replace("https://api-m.sandbox.paypal.com", "")}`);
+      if (url.endsWith("/oauth2/token")) return new Response(JSON.stringify({ access_token: "tok", expires_in: 3000 }));
+      const done = { id: "ORD1", status: "COMPLETED", purchase_units: [{ custom_id: "ws1|PRO|year", payments: { captures: [{ id: "C1", status: "COMPLETED", amount: { value: "120.00", currency_code: "USD" } }] } }] };
+      return new Response(JSON.stringify(url.endsWith("/capture") ? done : { id: "ORD1", status: "APPROVED", purchase_units: done.purchase_units }));
+    }) as unknown as typeof fetch;
+    const r = await captureOrder("ORD1", f);
+    expect(r.paid).toBe(true);
+    expect(r.custom).toEqual({ workspaceId: "ws1", plan: "PRO", interval: "year" });
+    expect(calls.filter((c) => c.includes("/capture"))).toHaveLength(1);
+  });
+  it("maps the capture webhook to the order and workspace", () => {
+    expect(captureEvent("PAYMENT.CAPTURE.COMPLETED", { custom_id: "ws1|PRO|month", supplementary_data: { related_ids: { order_id: "ORD1" } } })).toEqual({ workspaceId: "ws1", plan: "PRO", interval: "month", orderId: "ORD1" });
+    expect(captureEvent("PAYMENT.CAPTURE.DENIED", { custom_id: "ws1|PRO|month" })).toBeNull();
+  });
+});

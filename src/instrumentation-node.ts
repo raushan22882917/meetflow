@@ -5,8 +5,8 @@
  */
 export async function startScheduler() {
   if (process.env.ENABLE_INTERNAL_CRON !== "true") return;
-  const [{ reminderSweep, dailyDigestSweep, weeklyReportSweep, retentionSweep }, { agendaSweep }, { syncCalendars }, { pollSweep }] = await Promise.all([
-    import("@/lib/followup"), import("@/lib/agenda"), import("@/lib/calendar"), import("@/lib/integrations/poll"),
+  const [{ planExpirySweep }, { reminderSweep, dailyDigestSweep, weeklyReportSweep, retentionSweep }, { agendaSweep }, { syncCalendars }, { pollSweep }] = await Promise.all([
+    import("@/lib/billing"), import("@/lib/followup"), import("@/lib/agenda"), import("@/lib/calendar"), import("@/lib/integrations/poll"),
   ]);
   const every = (name: string, minutes: number, run: () => Promise<unknown>) => {
     let busy = false;
@@ -25,5 +25,6 @@ export async function startScheduler() {
   every("poll", 60, () => pollSweep());
   every("weekly", 60, () => weeklyReportSweep()); // internally limited to Mondays, once per week
   every("retention", 360, () => retentionSweep());
+  every("plan-expiry", 60, () => planExpirySweep());
   console.log("[cron] internal scheduler started");
 }

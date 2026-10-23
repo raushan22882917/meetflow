@@ -1,17 +1,23 @@
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
-import { applyPlan, billingConfigured } from "@/lib/billing";
-import { decodeCustom, paypalApi, paypalConfigured } from "@/lib/paypal";
+import { applyPaypalPayment, applyPlan, billingConfigured } from "@/lib/billing";
+import { captureOrder, decodeCustom, paypalApi, paypalConfigured } from "@/lib/paypal";
 import { PLANS } from "@/lib/plans";
 import { aiQuestionsUsed, recordingMinutesUsed, seatsUsed } from "@/lib/usage";
 import { BillingView } from "./billing-view";
 
-export default async function Billing({ searchParams }: { searchParams: { success?: string; subscription_id?: string } }) {
+export default async function Billing({ searchParams }: { searchParams: { success?: string; subscription_id?: string; token?: string; PayerID?: string } }) {
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
   let justPaid = false;
   // Back from PayPal: confirm the subscription ourselves so the plan changes now, without waiting for the webhook.
+  if (searchParams.token && searchParams.PayerID && paypalConfigured()) {
+    try {
+      const r = await captureOrder(searchParams.token);
+      if (r.paid && r.custom && r.custom.workspaceId === ws && r.custom.plan !== "FREE") { await applyPaypalPayment(ws, r.custom.plan, r.custom.interval, r.orderId); justPaid = true; }
+    } catch (e) { console.warn("[paypal] capture failed", (e as Error).message.slice(0, 200)); }
+  }
   if (searchParams.subscription_id && paypalConfigured()) {
     try {
       const sub = await paypalApi<{ status: string; custom_id?: string; id: string }>(`/v1/billing/subscriptions/${encodeURIComponent(searchParams.subscription_id)}`);

@@ -6,7 +6,8 @@ import { db } from "./db";
 import { PLANS } from "./plans";
 import { HttpError } from "./rbac";
 import { audit } from "./audit";
-import { paypalReady } from "./paypal";
+import { extendPeriod, paypalReady } from "./paypal";
+import { notifyUser } from "./notify-inbox";
 
 let stripeClient: Stripe | null = null;
 export const stripe = () => (stripeClient ??= new Stripe(process.env.STRIPE_SECRET_KEY ?? "missing"));
@@ -51,3 +52,37 @@ export function verifyRazorpay(raw: string, sig: string | null, secret = process
   return exp.length === sig.length && timingSafeEqual(Buffer.from(exp), Buffer.from(sig));
 }
 
+
+/** A paid PayPal period (one-time payment): idempotent per order id, extends from the current end if the plan is still running. */
+export async function applyPaypalPayment(workspaceId: string, plan: Exclude<Plan, "FREE">, interval: "month" | "year", orderId: string) {
+  const sub = await db.subscription.findUnique({ where: { workspaceId } });
+  if (sub?.subscriptionId === orderId && sub.status === "active") return false; // already applied (return page and webhook both arrive)
+  const end = extendPeriod(sub && sub.plan === plan ? sub.currentPeriodEnd : null, interval);
+  await applyPlan(workspaceId, plan, { provider: "paypal", subscriptionId: orderId, status: "active", currentPeriodEnd: end });
+  return true;
+}
+
+/**
+ * PayPal period payments don't renew by themselves. Remind admins 3 days before the end, and move the workspace to Free when
+ * the period is over (data is kept; only the plan limits change).
+ */
+export async function planExpirySweep(now = new Date()) {
+  const subs = await db.subscription.findMany({ where: { provider: "paypal", status: "active", plan: { not: "FREE" }, currentPeriodEnd: { not: null } } });
+  let expired = 0, reminded = 0;
+  for (const s of subs) {
+    const end = s.currentPeriodEnd!;
+    const admins = await db.membership.findMany({ where: { workspaceId: s.workspaceId, role: "ADMIN" }, select: { userId: true } });
+    if (end <= now) {
+      await applyPlan(s.workspaceId, "FREE", { provider: "paypal", subscriptionId: s.subscriptionId ?? undefined, status: "expired" });
+      for (const a of admins) await notifyUser({ workspaceId: s.workspaceId, userId: a.userId, type: "system", text: "Your Notemaker plan has ended and the workspace is on the Free plan. Renew on the Billing page to get your limits back. Nothing was deleted.", href: "/billing" }).catch(() => {});
+      expired++;
+    } else if (end.getTime() - now.getTime() < 3 * 86400_000) {
+      const already = await db.auditLog.count({ where: { workspaceId: s.workspaceId, action: "billing.expiry_reminder", createdAt: { gte: new Date(now.getTime() - 4 * 86400_000) } } });
+      if (already) continue;
+      for (const a of admins) await notifyUser({ workspaceId: s.workspaceId, userId: a.userId, type: "system", text: `Your plan ends on ${end.toISOString().slice(0, 10)}. Extend it on the Billing page to keep your limits.`, href: "/billing" }).catch(() => {});
+      await audit(s.workspaceId, null, "billing.expiry_reminder", "workspace", s.workspaceId);
+      reminded++;
+    }
+  }
+  return { expired, reminded };
+}

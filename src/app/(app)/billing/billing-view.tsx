@@ -58,7 +58,7 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
               <div>
                 <div className="eyebrow">Current plan</div>
                 <div className="mt-0.5 flex items-center gap-2"><span className="font-display text-3xl tracking-tight">{current?.name ?? plan}</span>{plan !== "FREE" && <Badge tone="green">Active</Badge>}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{periodEnd ? `Renews on ${periodEnd}` : plan === "FREE" ? "Free forever. Upgrade any time." : "Billed through " + (provider ?? "your payment provider")}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">{periodEnd ? `${provider === "paypal" ? "Paid until" : "Renews on"} ${periodEnd}` : plan === "FREE" ? "Free forever. Upgrade any time." : "Billed through " + (provider ?? "your payment provider")}</div>
               </div>
             </div>
             {provider === "stripe" && isAdmin && <Button variant="outline" onClick={() => go("/api/billing/portal", undefined, "portal")}>Manage subscription</Button>}
@@ -76,7 +76,7 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="plans-h" className="font-display text-2xl">Choose a plan</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{cur === "INR" ? "Rupees, GST included. Pay by UPI, card or netbanking with Razorpay." : "US dollars. Pay with PayPal or a card."}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{cur === "INR" ? "Rupees, GST included. Pay by UPI, card or netbanking with Razorpay." : "US dollars, paid with PayPal. One payment covers the period you choose and does not renew by itself. We remind you before it ends."}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-border bg-muted/30 p-1 text-sm" role="group" aria-label="Billing period">
@@ -119,7 +119,8 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
                     {rest.map((f) => <li key={f} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden /><span className="text-muted-foreground">{f}</span></li>)}
                   </ul>
                   <div className="mt-6">
-                    {isCurrent ? <Button variant="outline" className="w-full" disabled>Current plan</Button>
+                    {isCurrent && provider === "paypal" && key !== "FREE" && isAdmin ? <Button variant="outline" className="w-full" disabled={!ok || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: "paypal", interval: yearly ? "year" : "month" }, key)}>{busy === key ? "Opening checkout…" : `Extend by ${yearly ? "1 year" : "1 month"}`}</Button>
+                      : isCurrent ? <Button variant="outline" className="w-full" disabled>Current plan</Button>
                       : key === "FREE" ? <Button variant="ghost" className="w-full" disabled>Included</Button>
                       : isAdmin ? <Button variant={popular ? "brand" : "outline"} className="w-full" disabled={!ok || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: cur === "USD" ? "paypal" : "razorpay", interval: yearly ? "year" : "month" }, key)}>{busy === key ? "Opening checkout…" : ok ? `Upgrade to ${p.name}` : "Payments are being set up"}</Button>
                       : <p className="text-center text-xs text-muted-foreground">Ask a workspace admin to upgrade.</p>}

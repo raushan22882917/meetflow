@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
-import { encodeCustom, paypalApi, paypalPlanId, paypalReady } from "@/lib/paypal";
+import { createOrder, encodeCustom, paypalApi, paypalMode, paypalPlanId, paypalReady } from "@/lib/paypal";
 import { razorpay, razorpayPlan, stripe, stripePrice } from "@/lib/billing";
 
 const body = z.object({ plan: z.enum(["PRO", "BUSINESS"]), provider: z.enum(["stripe", "razorpay", "paypal"]).default("razorpay"), interval: z.enum(["month", "year"]).default("month") });
@@ -14,8 +14,13 @@ export const POST = handler(async (req: Request) => {
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
 
   if (provider === "paypal") {
+    if (!paypalReady()) throw new HttpError(501, "PayPal is not set up yet");
+    if (paypalMode() === "order") {
+      const o = await createOrder({ workspaceId: ctx.workspace.id, plan, interval, returnUrl: `${process.env.APP_URL}/billing?success=1`, cancelUrl: `${process.env.APP_URL}/billing` });
+      return { url: o.url };
+    }
     const planId = paypalPlanId(plan, interval);
-    if (!paypalReady() || !planId) throw new HttpError(501, "PayPal is not set up yet");
+    if (!planId) throw new HttpError(501, "PayPal is not set up yet");
     const r = await paypalApi<{ id: string; links: { rel: string; href: string }[] }>("/v1/billing/subscriptions", {
       json: {
         plan_id: planId, custom_id: encodeCustom(ctx.workspace.id, plan, interval),

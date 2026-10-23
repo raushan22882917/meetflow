@@ -1,10 +1,56 @@
 import type { Plan } from "@prisma/client";
+import { PLANS } from "./plans";
 
 /** PayPal Subscriptions (USD). Live by default; set PAYPAL_ENV=sandbox to test. Plan ids: PAYPAL_PLAN_PRO[_ANNUAL], PAYPAL_PLAN_BUSINESS[_ANNUAL]. */
 export const paypalBase = () => (process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
 export const paypalConfigured = () => !!process.env.PAYPAL_CLIENT_ID && !!process.env.PAYPAL_CLIENT_SECRET;
 export const paypalPlanId = (p: Exclude<Plan, "FREE">, interval: "month" | "year" = "month") => process.env[`PAYPAL_PLAN_${p}${interval === "year" ? "_ANNUAL" : ""}`];
-export const paypalReady = () => paypalConfigured() && !!paypalPlanId("PRO") && !!paypalPlanId("BUSINESS");
+/** "order" (default): one payment per month or year, no auto-renew. It works for every merchant, including India-based accounts, which can't run PayPal subscriptions. "subscription": recurring billing plans. */
+export const paypalMode = (): "order" | "subscription" => (process.env.PAYPAL_MODE === "subscription" ? "subscription" : "order");
+export const paypalReady = () => paypalConfigured() && (paypalMode() === "order" || (!!paypalPlanId("PRO") && !!paypalPlanId("BUSINESS")));
+
+export const usdPrice = (plan: Exclude<Plan, "FREE">, interval: "month" | "year") => (interval === "year" ? PLANS[plan].usdYear : PLANS[plan].usd);
+
+/** New end date when a period is paid for: counted from the current end if the plan is still running, else from now. */
+export function extendPeriod(currentEnd: Date | null, interval: "month" | "year", now = new Date()): Date {
+  const base = currentEnd && currentEnd.getTime() > now.getTime() ? new Date(currentEnd) : new Date(now);
+  if (interval === "year") base.setUTCFullYear(base.getUTCFullYear() + 1);
+  else {
+    const day = base.getUTCDate();
+    base.setUTCDate(1);
+    base.setUTCMonth(base.getUTCMonth() + 1);
+    base.setUTCDate(Math.min(day, new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0)).getUTCDate())); // Jan 31 + 1 month = Feb 28
+  }
+  return base;
+}
+
+export async function createOrder(o: { workspaceId: string; plan: Exclude<Plan, "FREE">; interval: "month" | "year"; returnUrl: string; cancelUrl: string }, f: F = fetch) {
+  const label = `Notemaker ${PLANS[o.plan].name} (${o.interval === "year" ? "1 year" : "1 month"})`;
+  const r = await paypalApi<{ id: string; links: { rel: string; href: string }[] }>("/v2/checkout/orders", {
+    headers: { "PayPal-Request-Id": `nm-${o.workspaceId}-${Date.now()}` },
+    json: {
+      intent: "CAPTURE",
+      purchase_units: [{ custom_id: encodeCustom(o.workspaceId, o.plan, o.interval), description: label, amount: { currency_code: "USD", value: usdPrice(o.plan, o.interval).toFixed(2) } }],
+      payment_source: { paypal: { experience_context: { brand_name: "Notemaker", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: o.returnUrl, cancel_url: o.cancelUrl } } },
+    },
+  }, f);
+  const url = r.links.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
+  if (!url) throw new Error("PayPal did not return a payment link");
+  return { id: r.id, url };
+}
+
+type Order = { id: string; status: string; purchase_units?: { custom_id?: string; payments?: { captures?: { id: string; status: string; amount?: { value: string; currency_code: string } }[] } }[] };
+
+/** After the buyer approves: capture the money (once), then report whether the payment really completed and for which workspace and plan. */
+export async function captureOrder(orderId: string, f: F = fetch) {
+  let order = await paypalApi<Order>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, {}, f);
+  if (order.status === "APPROVED") order = await paypalApi<Order>(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, { json: {}, headers: { "PayPal-Request-Id": `capture-${orderId}` } }, f);
+  const unit = order.purchase_units?.[0];
+  const cap = unit?.payments?.captures?.[0];
+  const custom = decodeCustom(unit?.custom_id);
+  const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED";
+  return { paid, custom, orderId: order.id, amount: cap?.amount };
+}
 
 type F = typeof fetch;
 let cached: { token: string; exp: number } | null = null;
@@ -42,6 +88,13 @@ export function decodeCustom(v?: string | null): { workspaceId: string; plan: Pl
 }
 
 /** What a PayPal webhook means for the workspace's plan. null = nothing to do. */
+/** Webhook for a captured order payment (the return page normally handles it first; this covers a buyer who closes the tab). */
+export function captureEvent(eventType: string, resource: { custom_id?: string; supplementary_data?: { related_ids?: { order_id?: string } } }) {
+  const c = decodeCustom(resource.custom_id);
+  const orderId = resource.supplementary_data?.related_ids?.order_id;
+  return eventType === "PAYMENT.CAPTURE.COMPLETED" && c && orderId ? { ...c, orderId } : null;
+}
+
 export function planChangeFor(eventType: string, resource: { custom_id?: string; status?: string }): { workspaceId: string; plan: Plan; status: string } | null {
   const c = decodeCustom(resource.custom_id);
   if (!c) return null;
