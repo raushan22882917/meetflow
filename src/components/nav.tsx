@@ -3,43 +3,73 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { BarChart3, BookMarked, Activity, Bell, FolderKanban, Workflow, CalendarDays, FileText, Search, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
+import { ChevronRight, LogOut, Menu, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./logo";
-
-const groups = [
-  { label: "Work", items: [["/dashboard", "Dashboard", LayoutDashboard], ["/calendar", "Calendar", CalendarDays], ["/meetings", "Meetings", Video], ["/ask", "Ask AI", Sparkles], ["/search", "Search", Search], ["/digest", "Digest", FileText], ["/review", "Review", ClipboardCheck], ["/tasks", "Tasks", ListTodo], ["/projects", "Projects", FolderKanban], ["/decisions", "Decisions", BookMarked], ["/inbox", "Inbox", Bell], ["/activity", "Activity", Activity]] },
-  { label: "Connect", items: [["/automations", "Automations", Workflow], ["/integrations", "Integrations", Plug], ["/developers", "Developers", Code2]] },
-  { label: "Workspace", items: [["/team", "Team", Users], ["/analytics", "Analytics", BarChart3], ["/audit", "Audit log", ScrollText], ["/settings", "Settings", Settings], ["/billing", "Billing", CreditCard]] },
-] as const;
+import { NAV, activeGroup, activeHref, isGroup, type NavLeaf } from "./nav-config";
 
 type Props = { workspace: string; user: string; pending: number; plan: string; unread?: number };
 
+const STORE = "nav-open";
+
+function Badge({ n, tone }: { n: number; tone: "pending" | "unread" }) {
+  if (n <= 0) return null;
+  return <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white", tone === "pending" ? "bg-amber-500" : "bg-sky-500")}>{n > 99 ? "99+" : n}</span>;
+}
+
 function Links({ pending, unread = 0, onNavigate }: { pending: number; unread?: number; onNavigate?: () => void }) {
   const path = usePathname();
+  const current = activeHref(path);
+  const here = activeGroup(path);
+  // Open groups are remembered per browser; the group holding the current page always opens itself.
+  const [open, setOpen] = useState<Record<string, boolean>>(() => (here ? { [here]: true } : {}));
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(STORE) ?? "{}"); setOpen((o) => ({ ...saved, ...o })); } catch { /* ignore */ }
+  }, []);
+  useEffect(() => { if (here) setOpen((o) => (o[here] ? o : { ...o, [here]: true })); }, [here]);
+  const toggle = (k: string) => setOpen((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(STORE, JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  const count = (l: NavLeaf) => (l.badge === "pending" ? pending : l.badge === "unread" ? unread : 0);
+
+  const leaf = (l: NavLeaf, nested = false) => {
+    const active = l.href === current;
+    return (
+      <Link key={l.href} href={l.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+        className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors", nested ? "py-1.5" : "py-2",
+          active ? "bg-brand/10 font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+        {active && !nested && <span className="absolute inset-y-1 left-0 w-[3px] rounded-full brand-gradient" />}
+        <l.icon className={cn("shrink-0", nested ? "h-3.5 w-3.5" : "h-4 w-4", active ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
+        <span className="flex-1">{l.label}</span>
+        {l.badge && <Badge n={count(l)} tone={l.badge} />}
+      </Link>
+    );
+  };
+
   return (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
-      {groups.map((g) => (
-        <div key={g.label}>
-          <div className="eyebrow mb-1.5 px-2.5">{g.label}</div>
-          <div className="space-y-0.5">
-            {g.items.map(([href, label, Icon]) => {
-              const active = path === href || path.startsWith(href + "/");
-              return (
-                <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-                  className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
-                    active ? "bg-brand/10 font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
-                  {active && <span className="absolute inset-y-1 left-0 w-[3px] rounded-full brand-gradient" />}
-                  <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
-                  <span className="flex-1">{label}</span>
-                  {href === "/inbox" && unread > 0 && <span className="rounded-full bg-sky-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{unread}</span>}
-                  {href === "/review" && pending > 0 && <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{pending}</span>}
-                </Link>
-              );
-            })}
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2" aria-label="Main">
+      {NAV.map((item) => {
+        if (!isGroup(item)) return leaf(item);
+        const isOpen = !!open[item.key];
+        const contains = item.key === here;
+        const hidden = item.children.reduce((a, c) => a + count(c), 0); // badges stay visible when the group is collapsed
+        return (
+          <div key={item.key}>
+            <button type="button" onClick={() => toggle(item.key)} aria-expanded={isOpen} aria-controls={`nav-${item.key}`}
+              className={cn("group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors", contains ? "font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+              <item.icon className={cn("h-4 w-4 shrink-0", contains ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
+              <span className="flex-1 text-left">{item.label}</span>
+              {!isOpen && hidden > 0 && <span className="h-2 w-2 rounded-full bg-amber-500" aria-label={`${hidden} waiting`} />}
+              <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200", isOpen && "rotate-90")} aria-hidden />
+            </button>
+            <div id={`nav-${item.key}`} className={cn("grid transition-[grid-template-rows] duration-200", isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+              <div className="overflow-hidden">
+                <div className="ml-[1.15rem] mt-0.5 space-y-0.5 border-l border-sidebar-border pb-1 pl-2" {...(!isOpen ? { inert: true } : {})}>
+                  {item.children.map((c) => leaf(c, true))}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
