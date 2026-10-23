@@ -43,7 +43,7 @@ export function llmsFullTxt() {
 ${BRAND.definition}
 
 ## Pricing
-${PLAN_CARDS.map((p) => `### ${p.name}${p.inr ? ` (₹${p.inr}/month or ₹${p.inrYear}/year, GST included)` : " (free)"}\n${p.blurb}\n${p.features.map((f) => `- ${f}`).join("\n")}`).join("\n\n")}
+${PLAN_CARDS.map((p) => `### ${p.name}${p.inr ? ` (₹${p.inr}/month or ₹${p.inrYear}/year, GST included; US$${p.usd}/month or $${p.usdYear}/year)` : " (free)"}\n${p.blurb}\n${p.features.map((f) => `- ${f}`).join("\n")}`).join("\n\n")}
 
 ## Frequently asked questions
 ${FAQS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}

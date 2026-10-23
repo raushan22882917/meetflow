@@ -4,7 +4,7 @@ import { Check, CreditCard, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { PLAN_CARDS, inr } from "@/components/plan-cards";
+import { PLAN_CARDS, defaultCurrency, money, type Currency } from "@/components/plan-cards";
 import { cn } from "@/lib/utils";
 
 type Usage = { minutes: number; minutesLimit: number; questions: number; questionsLimit: number; seats: number; seatsLimit: number };
@@ -19,8 +19,9 @@ function Meter({ label, used, limit, unit }: { label: string; used: number; limi
   );
 }
 
-export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configured }: { plan: string; usage: Usage; provider: string | null; periodEnd: string | null; isAdmin: boolean; configured: { stripe: boolean; razorpay: boolean; razorpayAnnual?: boolean } }) {
+export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configured }: { plan: string; usage: Usage; provider: string | null; periodEnd: string | null; isAdmin: boolean; configured: { stripe: boolean; razorpay: boolean; razorpayAnnual?: boolean; paypal?: boolean } }) {
   const [yearly, setYearly] = useState(false);
+  const [cur, setCur] = useState<Currency>(() => { try { return defaultCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return "INR"; } });
   const [err, setErr] = useState("");
   const go = async (url: string, body?: object) => {
     setErr("");
@@ -54,14 +55,19 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
         <div className="flex rounded-lg border border-border bg-muted/30 p-1 text-sm" role="group" aria-label="Billing period">
           {([false, true] as const).map((y) => <button key={String(y)} aria-pressed={yearly === y} onClick={() => setYearly(y)} className={cn("rounded-md px-3 py-1.5 transition-colors", yearly === y ? "brand-gradient text-brand-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{y ? "Yearly (2 months free)" : "Monthly"}</button>)}
         </div>
-        <span className="text-xs text-muted-foreground">Prices include 18% GST. Paid in rupees via Razorpay.</span>
+        <div className="flex items-center gap-3">
+          <div className="flex rounded-lg border border-border bg-muted/30 p-1 text-sm" role="group" aria-label="Currency">
+            {(["INR", "USD"] as const).map((c) => <button key={c} aria-pressed={cur === c} onClick={() => setCur(c)} className={cn("rounded-md px-3 py-1.5 transition-colors", cur === c ? "brand-gradient text-brand-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{c === "INR" ? "₹ INR" : "$ USD"}</button>)}
+          </div>
+          <span className="hidden text-xs text-muted-foreground sm:inline">{cur === "INR" ? "Includes 18% GST. Razorpay." : "US dollars. PayPal."}</span>
+        </div>
       </div>
       {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
       <div className="grid gap-5 md:grid-cols-3">
         {PLAN_CARDS.map((p) => {
           const key = p.key.toUpperCase();
-          const price = yearly ? p.inrYear : p.inr;
-          const ok = yearly ? !!configured.razorpayAnnual : configured.razorpay;
+          const price = cur === "INR" ? (yearly ? p.inrYear : p.inr) : yearly ? p.usdYear : p.usd;
+          const ok = cur === "USD" ? !!configured.paypal : yearly ? !!configured.razorpayAnnual : configured.razorpay;
           const isCurrent = key === plan;
           const popular = p.popular && !isCurrent;
           return (
@@ -72,10 +78,10 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
                   <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">{p.name}</h3>{isCurrent && <Badge tone="brand">current</Badge>}</div>
                   <p className="mt-0.5 text-sm text-muted-foreground">{p.blurb}</p>
                 </div>
-                <div className="text-3xl font-bold tracking-tight">{inr(price)}<span className="text-sm font-normal text-muted-foreground">{price === 0 ? "" : yearly ? " /year" : " /month"}</span></div>
+                <div className="text-3xl font-bold tracking-tight">{money(cur, price)}<span className="text-sm font-normal text-muted-foreground">{price === 0 ? "" : yearly ? " /year" : " /month"}</span></div>
                 <ul className="flex-1 space-y-2 text-sm">{p.features.map((f) => <li key={f} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span className="text-muted-foreground">{f}</span></li>)}</ul>
                 {key !== "FREE" && key !== plan && isAdmin && (
-                  <Button variant={popular ? "brand" : "outline"} className="w-full" disabled={!ok} onClick={() => go("/api/billing/checkout", { plan: key, provider: "razorpay", interval: yearly ? "year" : "month" })}>
+                  <Button variant={popular ? "brand" : "outline"} className="w-full" disabled={!ok} onClick={() => go("/api/billing/checkout", { plan: key, provider: cur === "USD" ? "paypal" : "razorpay", interval: yearly ? "year" : "month" })}>
                     {ok ? `Upgrade to ${p.name}` : "Payments are being set up"}
                   </Button>
                 )}

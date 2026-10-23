@@ -39,6 +39,7 @@ export const softwareLd = () => ({
   ],
   offers: PLAN_CARDS.flatMap((p) => [
     { "@type": "Offer", name: `${p.name} (monthly)`, price: String(p.inr), priceCurrency: "INR", url: abs("/pricing"), availability: "https://schema.org/InStock" },
+    ...(p.usd ? [{ "@type": "Offer", name: `${p.name} (monthly, USD)`, price: String(p.usd), priceCurrency: "USD", url: abs("/pricing"), availability: "https://schema.org/InStock" }, { "@type": "Offer", name: `${p.name} (yearly, USD)`, price: String(p.usdYear), priceCurrency: "USD", url: abs("/pricing"), availability: "https://schema.org/InStock" }] : []),
     ...(p.inrYear ? [{ "@type": "Offer", name: `${p.name} (yearly)`, price: String(p.inrYear), priceCurrency: "INR", url: abs("/pricing"), availability: "https://schema.org/InStock" }] : []),
   ]),
 });

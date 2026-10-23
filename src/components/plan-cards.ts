@@ -2,19 +2,24 @@ import { PLANS } from "@/lib/plans";
 
 const hrs = (min: number) => `${min / 60} hour${min === 60 ? "" : "s"}`;
 export const inr = (n: number) => (n === 0 ? "₹0" : `₹${n.toLocaleString("en-IN")}`);
+export const usd = (n: number) => (n === 0 ? "$0" : `$${n.toLocaleString("en-US")}`);
+export type Currency = "INR" | "USD";
+export const money = (c: Currency, n: number) => (c === "INR" ? inr(n) : usd(n));
+/** India gets rupees (Razorpay), everyone else dollars (PayPal), unless they choose. */
+export const defaultCurrency = (tz?: string): Currency => (tz?.startsWith("Asia/Kolkata") || tz?.startsWith("Asia/Calcutta") ? "INR" : "USD");
 
 /** Marketing copy for plans. Numbers come from lib/plans.ts so what we advertise is what the product enforces. */
 export const PLAN_CARDS = [
   {
-    key: "free", name: PLANS.FREE.name, inr: PLANS.FREE.inr, inrYear: PLANS.FREE.inrYear, blurb: "Try Notemaker on your own meetings", popular: false,
+    key: "free", name: PLANS.FREE.name, inr: PLANS.FREE.inr, inrYear: PLANS.FREE.inrYear, usd: PLANS.FREE.usd, usdYear: PLANS.FREE.usdYear, blurb: "Try Notemaker on your own meetings", popular: false,
     features: [`${PLANS.FREE.seats} user`, `${hrs(PLANS.FREE.recordingMinutes)} of recording a month`, "Sarvam AI transcription for Hindi, Hinglish and English", "AI summary, action items and decisions", `${PLANS.FREE.aiQuestions} AI questions a month`, `Search your last ${PLANS.FREE.historyDays} days of meetings`, "Plain-text transcript export"],
   },
   {
-    key: "pro", name: PLANS.PRO.name, inr: PLANS.PRO.inr, inrYear: PLANS.PRO.inrYear, blurb: "For freelancers and individual professionals", popular: true,
+    key: "pro", name: PLANS.PRO.name, inr: PLANS.PRO.inr, inrYear: PLANS.PRO.inrYear, usd: PLANS.PRO.usd, usdYear: PLANS.PRO.usdYear, blurb: "For freelancers and individual professionals", popular: true,
     features: [`${PLANS.PRO.seats} user`, `${hrs(PLANS.PRO.recordingMinutes)} of recording a month`, "Everything in Free", `${PLANS.PRO.aiQuestions} AI questions a month`, "Search your full meeting history", "Export TXT, Word, Markdown, SRT, VTT and JSON", `Connect up to ${PLANS.PRO.integrations} tools (Notion, Jira, Slack and more)`, "WhatsApp reminders", "Personal analytics"],
   },
   {
-    key: "business", name: PLANS.BUSINESS.name, inr: PLANS.BUSINESS.inr, inrYear: PLANS.BUSINESS.inrYear, blurb: "For small teams that run on follow-through", popular: false,
+    key: "business", name: PLANS.BUSINESS.name, inr: PLANS.BUSINESS.inr, inrYear: PLANS.BUSINESS.inrYear, usd: PLANS.BUSINESS.usd, usdYear: PLANS.BUSINESS.usdYear, blurb: "For small teams that run on follow-through", popular: false,
     features: [`${PLANS.BUSINESS.seats} users`, `${hrs(PLANS.BUSINESS.recordingMinutes)} of recording a month, shared`, `${PLANS.BUSINESS.aiQuestions} AI questions a month, shared`, "Everything in Pro", "Unlimited integrations and no-code automations", "Team collaboration: comments, @mentions, shared library", "Team analytics: promises made vs kept, by person", "Audit log and data-retention policies"],
   },
 ];

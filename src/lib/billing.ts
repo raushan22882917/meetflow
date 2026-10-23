@@ -6,6 +6,7 @@ import { db } from "./db";
 import { PLANS } from "./plans";
 import { HttpError } from "./rbac";
 import { audit } from "./audit";
+import { paypalReady } from "./paypal";
 
 let stripeClient: Stripe | null = null;
 export const stripe = () => (stripeClient ??= new Stripe(process.env.STRIPE_SECRET_KEY ?? "missing"));
@@ -14,7 +15,7 @@ export const razorpay = () => new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID
 export const stripePrice = (p: Exclude<Plan, "FREE">) => process.env[`STRIPE_PRICE_${p}`];
 /** Razorpay plan ids: RAZORPAY_PLAN_PRO / RAZORPAY_PLAN_BUSINESS (monthly) and the same with _ANNUAL for yearly billing. */
 export const razorpayPlan = (p: Exclude<Plan, "FREE">, interval: "month" | "year" = "month") => process.env[`RAZORPAY_PLAN_${p}${interval === "year" ? "_ANNUAL" : ""}`];
-export const billingConfigured = () => ({ stripe: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_PRICE_PRO, razorpay: !!process.env.RAZORPAY_KEY_ID && !!process.env.RAZORPAY_PLAN_PRO, razorpayAnnual: !!process.env.RAZORPAY_PLAN_PRO_ANNUAL && !!process.env.RAZORPAY_PLAN_BUSINESS_ANNUAL });
+export const billingConfigured = () => ({ paypal: paypalReady(), stripe: !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_PRICE_PRO, razorpay: !!process.env.RAZORPAY_KEY_ID && !!process.env.RAZORPAY_PLAN_PRO, razorpayAnnual: !!process.env.RAZORPAY_PLAN_PRO_ANNUAL && !!process.env.RAZORPAY_PLAN_BUSINESS_ANNUAL });
 
 /** Apply a plan to a workspace + its subscription row (idempotent). */
 export async function applyPlan(workspaceId: string, plan: Plan, sub: { provider?: string; customerId?: string; subscriptionId?: string; status?: string; seats?: number; currentPeriodEnd?: Date | null } = {}) {
