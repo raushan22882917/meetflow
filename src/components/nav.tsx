@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { ChevronRight, LogOut, Menu, Sparkles, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, Search, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./logo";
 import { NAV, activeGroup, activeHref, isGroup, type NavLeaf } from "./nav-config";
@@ -111,7 +111,10 @@ export function Nav(p: Props) {
       {/* mobile top bar + drawer */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar/95 px-4 py-3 backdrop-blur md:hidden">
         <Link href="/dashboard"><AppLogo size={26} /></Link>
+        <div className="flex items-center gap-1">
+        <button aria-label="Search" onClick={() => window.dispatchEvent(new Event("app:palette"))} className="rounded-md p-2 hover:bg-muted"><Search className="h-5 w-5" /></button>
         <button aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="relative rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" />{p.pending > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />}</button>
+        </div>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true">

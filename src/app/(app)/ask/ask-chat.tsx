@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Send, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -11,11 +11,14 @@ type Turn = { role: "user" | "assistant"; content: string; sources?: Source[]; c
 const SUGGEST = ["What did we decide this week?", "What are the open risks?", "What did I promise to do?", "Who owns the pricing page?"];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function AskChat({ meetingId, meetingTitle }: { meetingId?: string; meetingTitle?: string }) {
+export function AskChat({ meetingId, meetingTitle, initialQuestion }: { meetingId?: string; meetingTitle?: string; initialQuestion?: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { if (initialQuestion) ask(initialQuestion); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;

@@ -72,7 +72,7 @@ export default async function Tasks({ searchParams }: { searchParams: { owner?: 
           id: t.id, ownerId: t.ownerId, project: t.project, title: t.title, status: t.status, priority: t.priority, due: t.due?.toISOString().slice(0, 10) ?? null,
           owner: members.find((m) => m.id === t.ownerId)?.name ?? t.ownerName, meeting: t.meeting?.title ?? null,
           link: t.links[0] ? { provider: t.links[0].provider, url: t.links[0].url } : null,
-          recurrence: t.recurrence,
+          recurrence: t.recurrence, description: t.description, sourceQuote: t.sourceQuote,
         }))}
       />}
     </>

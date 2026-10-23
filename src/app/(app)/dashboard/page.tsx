@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CompletionChart } from "./chart";
 import { JoinNow } from "./join-now";
+import { GettingStarted } from "./getting-started";
 import { hasRole } from "@/lib/rbac";
 import { AutoRefresh } from "../meetings/[id]/auto-refresh";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, ListTodo } from "lucide-react";
@@ -33,6 +34,21 @@ export default async function Dashboard() {
     db.task.findMany({ where: { workspaceId: ws, completedAt: { gte: weeks[0].start } }, select: { completedAt: true } }),
     db.meeting.findMany({ where: { workspaceId: ws, status: { in: ["RECORDING", "PROCESSING"] } }, orderBy: { startedAt: "desc" }, take: 5 }),
   ]);
+  const [integ, members, botMeetings, approved, invites] = await Promise.all([
+    db.integration.findMany({ where: { workspaceId: ws }, select: { provider: true, kind: true } }),
+    db.membership.count({ where: { workspaceId: ws } }),
+    db.meeting.count({ where: { workspaceId: ws, status: { in: ["REVIEW", "DONE"] } } }),
+    db.task.count({ where: { workspaceId: ws, status: { in: ["TODO", "IN_PROGRESS", "DONE"] } } }),
+    db.invite.count({ where: { workspaceId: ws } }),
+  ]);
+  const steps = [
+    { key: "cal", label: "Connect your calendar", desc: "Meetings with a video link show up and the bot joins them on time.", href: "/integrations", done: integ.some((i) => i.kind === "CALENDAR") },
+    { key: "meeting", label: "Run your first meeting", desc: "Send the bot to a call, paste a transcript or upload a recording.", href: "/meetings/new", done: botMeetings > 0 },
+    { key: "review", label: "Approve your first tasks", desc: "Review what the AI found. Nothing is sent anywhere until you approve.", href: "/review", done: approved > 0 },
+    { key: "tool", label: "Connect a project tool or chat app", desc: "Optional: Notion, Jira, Slack and more. Notemaker also has its own task board.", href: "/integrations", done: integ.some((i) => i.kind !== "CALENDAR") },
+    { key: "team", label: "Invite a teammate", desc: "Owners get their tasks and reminders.", href: "/team", done: members > 1 || invites > 0 },
+  ];
+  const chartEmpty = created.length === 0 && done.length === 0;
   const chart = weeks.map((w) => {
     const c = created.filter((t) => t.createdAt > w.start && t.createdAt <= w.end).length;
     const d = done.filter((t) => t.completedAt! > w.start && t.completedAt! <= w.end).length;
@@ -54,7 +70,8 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
-      {hasRole(ctx.role, "MEMBER") && <JoinNow />}
+      <GettingStarted steps={steps} />
+      {hasRole(ctx.role, "MEMBER") && <div id="join" className="scroll-mt-20"><JoinNow /></div>}
       {live.length > 0 && (
         <>
           <AutoRefresh />
@@ -81,7 +98,7 @@ export default async function Dashboard() {
         {stat("Completion rate", `${rate}%`, CheckCircle2, "bg-emerald-500/10 text-emerald-400 ")}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2"><CardHeader><CardTitle>Promises made vs kept (8 weeks)</CardTitle></CardHeader><CardBody><CompletionChart data={chart} /></CardBody></Card>
+        <Card className="lg:col-span-2"><CardHeader><CardTitle>Promises made vs kept (8 weeks)</CardTitle></CardHeader><CardBody>{chartEmpty ? <div className="grid h-56 place-items-center text-center text-sm text-muted-foreground"><div><p className="font-medium text-foreground">Nothing to chart yet</p><p className="mt-1 max-w-xs">After your first meeting, this shows how many promises were made and how many were kept each week.</p></div></div> : <CompletionChart data={chart} />}</CardBody></Card>
         <Card>
           <CardHeader><CardTitle>Upcoming meetings</CardTitle></CardHeader>
           <CardBody className="space-y-2 text-sm">

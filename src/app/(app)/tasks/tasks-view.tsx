@@ -1,17 +1,19 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, priorityTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { TaskDrawer, type DrawerTask } from "./task-drawer";
+import { toast } from "@/lib/toast";
 
 type Member = { id: string; name: string };
-type T = { recurrence?: string | null; ownerId: string | null; project: string | null; id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
+type T = { description?: string | null; sourceQuote?: string | null; recurrence?: string | null; ownerId: string | null; project: string | null; id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
 const COLS = [["TODO", "To do"], ["IN_PROGRESS", "In progress"], ["DONE", "Done"]] as const;
 
-function NewTask({ members, projects }: { members: Member[]; projects: string[] }) {
+function NewTask({ members, projects, autoOpen }: { members: Member[]; projects: string[]; autoOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!autoOpen);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -22,7 +24,7 @@ function NewTask({ members, projects }: { members: Member[]; projects: string[] 
     const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     setBusy(false);
     if (!r.ok) return setErr("Could not create the task.");
-    setOpen(false); router.refresh();
+    toast("Task created"); setOpen(false); router.refresh();
   }
   if (!open) return <button onClick={() => setOpen(true)} className="mb-4 h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground">+ New task</button>;
   return (
@@ -44,6 +46,10 @@ function NewTask({ members, projects }: { members: Member[]; projects: string[] 
 
 export function TasksView({ tasks: initial, view, canEdit, members, projects }: { tasks: T[]; view: "board" | "table"; canEdit: boolean; members: Member[]; projects: string[] }) {
   const [tasks, setTasks] = useState(initial);
+  const sp = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(sp.get("open"));
+  useEffect(() => setTasks(initial), [initial]);
+  const drawerTask = tasks.find((t) => t.id === openId);
   async function assign(id: string, ownerId: string) {
     const prev = tasks;
     const name = members.find((m) => m.id === ownerId)?.name ?? null;
@@ -70,16 +76,17 @@ export function TasksView({ tasks: initial, view, canEdit, members, projects }: 
   );
   const overdue = (t: T) => t.due && t.due < today && t.status !== "DONE";
 
-  const head = canEdit ? <NewTask members={members} projects={projects} /> : null;
+  const drawerEl = drawerTask ? <TaskDrawer canEdit={canEdit} members={members} projects={projects} onClose={() => setOpenId(null)} task={{ id: drawerTask.id, title: drawerTask.title, description: drawerTask.description ?? null, status: drawerTask.status, priority: drawerTask.priority, due: drawerTask.due, ownerId: drawerTask.ownerId, project: drawerTask.project, recurrence: drawerTask.recurrence ?? null, meeting: drawerTask.meeting, sourceQuote: drawerTask.sourceQuote ?? null } as DrawerTask} /> : null;
+  const head = canEdit ? <NewTask members={members} projects={projects} autoOpen={sp.get("new") === "1"} /> : null;
   if (view === "table")
-    return (<>{head}
+    return (<>{head}{drawerEl}
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs text-muted-foreground"><tr>{["Task", "Project", "Owner", "Due", "Priority", "Meeting", "Status", "Synced"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">
             {tasks.map((t) => (
               <tr key={t.id}>
-                <td className="p-3 font-medium">{t.title}</td><td className="p-3 text-muted-foreground">{t.project ?? "—"}</td><td className="p-3">{ownerSelect(t)}</td>
+                <td className="p-3 font-medium"><button className="text-left hover:underline" onClick={() => setOpenId(t.id)}>{t.title}</button></td><td className="p-3 text-muted-foreground">{t.project ?? "—"}</td><td className="p-3">{ownerSelect(t)}</td>
                 <td className="p-3">{t.due ? <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge> : "—"}</td>
                 <td className="p-3"><Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge></td>
                 <td className="p-3 text-muted-foreground">{t.meeting ?? "—"}</td><td className="p-3">{statusSelect(t)}</td>
@@ -92,7 +99,7 @@ export function TasksView({ tasks: initial, view, canEdit, members, projects }: 
       </Card></>
     );
 
-  return (<>{head}
+  return (<>{head}{drawerEl}
     <div className="grid gap-4 md:grid-cols-3">
       {COLS.map(([v, label]) => (
         <div key={v} className="rounded-lg bg-muted p-2">
@@ -100,7 +107,7 @@ export function TasksView({ tasks: initial, view, canEdit, members, projects }: 
           <div className="space-y-2">
             {tasks.filter((t) => t.status === v).map((t) => (
               <Card key={t.id} className="p-3 text-sm">
-                <div className="font-medium">{t.title}</div>
+                <button className="text-left font-medium hover:underline" onClick={() => setOpenId(t.id)}>{t.title}</button>
                 <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                   {t.project && <Badge tone="gray">{t.project}</Badge>}{t.recurrence && <Badge tone="gray">↻ {t.recurrence}</Badge>}{t.due && <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge>}<Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge>
                 </div>

@@ -2,6 +2,8 @@ import { requireCtx } from "@/lib/session";
 import { db } from "@/lib/db";
 import { Nav } from "@/components/nav";
 import { TzSync } from "@/components/tz-sync";
+import { Topbar } from "@/components/topbar";
+import { ToastHost } from "@/components/toast-host";
 import { Shortcuts } from "@/components/shortcuts";
 import { VerifyBanner } from "@/components/verify-banner";
 
@@ -18,7 +20,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TzSync saved={ctx.user.timezone} />
       <Shortcuts />
       <Nav workspace={ctx.workspace.name} user={ctx.user.email ?? ctx.user.name ?? ""} pending={pending} unread={unread} plan={ctx.workspace.plan} />
-      <main className="min-w-0 flex-1 bg-muted/40 p-4 sm:p-6 lg:p-8">{!ctx.user.emailVerified && <VerifyBanner email={ctx.user.email ?? ""} />}{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col bg-muted/40">
+        <Topbar user={ctx.user.email ?? ""} name={ctx.user.name ?? ctx.user.email ?? ""} unread={unread} />
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{!ctx.user.emailVerified && <VerifyBanner email={ctx.user.email ?? ""} />}{children}</main>
+      </div>
+      <ToastHost />
     </div>
   );
 }
