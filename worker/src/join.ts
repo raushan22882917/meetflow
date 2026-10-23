@@ -53,6 +53,7 @@ async function joinMeet(page: Page, o: Opts) {
   // Camera stays on: the worker feeds a branded tile (logo + "Recording") as the bot's video.
   if (!(await tryClick(page, JOIN, 5000))) throw new JoinError("Could not click Ask to join / Join now.");
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
+  await muteMic(page);
   await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent, "Control+Alt+c");
 }
 export const meetEnded = async (page: Page) => {
@@ -109,6 +110,22 @@ async function admitted(page: Page, inMeeting: string[], fatalText: string[], ti
 }
 
 /**
+ * The bot must never transmit audio. Chromium's fake microphone is also silent (see the Dockerfile), but belt and braces:
+ * click Mute until Meet shows "Turn on microphone", which means the mic is off.
+ */
+export async function muteMic(page: Page) {
+  for (let i = 0; i < 6; i++) {
+    if (await page.locator('[aria-label*="Turn on microphone" i]').first().isVisible().catch(() => false)) return true; // already muted
+    await tryClick(page, ['[aria-label*="Turn off microphone" i]', 'button[aria-label*="Mute" i]'], 1500);
+    await sleep(700);
+  }
+  return page.locator('[aria-label*="Turn on microphone" i]').first().isVisible().catch(() => false);
+}
+
+/** Result of the last chat attempt, read by the job loop so the app can tell the host when the notice could not be posted. */
+export const chatResult: { posted: boolean; reason?: string } = { posted: false };
+
+/**
  * Post the recording notice in the meeting chat. Never fatal. The chat panel is often not ready right after admission and a
  * blind click can also close a panel that is already open, so: wait for the UI to settle, check for the input first, and only
  * then (re)open the panel, retrying a few times (button click, then the Meet keyboard shortcut).
@@ -130,6 +147,9 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       const labels = await page.$$eval("button", (bs) => bs.map((b) => b.getAttribute("aria-label") || b.textContent?.trim() || "").filter(Boolean).slice(0, 40)).catch(() => []);
       const boxes = await page.$$eval("textarea,[contenteditable=true],input[type=text]", (els) => els.map((e) => `${e.tagName}:${e.getAttribute("aria-label") ?? e.getAttribute("placeholder") ?? ""}`).slice(0, 10)).catch(() => []);
       const note = (await page.locator("body").innerText().catch(() => "")).match(/chat[^\n]{0,60}(turned off|disabled|not available)[^\n]{0,40}/i)?.[0];
+      const bodyText = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
+      chatResult.posted = false;
+      chatResult.reason = /chat isn.t available|chat is (turned )?off|chat has been (turned )?off|chat is disabled/.test(bodyText) ? "chat is turned off in this meeting" : "the chat box could not be found";
       return console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
     }
     await page.click(sel);
@@ -139,6 +159,7 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       if (i < lines.length - 1) await page.keyboard.press("Shift+Enter"); // new line inside one message
     }
     await page.keyboard.press("Enter");
+    chatResult.posted = true;
     console.log("[chat] consent notice posted");
   } catch (e) {
     console.warn("[chat] failed:", (e as Error).message);

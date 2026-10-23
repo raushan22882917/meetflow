@@ -1,8 +1,8 @@
 import { chromium } from "playwright-core";
 import { mkdir, rm } from "node:fs/promises";
-import { claim, complete, shouldStop, type Job } from "./api.js";
+import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
 import { detectPlatform } from "./platform.js";
-import { hasEnded, isAloneInCall, join, JoinError, leave, participantCount } from "./join.js";
+import { chatResult, muteMic, hasEnded, isAloneInCall, join, JoinError, leave, participantCount } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 
@@ -21,6 +21,7 @@ async function runJob(job: Job) {
   if (!platform) return complete(job.meetingId, { error: "Unsupported meeting link (Zoom, Google Meet or Teams only)." });
   await mkdir(DIR, { recursive: true });
   const file = `${DIR}/${job.meetingId}.mp3`;
+  chatResult.posted = false; chatResult.reason = undefined;
   const rec = new Recorder(file);
   const quiet = new SilenceMonitor();
   log(`[${job.meetingId}] joining ${platform}: ${job.title}`);
@@ -28,7 +29,7 @@ async function runJob(job: Job) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     headless: false, // real (Xvfb) display: far fewer bot checks and audio output works
-    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
+    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
   });
   let started = false;
   try {
@@ -42,19 +43,21 @@ async function runJob(job: Job) {
       await page.screenshot({ path: `${DIR}/fail-${job.meetingId}.png` }).catch(() => {});
       throw e;
     }
+    if (!chatResult.posted) await reportNote(job.meetingId, `The bot could not post its recording notice because ${chatResult.reason ?? "the chat was not available"}.`);
     rec.start();
     quiet.start();
     started = true;
     log(`[${job.meetingId}] in meeting, recording`);
 
     const deadline = Date.now() + job.maxMinutes * 60_000;
-    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, reason = "time limit";
+    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
       if (shuttingDown) { reason = "worker shutting down"; break; }
       goneChecks = (await hasEnded(platform, page).catch(() => true)) ? goneChecks + 1 : 0;
       if (goneChecks >= 2) { reason = "meeting ended"; break; }
       if (quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      if (platform === "meet" && Date.now() - lastMuteCheck > 60_000) { lastMuteCheck = Date.now(); await muteMic(page).catch(() => false); }
       if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")}`); }
       if (await isAloneInCall(platform, page).catch(() => false)) { aloneSince ||= Date.now(); if (Date.now() - aloneSince >= ALONE_MS) { reason = `alone in the meeting for ${Math.round(ALONE_MS / 1000)}s`; break; } } else aloneSince = 0;
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }

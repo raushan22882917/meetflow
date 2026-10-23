@@ -31,6 +31,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
     include: { tasks: { orderBy: { createdAt: "asc" }, include: { owner: true } }, decisions: true },
   });
   if (!m) notFound();
+  const notice = await db.auditLog.findFirst({ where: { workspaceId: ctx.workspace.id, entity: "meeting", entityId: m.id, action: "bot.notice_failed" }, orderBy: { createdAt: "desc" } });
   const segs = await loadSegments(m.id);
   const q = searchParams.q?.toLowerCase();
   const shown = q ? segs.filter((s) => s.text.toLowerCase().includes(q) || s.speaker.toLowerCase().includes(q)) : segs;
@@ -48,6 +49,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
         {segs.length > 0 && <Button variant="outline" asChild><Link href={`/ask?meeting=${m.id}`}>Ask this meeting</Link></Button>}
         {m.tasks.some((t) => t.status === "PENDING_REVIEW") && <Button asChild><Link href="/review">Review tasks</Link></Button>}
       </PageHeader>
+      {notice && <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">{(notice.meta as { note?: string }).note} The bot's video tile still shows that it is recording. Tell attendees yourself, or turn chat on in Meet's host controls and the notice will be posted next time.</p>}
       <Lifecycle status={m.status} hasTranscript={segs.length > 0} fromBot={m.source === "BOT" || !!m.botProvider} />
       {m.status === "RECORDING" && <p className="mb-4 text-sm text-muted-foreground">The bot is in the call. When the meeting ends it leaves on its own, then the transcript appears here and tasks are extracted automatically. This page updates live.</p>}
       {m.error && <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>}

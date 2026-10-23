@@ -30,3 +30,10 @@ export async function shouldStop(meetingId: string): Promise<boolean> {
     return false;
   }
 }
+
+/** Tell the app something the host should know (e.g. the recording notice could not be posted). Never throws. */
+export async function reportNote(meetingId: string, note: string) {
+  try {
+    await fetch(`${base()}/api/worker/note`, { method: "POST", headers: { ...hdr(), "content-type": "application/json" }, body: JSON.stringify({ meetingId, note }) });
+  } catch { /* best effort */ }
+}
