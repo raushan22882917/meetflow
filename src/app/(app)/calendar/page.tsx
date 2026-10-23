@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { IntegrationIcon } from "@/components/integration-icons";
 import { BotToggle } from "../meetings/bot-toggle";
 import { SyncButton } from "./sync-button";
+import { AddMeetingButton, AddMeetingDrawer, AddOnDay } from "./add-meeting";
 
 const tone = { SCHEDULED: "gray", RECORDING: "blue", PROCESSING: "amber", REVIEW: "violet", DONE: "green", FAILED: "red" } as const;
 
@@ -23,7 +24,7 @@ function botState(m: { status: keyof typeof tone; botEnabled: boolean; scheduled
   return ready ? { text: m.scheduledAt ? `Bot joins ${fmtT(m.scheduledAt, tz)}` : "Bot joins soon", tone: "green" as const } : { text: "Waiting for bot worker", tone: "amber" as const };
 }
 
-export default async function CalendarPage({ searchParams }: { searchParams: { m?: string } }) {
+export default async function CalendarPage({ searchParams }: { searchParams: { m?: string; add?: string } }) {
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
   const tz = viewerTz(ctx.user.timezone);
@@ -52,9 +53,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: { m
 
   return (
     <>
+      {canEdit && <AddMeetingDrawer initialTab={(["schedule", "join", "past"] as const).find((t) => t === searchParams.add)} />}
       <PageHeader title="Calendar" sub="Every meeting, and what the bot will do for it.">
         {connected && canEdit && <SyncButton url="/api/calendar/sync" />}
-        <Link href="/meetings/new" className="text-sm text-muted-foreground hover:text-foreground">Add a meeting by link</Link>
+        {canEdit && <AddMeetingButton />}
       </PageHeader>
 
       {!connected ? (
@@ -84,7 +86,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: { m
             {cells.map((d, i) => {
               const isToday = d !== null && y === today.y && mo === today.m && d === today.d;
               return (
-                <div key={i} className={`min-h-[84px] border-b border-r border-border p-1 text-xs ${d === null ? "bg-muted/20" : ""}`}>
+                <div key={i} className={`group relative min-h-[84px] border-b border-r border-border p-1 text-xs ${d === null ? "bg-muted/20" : ""}`}>
+                  {d !== null && canEdit && <AddOnDay date={`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`} />}
                   {d !== null && <div className={`mb-1 grid h-5 w-5 place-items-center rounded-full ${isToday ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{d}</div>}
                   <div className="space-y-0.5">
                     {(d ? byDay.get(d) ?? [] : []).slice(0, 3).map((m) => (

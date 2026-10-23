@@ -9,8 +9,8 @@ describe("sidebar menu", () => {
   });
   it("highlights the most specific link and opens its group", () => {
     expect(activeHref("/meetings/abc123")).toBe("/meetings");
-    expect(activeHref("/meetings/new")).toBe("/meetings/new");
-    expect(activeGroup("/meetings/new")).toBe("meetings");
+    expect(activeHref("/calendar")).toBe("/calendar");
+    expect(activeGroup("/calendar")).toBe("meetings");
     expect(activeGroup("/review")).toBe("tasks");
     expect(activeGroup("/dashboard")).toBeNull();
     expect(activeGroup("/inbox")).toBeNull();

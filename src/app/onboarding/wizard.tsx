@@ -116,7 +116,7 @@ export function Wizard({ hasWorkspace, workspaceName, tools, initialStep, error 
               <div className="grid gap-2">
                 {[
                   { href: "/dashboard", Icon: Bot, t: "Send the bot to a meeting now", d: "Paste a Meet, Zoom or Teams link on the dashboard." },
-                  { href: "/meetings/new", Icon: ClipboardPaste, t: "Paste a transcript or upload audio", d: "See extracted tasks in seconds." },
+                  { href: "/calendar?add=past", Icon: ClipboardPaste, t: "Paste a transcript or upload audio", d: "See extracted tasks in seconds." },
                   { href: "/team", Icon: Users, t: "Invite your team", d: "Owners get their tasks and reminders." },
                 ].map(({ href, Icon, t, d }) => (
                   <Link key={t} href={href} className="flex items-center gap-3 rounded-xl border border-border bg-card/50 p-3 transition-colors hover:bg-card">

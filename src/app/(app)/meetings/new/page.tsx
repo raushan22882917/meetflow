@@ -1,13 +1,6 @@
-import { requireCtx } from "@/lib/session";
-import { PageHeader } from "@/components/page-header";
-import { NewMeetingForm } from "./form";
+import { redirect } from "next/navigation";
 
-export default async function NewMeeting() {
-  await requireCtx("MEMBER");
-  return (
-    <>
-      <PageHeader title="Add a meeting" sub="Paste a transcript or upload a transcript/recording. English, Hindi and Hinglish are supported." />
-      <NewMeetingForm />
-    </>
-  );
+// Adding a meeting now happens on the Calendar page; old links and bookmarks land there.
+export default function NewMeeting() {
+  redirect("/calendar?add=past");
 }

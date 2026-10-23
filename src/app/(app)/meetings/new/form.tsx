@@ -13,7 +13,7 @@ Rahul: Haan, main kal tak dekh lunga.
 Anita: We decided to postpone the mobile release to next month.
 Anita: Someone needs to talk to legal about the data retention wording.`;
 
-export function NewMeetingForm() {
+export function NewMeetingForm({ section }: { section?: "join" | "past" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -33,8 +33,8 @@ export function NewMeetingForm() {
   }
 
   return (
-    <div className="max-w-3xl space-y-4">
-    <Card>
+    <div className={section ? "space-y-4" : "max-w-3xl space-y-4"}>
+    {section !== "past" && <Card>
       <CardBody>
         <form className="flex items-end gap-2" onSubmit={async (e) => {
           e.preventDefault();
@@ -51,8 +51,8 @@ export function NewMeetingForm() {
         </form>
         <p className="mt-2 text-xs text-muted-foreground">The bot announces itself by name and posts a recording notice in the meeting chat.</p>
       </CardBody>
-    </Card>
-    <Card>
+    </Card>}
+    {section !== "join" && <Card>
       <CardBody>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -68,7 +68,7 @@ export function NewMeetingForm() {
           <Button disabled={busy}>{busy ? "Processing…" : "Extract action items"}</Button>
         </form>
       </CardBody>
-    </Card>
+    </Card>}
     </div>
   );
 }

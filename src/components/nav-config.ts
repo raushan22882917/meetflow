@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Bell, BookMarked, CalendarDays, ClipboardCheck, Code2, CreditCard, FileText, FolderKanban, LayoutDashboard, ListTodo, type LucideIcon, Plug, Plus, ScrollText, Search, Settings, Sparkles, Users, Video, Workflow } from "lucide-react";
+import { Activity, BarChart3, Bell, BookMarked, CalendarDays, ClipboardCheck, Code2, CreditCard, FileText, FolderKanban, LayoutDashboard, ListTodo, type LucideIcon, Plug, ScrollText, Search, Settings, Sparkles, Users, Video, Workflow } from "lucide-react";
 
 export type NavLeaf = { href: string; label: string; icon: LucideIcon; badge?: "pending" | "unread" };
 export type NavGroup = { key: string; label: string; icon: LucideIcon; children: NavLeaf[] };
@@ -11,7 +11,6 @@ export const NAV: NavItem[] = [
   { key: "meetings", label: "Meetings", icon: Video, children: [
     { href: "/meetings", label: "All meetings", icon: Video },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/meetings/new", label: "Add a meeting", icon: Plus },
   ] },
   { key: "tasks", label: "Tasks", icon: ListTodo, children: [
     { href: "/tasks", label: "Board", icon: ListTodo },

@@ -10,7 +10,7 @@ type Remote = { meetings: { id: string; title: string }[]; tasks: { id: string; 
 const PAGES: Item[] = NAV.flatMap((n) => (isGroup(n) ? n.children.map((c) => ({ ...c, group: n.label })) : [{ ...n, group: "Go to" }])).map((p) => ({ id: p.href, label: p.label, href: p.href, icon: p.icon, group: p.group === "Go to" ? "Pages" : p.group }));
 const ACTIONS: Item[] = [
   { id: "a-task", label: "New task", href: "/tasks?new=1", icon: Plus, group: "Actions" },
-  { id: "a-meeting", label: "Add a meeting", href: "/meetings/new", icon: Plus, group: "Actions" },
+  { id: "a-meeting", label: "Add a meeting", href: "/calendar?add=schedule", icon: Plus, group: "Actions" },
   { id: "a-bot", label: "Send the bot to a meeting now", href: "/dashboard#join", icon: Video, group: "Actions" },
 ];
 

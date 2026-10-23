@@ -25,7 +25,7 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
   return (
     <>
       <PageHeader title="Meetings" sub="Transcripts, summaries and the tasks they produced.">
-        {hasRole(ctx.role, "MEMBER") && <Button asChild><Link href="/meetings/new">Add meeting</Link></Button>}
+        {hasRole(ctx.role, "MEMBER") && <Button asChild><Link href="/calendar?add=schedule">Add meeting</Link></Button>}
       </PageHeader>
       {scheduled.length > 0 && (
         <Card className="mb-4">
