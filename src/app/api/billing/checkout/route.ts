@@ -18,7 +18,7 @@ export const POST = handler(async (req: Request) => {
     if (!paypalReady() || !planId) throw new HttpError(501, "PayPal is not set up yet");
     const r = await paypalApi<{ id: string; links: { rel: string; href: string }[] }>("/v1/billing/subscriptions", {
       json: {
-        plan_id: planId, custom_id: encodeCustom(ctx.workspace.id, plan, interval), subscriber: ctx.user.email ? { email_address: ctx.user.email } : undefined,
+        plan_id: planId, custom_id: encodeCustom(ctx.workspace.id, plan, interval),
         application_context: { brand_name: "Notemaker", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: `${process.env.APP_URL}/billing?success=1`, cancel_url: `${process.env.APP_URL}/billing` },
       },
     });
