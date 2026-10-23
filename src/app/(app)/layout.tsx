@@ -2,6 +2,7 @@ import { requireCtx } from "@/lib/session";
 import { db } from "@/lib/db";
 import { Nav } from "@/components/nav";
 import { TzSync } from "@/components/tz-sync";
+import { Shortcuts } from "@/components/shortcuts";
 import { VerifyBanner } from "@/components/verify-banner";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <TzSync saved={ctx.user.timezone} />
+      <Shortcuts />
       <Nav workspace={ctx.workspace.name} user={ctx.user.email ?? ctx.user.name ?? ""} pending={pending} unread={unread} plan={ctx.workspace.plan} />
       <main className="min-w-0 flex-1 bg-muted/40 p-4 sm:p-6 lg:p-8">{!ctx.user.emailVerified && <VerifyBanner email={ctx.user.email ?? ""} />}{children}</main>
     </div>

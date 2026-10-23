@@ -13,6 +13,9 @@ import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./stop-button";
 import { hasRole } from "@/lib/rbac";
 import { Lifecycle } from "./lifecycle";
+import { InsightsCard } from "./insights-card";
+import { computeInsights } from "@/lib/insights";
+import { parseSettings } from "@/lib/settings";
 import { CommentsPanel } from "./comments-panel";
 import { NotesPanel } from "./notes-panel";
 import { RecapActions } from "./recap-actions";
@@ -73,6 +76,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
               {!m.decisions.length && <p className="text-muted-foreground">None recorded.</p>}
             </CardBody>
           </Card>
+          <InsightsCard meetingId={m.id} i={computeInsights(segs, parseSettings(ctx.workspace.settings).trackers)} />
           <CommentsPanel meetingId={m.id} canWrite={hasRole(ctx.role, "MEMBER")} isAdmin={hasRole(ctx.role, "ADMIN")} />
           {(["openQuestions", "risks"] as const).map((k) => {
             const items = m[k] as string[];

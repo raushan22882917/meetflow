@@ -24,6 +24,7 @@ export const workspaceSettingsSchema = z.object({
   languages: z.array(z.enum(["en", "hi", "hinglish"])).default(["en", "hi", "hinglish"]),
   botDefaultOn: z.boolean().default(false),
   botScope: z.enum(["all", "organizer"]).default("all"), // which calendar meetings get the bot by default
+  trackers: z.array(z.string().trim().min(1).max(40)).max(20).default([]), // words or phrases to flag in every meeting (competitors, topics)
   autoApprove: z.boolean().default(false),
   autoApproveMinConfidence: z.number().min(0).max(1).default(0.85),
   retentionDays: z.number().int().min(7).nullable().default(null),
