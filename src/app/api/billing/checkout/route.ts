@@ -16,8 +16,15 @@ export const POST = handler(async (req: Request) => {
   if (provider === "paypal") {
     if (!paypalReady()) throw new HttpError(501, "PayPal is not set up yet");
     if (paypalMode() === "order") {
-      const o = await createOrder({ workspaceId: ctx.workspace.id, plan, interval, returnUrl: `${process.env.APP_URL}/billing?success=1`, cancelUrl: `${process.env.APP_URL}/billing` });
-      return { url: o.url };
+      try {
+        const o = await createOrder({ workspaceId: ctx.workspace.id, plan, interval, returnUrl: `${process.env.APP_URL}/billing?success=1`, cancelUrl: `${process.env.APP_URL}/billing` });
+        return { url: o.url };
+      } catch (e) {
+        const msg = (e as Error).message;
+        console.error("[paypal] could not start checkout:", msg.slice(0, 300));
+        // PayPal refuses to start a payment when the receiving account is restricted: say so plainly instead of a raw error.
+        throw new HttpError(503, msg.includes("PAYEE_ACCOUNT_RESTRICTED") ? "USD payments are not available right now. You can pay in rupees instead, or contact support." : "Could not open PayPal. Please try again in a minute.");
+      }
     }
     const planId = paypalPlanId(plan, interval);
     if (!planId) throw new HttpError(501, "PayPal is not set up yet");
