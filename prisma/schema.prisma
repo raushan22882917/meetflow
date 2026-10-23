@@ -434,3 +434,31 @@ model Project {
 
   @@unique([workspaceId, name])
 }
+
+/// No-code rule: when <trigger> happens and <conditions> match, run <actions>. Runs are logged in AutomationRun.
+model Automation {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  enabled     Boolean  @default(true)
+  trigger     String // meeting.processed | task.created
+  conditions  Json     @default("{}")
+  actions     Json     @default("[]")
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  runs        AutomationRun[]
+
+  @@index([workspaceId, trigger, enabled])
+}
+
+model AutomationRun {
+  id           String     @id @default(cuid())
+  automationId String
+  workspaceId  String
+  status       String // ok | error | skipped
+  detail       String?    @db.Text
+  createdAt    DateTime   @default(now())
+  automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId, createdAt])
+}

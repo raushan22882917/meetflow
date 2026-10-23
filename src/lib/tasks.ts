@@ -3,6 +3,7 @@ import { dispatch } from "./jobs";
 import { audit } from "./audit";
 import type { TaskStatus } from "@prisma/client";
 import { isRule, nextDue } from "./recurrence";
+import { runAutomations } from "./automations";
 
 /** Shared task mutations used by the web UI, Slack/Teams buttons, WhatsApp replies, and PM webhooks. */
 export type Via = "web" | "slack" | "teams" | "whatsapp" | "email";
@@ -12,6 +13,7 @@ export async function approveTask(taskId: string, actorId: string | null) {
   await dispatch("task/approved", { taskId });
   await dispatch("webhook/emit", { workspaceId: t.workspaceId, event: "task.created", taskId });
   await audit(t.workspaceId, actorId, "task.approved", "task", taskId);
+  await runAutomations(t.workspaceId, "task.created", { taskId }).catch((e) => console.warn("[automations]", e.message));
   return t;
 }
 

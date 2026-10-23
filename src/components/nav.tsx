@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { BarChart3, BookMarked, Activity, Bell, FolderKanban, CalendarDays, FileText, Search, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
+import { BarChart3, BookMarked, Activity, Bell, FolderKanban, Workflow, CalendarDays, FileText, Search, ClipboardCheck, Code2, CreditCard, LayoutDashboard, ListTodo, LogOut, Menu, Plug, ScrollText, Settings, Users, Video, X, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppLogo } from "./logo";
 
 const groups = [
   { label: "Work", items: [["/dashboard", "Dashboard", LayoutDashboard], ["/calendar", "Calendar", CalendarDays], ["/meetings", "Meetings", Video], ["/ask", "Ask AI", Sparkles], ["/search", "Search", Search], ["/digest", "Digest", FileText], ["/review", "Review", ClipboardCheck], ["/tasks", "Tasks", ListTodo], ["/projects", "Projects", FolderKanban], ["/decisions", "Decisions", BookMarked], ["/inbox", "Inbox", Bell], ["/activity", "Activity", Activity]] },
-  { label: "Connect", items: [["/integrations", "Integrations", Plug], ["/developers", "Developers", Code2]] },
+  { label: "Connect", items: [["/automations", "Automations", Workflow], ["/integrations", "Integrations", Plug], ["/developers", "Developers", Code2]] },
   { label: "Workspace", items: [["/team", "Team", Users], ["/analytics", "Analytics", BarChart3], ["/audit", "Audit log", ScrollText], ["/settings", "Settings", Settings], ["/billing", "Billing", CreditCard]] },
 ] as const;
 

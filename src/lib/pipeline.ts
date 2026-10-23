@@ -5,6 +5,7 @@ import { extractFromTranscript, normalizeTasks, parseExtraction } from "./ai/ext
 import { parseSettings } from "./settings";
 import { dispatch } from "./jobs";
 import { audit } from "./audit";
+import { runAutomations } from "./automations";
 
 /** Transcript → structured extraction → decisions + tasks (pending review or auto-approved). Idempotent per meeting. */
 export async function processMeeting(meetingId: string) {
@@ -57,6 +58,7 @@ export async function processMeeting(meetingId: string) {
     await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "meeting.processed", meetingId });
     for (const taskId of approvedIds) await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "task.created", taskId });
     await audit(meeting.workspaceId, null, "meeting.processed", "meeting", meetingId, { tasks: tasks.length });
+    await runAutomations(meeting.workspaceId, "meeting.processed", { meetingId }).catch((e) => console.warn("[automations]", e.message));
   } catch (e) {
     await db.meeting.update({ where: { id: meetingId }, data: { status: "FAILED", error: String((e as Error).message).slice(0, 500) } });
     throw e;
