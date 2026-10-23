@@ -13,6 +13,7 @@ import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./stop-button";
 import { hasRole } from "@/lib/rbac";
 import { Lifecycle } from "./lifecycle";
+import { TranscriptPanel } from "./transcript-panel";
 import { ReprocessButton } from "./reprocess-button";
 
 export default async function MeetingPage({ params, searchParams }: { params: { id: string }; searchParams: { q?: string } }) {
@@ -35,6 +36,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       <PageHeader title={m.title} sub={`${fmtDateTime(m.startedAt, tz)} · ${m.type} · ${m.status.toLowerCase()}`}>
         {m.status === "RECORDING" && hasRole(ctx.role, "MEMBER") && <StopButton id={m.id} />}
         {segs.length > 0 && m.status !== "RECORDING" && m.status !== "PROCESSING" && hasRole(ctx.role, "MEMBER") && <ReprocessButton id={m.id} label={m.status === "FAILED" ? "Retry processing" : "Re-run extraction"} />}
+        {segs.length > 0 && <Button variant="outline" asChild><Link href={`/ask?meeting=${m.id}`}>Ask this meeting</Link></Button>}
         {m.tasks.some((t) => t.status === "PENDING_REVIEW") && <Button asChild><Link href="/review">Review tasks</Link></Button>}
       </PageHeader>
       <Lifecycle status={m.status} hasTranscript={segs.length > 0} fromBot={m.source === "BOT" || !!m.botProvider} />
@@ -72,19 +74,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
             ) : null;
           })}
         </div>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Transcript</CardTitle>
-            <form><input name="q" defaultValue={searchParams.q} placeholder="Search…" className="h-8 w-36 rounded-md border border-border px-2 text-xs" /></form>
-          </CardHeader>
-          <CardBody className="max-h-[70vh] space-y-3 overflow-auto text-sm">
-            {!segs.length && <p className="text-muted-foreground">{m.status === "RECORDING" ? "The transcript appears here once the meeting ends." : m.status === "PROCESSING" ? "Transcribing…" : "No transcript yet."}</p>}
-            {shown.map((s, i) => (
-              <div key={i}><span className={`font-semibold ${colors[speakers.indexOf(s.speaker) % colors.length]}`}>{s.speaker}</span> <span className="text-xs text-muted-foreground">{fmtTimestamp(s.start)}</span><p>{s.text}</p></div>
-            ))}
-            {segs.length > 0 && !shown.length && <p className="text-muted-foreground">No matches.</p>}
-          </CardBody>
-        </Card>
+        <TranscriptPanel meetingId={m.id} segs={segs.map((x, idx) => ({ idx, speaker: x.speaker, text: x.text, start: x.start }))} canEdit={hasRole(ctx.role, "MEMBER") && m.status !== "RECORDING"} query={searchParams.q} />
       </div>
     </>
   );
