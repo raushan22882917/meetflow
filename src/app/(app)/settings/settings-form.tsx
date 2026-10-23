@@ -9,7 +9,7 @@ import type { WorkspaceSettings } from "@/lib/settings";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function SettingsForm({ ai, initial, isAdmin, plan, me }: { ai: { provider: "claude" | "sarvam" | null; model: string; stt: "sarvam" | null; bot: "recall" | "self" | null; email: "smtp" | "resend" | null; tokens: number; meetings: number }; initial: WorkspaceSettings; isAdmin: boolean; plan: string; me: { timezone: string; phone: string } }) {
+export function SettingsForm({ botAccess, ai, initial, isAdmin, plan, me }: { botAccess: { email: string | null; calendar: boolean; canInvite: boolean }; ai: { provider: "claude" | "sarvam" | null; model: string; stt: "sarvam" | null; bot: "recall" | "self" | null; email: "smtp" | "resend" | null; tokens: number; meetings: number }; initial: WorkspaceSettings; isAdmin: boolean; plan: string; me: { timezone: string; phone: string } }) {
   const [profile, setProfile] = useState(me);
   const [pmsg, setPmsg] = useState("");
   const [mail, setMail] = useState("");
@@ -65,6 +65,18 @@ export function SettingsForm({ ai, initial, isAdmin, plan, me }: { ai: { provide
       </CardBody></Card>
       <Card id="extraction" className="scroll-mt-24"><CardHeader><CardTitle>Extraction</CardTitle></CardHeader><CardBody className="space-y-3">
         <label className={row}><span>Bot joins all calendar meetings by default</span><input type="checkbox" checked={s.botDefaultOn} onChange={(e) => set("botDefaultOn", e.target.checked)} /></label>
+        <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+          <div className="text-sm font-medium">Bot access</div>
+          <div className={row}><Label>Wait for people to arrive (minutes)</Label><Input className="w-24" type="number" min={1} max={120} value={s.botWaitMinutes} onChange={(e) => set("botWaitMinutes", Math.max(1, Math.min(120, +e.target.value || 20)))} /></div>
+          <p className="-mt-1 text-xs text-muted-foreground">The bot can join before anyone else, so notes start even if people are busy. It leaves if nobody shows up in this time, and 60 seconds after everyone has left.</p>
+          <label className={row}><span>Let the bot invite itself to my meetings{!botAccess.email && <span className="block text-xs text-muted-foreground">Not available yet: the bot's Google account is not set on the server.</span>}</span><input type="checkbox" disabled={!botAccess.email || !isAdmin} checked={s.botSelfInvite} onChange={(e) => set("botSelfInvite", e.target.checked)} /></label>
+          {s.botSelfInvite && botAccess.email && (
+            <div className="space-y-2 rounded-md border border-border p-3 text-xs text-muted-foreground">
+              <p>With your approval, Notemaker adds <b className="text-foreground">{botAccess.email}</b> as a guest to meetings you organise and have turned the bot on for. No email is sent to anyone, and Google lets the bot in without the host admitting it. Only meetings you organise are changed.</p>
+              {botAccess.canInvite ? <p className="text-emerald-400">Calendar permission granted.</p> : botAccess.calendar ? <a className="inline-block rounded-md border border-border px-3 py-1.5 font-medium text-foreground hover:bg-muted" href="/api/integrations/google-calendar/connect?mode=invite">Allow Notemaker to add guests to my events</a> : <p>Connect Google Calendar first under Integrations.</p>}
+            </div>
+          )}
+        </div>
         {s.botDefaultOn && <div className={row}><Label>Which meetings</Label><select className="h-9 rounded-md border border-border bg-background px-2 text-sm" value={s.botScope} onChange={(e) => set("botScope", e.target.value as "all" | "organizer")}><option value="all">Every calendar meeting</option><option value="organizer">Only meetings organised by a team member</option></select></div>}
         <div><Label>Tracked terms (competitors, topics, risk words), comma-separated</Label><Input value={s.trackers.join(", ")} onChange={(e) => set("trackers", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20))} placeholder="pricing, competitor-x, churn, legal" /></div>
         <label className={row}><span>Auto-approve confident tasks (skip review)</span><input type="checkbox" checked={s.autoApprove} onChange={(e) => set("autoApprove", e.target.checked)} /></label>

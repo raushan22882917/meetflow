@@ -4,7 +4,7 @@ import { commsOAuth } from "../comms/oauth";
 
 export type OAuthProvider = {
   kind: "PM" | "COMMS" | "CALENDAR";
-  authUrl(state: string, redirectUri: string): string;
+  authUrl(state: string, redirectUri: string, opts?: { write?: boolean }): string;
   exchangeCode(params: URLSearchParams, redirectUri: string, f?: FetchFn): Promise<{ tokens: Tokens; config?: Record<string, any> }>;
 };
 

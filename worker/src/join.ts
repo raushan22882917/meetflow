@@ -214,6 +214,13 @@ export async function participantCount(platform: Platform, page: Page): Promise<
   return null;
 }
 
+/** Who is in the call besides the bot: "others" (2+ people), "alone" (just the bot) or "unknown" (the page shows no count). */
+export async function peopleState(platform: Platform, page: Page): Promise<"others" | "alone" | "unknown"> {
+  const n = await participantCount(platform, page).catch(() => null);
+  if (n !== null) return n >= 2 ? "others" : "alone";
+  return platform === "meet" && (await meetAlone(page)) ? "alone" : "unknown";
+}
+
 /** Alone in the call: the count says so, or (Meet) the "you're the only one here" notice is up. */
 export async function isAloneInCall(platform: Platform, page: Page): Promise<boolean> {
   if (isAlone(await participantCount(platform, page))) return true;

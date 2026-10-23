@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAlone, parseParticipantCount, detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
+import { peopleLeaveReason, isAlone, parseParticipantCount, detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
 import { botProvider, assertWorker } from "@/lib/bot";
 
 describe("worker platform helpers", () => {
@@ -56,5 +56,21 @@ describe("participant count", () => {
     expect(isAlone(0)).toBe(true);
     expect(isAlone(2)).toBe(false);
     expect(isAlone(null)).toBe(false);
+  });
+});
+
+describe("bot waits for people", () => {
+  const base = { aloneMs: 60_000, waitMs: 20 * 60_000 };
+  it("keeps waiting in an empty meeting until the wait time is over, then gives up", () => {
+    expect(peopleLeaveReason({ ...base, state: "alone", othersSeen: false, aloneForMs: 300_000, waitedMs: 5 * 60_000 })).toBeNull(); // 5 min in: still waiting
+    expect(peopleLeaveReason({ ...base, state: "alone", othersSeen: false, aloneForMs: 0, waitedMs: 20 * 60_000 })).toBe("nobody-joined");
+  });
+  it("leaves 60 seconds after everyone has left, but only once somebody was there", () => {
+    expect(peopleLeaveReason({ ...base, state: "alone", othersSeen: true, aloneForMs: 30_000, waitedMs: 600_000 })).toBeNull();
+    expect(peopleLeaveReason({ ...base, state: "alone", othersSeen: true, aloneForMs: 61_000, waitedMs: 600_000 })).toBe("everyone-left");
+  });
+  it("never leaves on this rule while people are present or the head-count is unknown", () => {
+    expect(peopleLeaveReason({ ...base, state: "others", othersSeen: true, aloneForMs: 0, waitedMs: 9e9 })).toBeNull();
+    expect(peopleLeaveReason({ ...base, state: "unknown", othersSeen: false, aloneForMs: 9e9, waitedMs: 9e9 })).toBeNull();
   });
 });

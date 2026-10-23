@@ -10,7 +10,7 @@ const MEET_RX = /https?:\/\/[^\s"'<>]*(zoom\.us\/j|meet\.google\.com|teams\.micr
 export const findMeetingUrl = (...texts: (string | null | undefined)[]) => texts.map((t) => t?.match(MEET_RX)?.[0]).find(Boolean) ?? null;
 
 export type Attendee = { name: string | null; email: string; status: string | null };
-type CalEvent = { id: string; title: string; start: Date; end: Date; url: string | null; seriesKey: string | null; organizerEmail: string | null; attendees: Attendee[]; link: string | null };
+type CalEvent = { id: string; title: string; start: Date; end: Date; url: string | null; seriesKey: string | null; organizerEmail: string | null; attendees: Attendee[]; link: string | null; organizerSelf: boolean };
 
 async function googleEvents(token: string, f: typeof fetch): Promise<CalEvent[]> {
   const q = new URLSearchParams({ timeMin: new Date().toISOString(), timeMax: new Date(Date.now() + 7 * 86400_000).toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "100" });
@@ -19,7 +19,7 @@ async function googleEvents(token: string, f: typeof fetch): Promise<CalEvent[]>
     id: e.id, title: e.summary ?? "Meeting", start: new Date(e.start.dateTime), end: new Date(e.end.dateTime),
     url: e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p: any) => p.entryPointType === "video")?.uri ?? findMeetingUrl(e.location, e.description),
     seriesKey: e.recurringEventId ?? null, organizerEmail: e.organizer?.email ?? null,
-    attendees: (e.attendees ?? []).filter((a: any) => a.email && !a.resource).map((a: any) => ({ name: a.displayName ?? null, email: String(a.email), status: a.responseStatus ?? null })), link: e.htmlLink ?? null,
+    attendees: (e.attendees ?? []).filter((a: any) => a.email && !a.resource).map((a: any) => ({ name: a.displayName ?? null, email: String(a.email), status: a.responseStatus ?? null })), link: e.htmlLink ?? null, organizerSelf: !!e.organizer?.self,
   }));
 }
 
@@ -29,7 +29,7 @@ async function outlookEvents(token: string, f: typeof fetch): Promise<CalEvent[]
   return (r.value ?? []).filter((e: any) => !e.isCancelled).map((e: any) => ({
     id: e.id, title: e.subject ?? "Meeting", start: new Date(e.start.dateTime + "Z"), end: new Date(e.end.dateTime + "Z"),
     url: e.onlineMeeting?.joinUrl ?? findMeetingUrl(e.body?.content, e.location?.displayName), seriesKey: e.seriesMasterId ?? null, organizerEmail: e.organizer?.emailAddress?.address ?? null,
-    attendees: (e.attendees ?? []).filter((a: any) => a.emailAddress?.address).map((a: any) => ({ name: a.emailAddress?.name ?? null, email: String(a.emailAddress.address), status: a.status?.response ?? null })), link: e.webLink ?? null,
+    attendees: (e.attendees ?? []).filter((a: any) => a.emailAddress?.address).map((a: any) => ({ name: a.emailAddress?.name ?? null, email: String(a.emailAddress.address), status: a.status?.response ?? null })), link: e.webLink ?? null, organizerSelf: false,
   }));
 }
 
@@ -45,9 +45,18 @@ export const calendarRefresh: Record<string, NonNullable<PMAdapter["refresh"]>> 
 };
 
 /** Pull the next 7 days of events into Meeting rows and schedule the bot for meetings with the toggle on. */
+export const botAccountEmail = () => (process.env.BOT_ACCOUNT_EMAIL ?? "").trim().toLowerCase();
+
+/** Add the bot's Google account as a guest (no emails sent), so Meet lets it in without the host admitting it. */
+export async function inviteBotToEvent(token: string, eventId: string, existing: Attendee[], f: typeof fetch = fetch) {
+  const bot = botAccountEmail();
+  const attendees = [...existing.map((a) => ({ email: a.email, ...(a.name ? { displayName: a.name } : {}) })), { email: bot, displayName: "Notemaker Bot" }];
+  await api(f, `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`, { method: "PATCH", token, json: { attendees } });
+}
+
 export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: string) {
   const integrations = await db.integration.findMany({ where: { kind: "CALENDAR", ...(workspaceId ? { workspaceId } : {}) }, include: { workspace: true } });
-  let upserted = 0, bots = 0;
+  let upserted = 0, bots = 0, invited = 0;
   await reapStaleBots();
   for (const i of integrations as (Integration & { workspace: { settings: unknown } })[]) {
     try {
@@ -68,6 +77,16 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
           await db.meeting.create({ data: { ...data, workspaceId: i.workspaceId, calendarEventId: e.id, status: "SCHEDULED", source: "BOT", botEnabled: auto, startedAt: e.start, organizerId } });
         }
         upserted++;
+        // With the user's approval (workspace setting + the extra calendar permission), add the bot as a guest on meetings it will attend.
+        const bot = botAccountEmail();
+        const scope = String((i.config as { scope?: string } | null)?.scope ?? "");
+        if (cal.botSelfInvite && bot && e.organizerSelf && scope.includes("calendar.events") && !e.attendees.some((a) => a.email.toLowerCase() === bot)) {
+          const m = await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, calendarEventId: e.id }, select: { botEnabled: true } });
+          if (m?.botEnabled) {
+            try { await inviteBotToEvent(ctx.tokens.accessToken, e.id, e.attendees, f); invited++; }
+            catch (err) { console.warn("[calendar] could not invite bot", (err as Error).message.slice(0, 160)); }
+          }
+        }
       }
       const toJoin = await db.meeting.findMany({ where: { workspaceId: i.workspaceId, status: "SCHEDULED", botEnabled: true, botId: null, meetingUrl: { not: null }, scheduledAt: { gte: new Date(Date.now() - 5 * 60_000), lte: new Date(Date.now() + 7 * 86400_000) } } });
       for (const m of toJoin) {
@@ -80,5 +99,5 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
       console.warn("[calendar]", i.provider, (e as Error).message);
     }
   }
-  return { upserted, bots };
+  return { upserted, bots, invited };
 }

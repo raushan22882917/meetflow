@@ -1,8 +1,8 @@
 import { chromium } from "playwright-core";
 import { mkdir, rm } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
-import { detectPlatform } from "./platform.js";
-import { chatResult, muteMic, hasEnded, isAloneInCall, join, JoinError, leave, participantCount } from "./join.js";
+import { detectPlatform, peopleLeaveReason } from "./platform.js";
+import { chatResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 
@@ -32,6 +32,7 @@ async function runJob(job: Job) {
     args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
   });
   let started = false;
+  let nobodyCame = false;
   try {
     // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
     const state = process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined;
@@ -50,16 +51,26 @@ async function runJob(job: Job) {
     log(`[${job.meetingId}] in meeting, recording`);
 
     const deadline = Date.now() + job.maxMinutes * 60_000;
-    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, reason = "time limit";
+    // The bot may arrive before anyone else (people are busy, or it was invited and let in automatically). It keeps waiting for them,
+    // up to waitMinutes, and only applies the "everyone left" rule once somebody has actually been in the call.
+    const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
+    const joinedAt = Date.now();
+    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = false, reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
       if (shuttingDown) { reason = "worker shutting down"; break; }
       goneChecks = (await hasEnded(platform, page).catch(() => true)) ? goneChecks + 1 : 0;
       if (goneChecks >= 2) { reason = "meeting ended"; break; }
-      if (quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      const state = await peopleState(platform, page);
+      if (state === "others") { othersSeen = true; aloneSince = 0; }
+      const waiting = state === "alone" && !othersSeen; // nobody has come yet: wait, don't give up
+      if (!waiting && quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
       if (platform === "meet" && Date.now() - lastMuteCheck > 60_000) { lastMuteCheck = Date.now(); await muteMic(page).catch(() => false); }
-      if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")}`); }
-      if (await isAloneInCall(platform, page).catch(() => false)) { aloneSince ||= Date.now(); if (Date.now() - aloneSince >= ALONE_MS) { reason = `alone in the meeting for ${Math.round(ALONE_MS / 1000)}s`; break; } } else aloneSince = 0;
+      if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")} ${waiting ? "(waiting for people)" : ""}`); }
+      if (state === "alone") aloneSince ||= Date.now(); else aloneSince = 0;
+      const why = peopleLeaveReason({ state, othersSeen, aloneForMs: aloneSince ? Date.now() - aloneSince : 0, waitedMs: Date.now() - joinedAt, aloneMs: ALONE_MS, waitMs });
+      if (why === "everyone-left") { reason = `everyone left, alone for ${Math.round(ALONE_MS / 1000)}s`; break; }
+      if (why === "nobody-joined") { reason = "nobody joined"; nobodyCame = true; break; }
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }
     }
     log(`[${job.meetingId}] leaving: ${reason}`);
@@ -78,6 +89,7 @@ async function runJob(job: Job) {
   await rec.stop();
   await browser.close().catch(() => {});
   try {
+    if (nobodyCame) { await complete(job.meetingId, { error: `Nobody joined during the ${Math.round((job.waitMinutes ?? 20))} minutes the bot waited, so nothing was recorded.` }); return; }
     const segments = started ? await transcribe(file) : [];
     log(`[${job.meetingId}] transcribed ${segments.length} segments`);
     await complete(job.meetingId, segments.length ? { segments } : { error: "The bot recorded no speech." });

@@ -3,11 +3,12 @@ import type { OAuthProvider } from "../integrations/oauth";
 
 const googleCal: OAuthProvider = {
   kind: "CALENDAR",
-  authUrl: (state, redirectUri) =>
-    `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: env("GOOGLE_CLIENT_ID"), redirect_uri: redirectUri, response_type: "code", scope: "https://www.googleapis.com/auth/calendar.readonly", access_type: "offline", prompt: "consent", state })}`,
+  // Read-only by default. "write" (calendar.events) is only requested when the user opts in to letting the bot invite itself.
+  authUrl: (state, redirectUri, opts) =>
+    `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: env("GOOGLE_CLIENT_ID"), redirect_uri: redirectUri, response_type: "code", scope: opts?.write ? "https://www.googleapis.com/auth/calendar.events" : "https://www.googleapis.com/auth/calendar.readonly", access_type: "offline", prompt: "consent", state })}`,
   async exchangeCode(params, redirectUri, f = fetch) {
     const t = await api(f, "https://oauth2.googleapis.com/token", { form: { code: params.get("code")!, client_id: env("GOOGLE_CLIENT_ID"), client_secret: env("GOOGLE_CLIENT_SECRET"), redirect_uri: redirectUri, grant_type: "authorization_code" } });
-    return { tokens: { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 } };
+    return { tokens: { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 }, config: { scope: String(t.scope ?? "") } };
   },
 };
 

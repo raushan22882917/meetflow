@@ -23,6 +23,8 @@ export const workspaceSettingsSchema = z.object({
     .prefault({}),
   languages: z.array(z.enum(["en", "hi", "hinglish"])).default(["en", "hi", "hinglish"]),
   botDefaultOn: z.boolean().default(false),
+  botSelfInvite: z.boolean().default(false), // with the user's approval, add the bot account as a guest on their calendar events so nobody has to admit it
+  botWaitMinutes: z.number().int().min(1).max(120).default(20), // how long the bot waits in an empty meeting for people to arrive
   botScope: z.enum(["all", "organizer"]).default("all"), // which calendar meetings get the bot by default
   trackers: z.array(z.string().trim().min(1).max(40)).max(20).default([]), // words or phrases to flag in every meeting (competitors, topics)
   autoApprove: z.boolean().default(false),

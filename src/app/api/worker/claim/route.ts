@@ -34,6 +34,7 @@ export const POST = handler(async (req: Request) => {
         botName: "Notemaker Bot (recording)",
         consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
         maxMinutes: allowed,
+        waitMinutes: parseSettings(m.workspace.settings).botWaitMinutes,
       },
     };
   }

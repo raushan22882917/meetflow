@@ -42,3 +42,16 @@ export function parseParticipantCount(text: string | null | undefined): number |
 
 /** True when the bot (counted in the number) is the only one left. */
 export const isAlone = (count: number | null) => count !== null && count <= 1;
+
+export type PeopleState = "others" | "alone" | "unknown";
+/**
+ * When should the bot leave because of who is (not) in the call?
+ *  - nobody has ever joined: keep waiting up to waitMs, then give up ("nobody-joined");
+ *  - people were here and everyone left: leave after aloneMs ("everyone-left");
+ *  - the page shows no head-count ("unknown"): never leave on this rule.
+ */
+export function peopleLeaveReason(o: { state: PeopleState; othersSeen: boolean; aloneForMs: number; waitedMs: number; aloneMs: number; waitMs: number }): "everyone-left" | "nobody-joined" | null {
+  if (o.state !== "alone") return null;
+  if (o.othersSeen) return o.aloneForMs >= o.aloneMs ? "everyone-left" : null;
+  return o.waitedMs >= o.waitMs ? "nobody-joined" : null;
+}
