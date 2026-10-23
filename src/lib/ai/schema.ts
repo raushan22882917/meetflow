@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const extractionSchema = z.object({
+  executive_summary: z.string().nullable().optional().transform((x) => x ?? ""),
+  key_points: z.array(z.string()).default([]),
   summary: z.union([z.string(), z.array(z.string())]).transform((s) => (Array.isArray(s) ? s.map((x) => `• ${x}`).join("\n") : s)),
   decisions: z
     .array(z.object({ text: z.string().min(1), decided_by: z.string().nullable().optional(), timestamp: z.number().nullable().optional() }))
@@ -36,9 +38,11 @@ export const extractionJsonSchema = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["summary", "decisions", "action_items", "open_questions", "risks_or_blockers"],
+    required: ["executive_summary", "summary", "key_points", "decisions", "action_items", "open_questions", "risks_or_blockers"],
     properties: {
+      executive_summary: { type: "string", description: "One or two plain sentences: what the meeting was about and its outcome" },
       summary: { type: "string", description: "At most 5 bullet points, one per line" },
+      key_points: { type: "array", items: { type: "string" }, description: "3 to 6 key discussion points, one short line each" },
       decisions: {
         type: "array",
         items: {

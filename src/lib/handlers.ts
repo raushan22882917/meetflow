@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { processMeeting } from "./pipeline";
+import { notifyUser } from "./notify-inbox";
 import { pushTaskToPm, pushTaskUpdate } from "./integrations/sync";
 import { postMeetingSummary } from "./comms/slack";
 import { postTeamsSummary } from "./comms/teams";
@@ -16,7 +17,7 @@ export const handlers = {
   "task/approved": async ({ taskId }: { taskId: string }) => {
     await pushTaskToPm(taskId);
     const t = await db.task.findUnique({ where: { id: taskId } });
-    if (t?.ownerId && t.status === "TODO") await notifyTaskOwner(t, "New task assigned to you");
+    if (t?.ownerId && t.status === "TODO") { await notifyTaskOwner(t, "New task assigned to you"); await notifyUser({ workspaceId: t.workspaceId, userId: t.ownerId, type: "assigned", text: `New task for you: ${t.title}`, href: "/tasks", email: false }).catch(() => {}); }
   },
 
   "bot/transcript": async ({ botId }: { botId: string }) => ingestBotTranscript(botId),
@@ -27,7 +28,7 @@ export const handlers = {
     await pushTaskUpdate(taskId);
     if (fields.includes("owner")) {
       const t = await db.task.findUnique({ where: { id: taskId } });
-      if (t?.ownerId && t.status === "TODO") await notifyTaskOwner(t, "A task was assigned to you");
+      if (t?.ownerId && t.status === "TODO") { await notifyTaskOwner(t, "A task was assigned to you"); await notifyUser({ workspaceId: t.workspaceId, userId: t.ownerId, type: "assigned", text: `A task was assigned to you: ${t.title}`, href: "/tasks", email: false }).catch(() => {}); }
     }
   },
 

@@ -180,6 +180,8 @@ model Meeting {
   botEnabled    Boolean       @default(false)
   calendarEventId String?
   summary       String?       @db.Text
+  executiveSummary String?    @db.Text
+  keyPoints     Json          @default("[]")
   transcriptHash String?
   extractionJson Json?
   aiTokens      Int?
@@ -193,6 +195,8 @@ model Meeting {
   transcript Transcript?
   decisions  Decision[]
   tasks      Task[]
+  noteVersions NoteVersion[]
+  comments     Comment[]
 
   @@index([workspaceId, startedAt])
 }
@@ -369,4 +373,49 @@ model WebhookEndpoint {
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+}
+
+/// Edit history for AI-written notes (summary, executive summary): every save keeps the previous text so edits can be restored.
+model NoteVersion {
+  id        String   @id @default(cuid())
+  meetingId String
+  field     String // summary | executiveSummary
+  content   String   @db.Text
+  authorId  String?
+  createdAt DateTime @default(now())
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, field, createdAt])
+}
+
+/// Discussion on a meeting or a task. kind=highlight is a bookmarked transcript moment (at = seconds into the meeting).
+model Comment {
+  id          String   @id @default(cuid())
+  workspaceId String
+  meetingId   String?
+  taskId      String?
+  authorId    String
+  kind        String   @default("comment") // comment | highlight
+  body        String   @db.Text
+  at          Float?
+  mentions    Json     @default("[]") // user ids
+  createdAt   DateTime @default(now())
+  meeting     Meeting? @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, meetingId, createdAt])
+  @@index([workspaceId, taskId, createdAt])
+}
+
+/// In-app inbox: @mentions, assignments and other things addressed to one person.
+model Notification {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  type        String // mention | assigned | system
+  text        String
+  href        String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
 }

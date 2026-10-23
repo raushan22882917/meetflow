@@ -13,6 +13,10 @@ import { AutoRefresh } from "./auto-refresh";
 import { StopButton } from "./stop-button";
 import { hasRole } from "@/lib/rbac";
 import { Lifecycle } from "./lifecycle";
+import { CommentsPanel } from "./comments-panel";
+import { NotesPanel } from "./notes-panel";
+import { RecapActions } from "./recap-actions";
+import { TemplatePicker } from "./template-picker";
 import { TranscriptPanel } from "./transcript-panel";
 import { ReprocessButton } from "./reprocess-button";
 
@@ -35,6 +39,8 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       {(m.status === "PROCESSING" || m.status === "RECORDING" || m.status === "SCHEDULED") && <AutoRefresh />}
       <PageHeader title={m.title} sub={`${fmtDateTime(m.startedAt, tz)} · ${m.type} · ${m.status.toLowerCase()}`}>
         {m.status === "RECORDING" && hasRole(ctx.role, "MEMBER") && <StopButton id={m.id} />}
+        {segs.length > 0 && <TemplatePicker meetingId={m.id} type={m.type} canEdit={hasRole(ctx.role, "MEMBER") && m.status !== "RECORDING" && m.status !== "PROCESSING"} hasTranscript />}
+        {(m.status === "DONE" || m.status === "REVIEW") && <RecapActions meetingId={m.id} canSend={hasRole(ctx.role, "MEMBER")} />}
         {segs.length > 0 && m.status !== "RECORDING" && m.status !== "PROCESSING" && hasRole(ctx.role, "MEMBER") && <ReprocessButton id={m.id} label={m.status === "FAILED" ? "Retry processing" : "Re-run extraction"} />}
         {segs.length > 0 && <Button variant="outline" asChild><Link href={`/ask?meeting=${m.id}`}>Ask this meeting</Link></Button>}
         {m.tasks.some((t) => t.status === "PENDING_REVIEW") && <Button asChild><Link href="/review">Review tasks</Link></Button>}
@@ -44,7 +50,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       {m.error && <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>}
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-3">
-          <Card><CardHeader><CardTitle>Summary</CardTitle></CardHeader><CardBody><p className="whitespace-pre-line text-sm">{m.status === "PROCESSING" ? "Extracting…" : m.summary ?? "—"}</p></CardBody></Card>
+          <NotesPanel meetingId={m.id} summary={m.summary} executiveSummary={m.executiveSummary} keyPoints={m.keyPoints as string[]} canEdit={hasRole(ctx.role, "MEMBER")} processing={m.status === "PROCESSING"} />
           <Card>
             <CardHeader><CardTitle>Tasks ({m.tasks.length})</CardTitle></CardHeader>
             <div className="divide-y divide-border">
@@ -67,6 +73,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
               {!m.decisions.length && <p className="text-muted-foreground">None recorded.</p>}
             </CardBody>
           </Card>
+          <CommentsPanel meetingId={m.id} canWrite={hasRole(ctx.role, "MEMBER")} isAdmin={hasRole(ctx.role, "ADMIN")} />
           {(["openQuestions", "risks"] as const).map((k) => {
             const items = m[k] as string[];
             return items.length ? (

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Download, Pencil, X } from "lucide-react";
+import { Bookmark, Check, Download, Pencil, X } from "lucide-react";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { clock } from "@/lib/transcript-export";
 
@@ -49,6 +49,7 @@ export function TranscriptPanel({ meetingId, segs, canEdit, query }: { meetingId
           <div key={s.idx} id={`t${Math.floor(s.start)}`} className="group scroll-mt-24">
             <button disabled={!canEdit} onClick={() => rename(s.speaker)} title={canEdit ? "Rename speaker" : undefined} className={`font-semibold ${COLORS[speakers.indexOf(s.speaker) % COLORS.length]} ${canEdit ? "hover:underline" : ""}`}>{s.speaker}</button>{" "}
             <span className="text-xs text-muted-foreground">{clock(s.start)}</span>
+            {canEdit && <button aria-label="Highlight this moment" title="Highlight this moment" onClick={async () => { const r = await fetch("/api/comments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ meetingId, kind: "highlight", at: s.start, body: s.text.slice(0, 300) }) }); setMsg(r.ok ? "Highlighted. Find it under Discussion." : "Could not highlight."); if (r.ok) window.dispatchEvent(new Event("comments:changed")); }} className="ml-2 hidden text-muted-foreground hover:text-amber-300 group-hover:inline"><Bookmark className="inline h-3 w-3" /></button>}
             {canEdit && editing !== s.idx && <button aria-label="Edit line" onClick={() => { setEditing(s.idx); setDraft(s.text); }} className="ml-2 hidden text-muted-foreground hover:text-foreground group-hover:inline"><Pencil className="inline h-3 w-3" /></button>}
             {editing === s.idx ? (
               <div className="mt-1 flex gap-1">

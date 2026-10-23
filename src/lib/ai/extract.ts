@@ -3,15 +3,16 @@ import { extractionJsonSchema, extractionSchema, type Extraction } from "./schem
 import { resolveDueDate, resolveFromQuote } from "../dates";
 import { matchMember, type Member } from "./match";
 import { sarvamChat, sarvamKey } from "../sarvam";
+import { templateFocus } from "./templates";
 
 export type Segment = { speaker: string; text: string; start: number; end: number };
 
-export function buildPrompt(opts: { meetingTitle: string; meetingDate: Date; members: Member[] }) {
+export function buildPrompt(opts: { meetingTitle: string; meetingDate: Date; members: Member[]; template?: string | null }) {
   const roster = opts.members.map((m) => `${m.name ?? "?"} <${m.email ?? ""}>`).join("; ");
   const d = opts.meetingDate;
   return `Extract commitments from a meeting transcript (English/Hindi/Hinglish). Write fields in English; source_quote stays verbatim.
 Meeting "${opts.meetingTitle}" on ${d.toISOString().slice(0, 10)} (${d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}). Members: ${roster}.
-Rules: summary ≤5 lines starting "• ". action_items only for real commitments/assignments, merged, never discussion. due_date ISO, resolved from the meeting date ("Friday","kal"); null if none stated, never invent. Owner = committer/assignee matched to a member (use their email); null if unclear, never guess. priority high only if urgency/blocker stated. confidence 0-1. source_quote = exact sentence; timestamp = its start in seconds (lines are "m:ss Speaker: text"). decisions: group agreements. open_questions, risks_or_blockers: brief.`;
+Rules: summary ≤5 lines starting "• ". action_items only for real commitments/assignments, merged, never discussion. due_date ISO, resolved from the meeting date ("Friday","kal"); null if none stated, never invent. Owner = committer/assignee matched to a member (use their email); null if unclear, never guess. priority high only if urgency/blocker stated. confidence 0-1. source_quote = exact sentence; timestamp = its start in seconds (lines are "m:ss Speaker: text"). decisions: group agreements. open_questions, risks_or_blockers: brief. executive_summary: 1-2 plain sentences (topic and outcome). key_points: 3-6 short lines.${templateFocus(opts.template) ? `\nMeeting type focus: ${templateFocus(opts.template)}` : ""}`;
 }
 
 const FILLER = /^(ok(ay)?|yeah|yes|no|hmm+|uh+|um+|right|sure|haan|hn+|theek hai|achha|thanks?|thank you|cool|great|got it|alright|bye|hello|hi)[.!?, ]*$/i;
@@ -117,6 +118,8 @@ export function heuristicExtract(segments: Segment[]): Extraction {
       };
     });
   return {
+    executive_summary: "",
+    key_points: [],
     summary: `• ${segments.length} segments, ${new Set(segments.map((s) => s.speaker)).size} speakers (heuristic mode — set OPENAI_API_KEY for AI extraction)`,
     decisions: [],
     action_items: items,
@@ -139,9 +142,9 @@ export function aiProvider(): AiProvider | null {
 }
 
 /** Sarvam has no strict schema mode here, so describe the shape in the prompt, use JSON-object mode, validate with zod. */
-const SHAPE = `Return ONLY a JSON object: {"summary": "• bullet\\n• bullet", "decisions": [{"text": str, "decided_by": str|null, "timestamp": number|null}], "action_items": [{"title": str, "description": str|null, "owner_name": str|null, "owner_email": str|null, "due_date": "YYYY-MM-DD"|null, "priority": "low"|"medium"|"high", "confidence": 0-1, "source_quote": str|null, "timestamp": number|null}], "open_questions": [str], "risks_or_blockers": [str]}`;
+const SHAPE = `Return ONLY a JSON object: {"executive_summary": str, "summary": "• bullet\\n• bullet", "key_points": [str], "decisions": [{"text": str, "decided_by": str|null, "timestamp": number|null}], "action_items": [{"title": str, "description": str|null, "owner_name": str|null, "owner_email": str|null, "due_date": "YYYY-MM-DD"|null, "priority": "low"|"medium"|"high", "confidence": 0-1, "source_quote": str|null, "timestamp": number|null}], "open_questions": [str], "risks_or_blockers": [str]}`;
 
-async function extractWithSarvam(opts: { meetingTitle: string; meetingDate: Date; members: Member[]; segments: Segment[] }) {
+async function extractWithSarvam(opts: { meetingTitle: string; meetingDate: Date; members: Member[]; segments: Segment[]; template?: string | null }) {
   const messages = [
     { role: "system" as const, content: `${buildPrompt(opts)}\n${SHAPE}` },
     { role: "user" as const, content: compactTranscript(opts.segments) },
@@ -160,6 +163,7 @@ async function extractWithSarvam(opts: { meetingTitle: string; meetingDate: Date
 }
 
 export async function extractFromTranscript(opts: {
+  template?: string | null;
   meetingTitle: string;
   meetingDate: Date;
   members: Member[];

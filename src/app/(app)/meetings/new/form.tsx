@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { TEMPLATES } from "@/lib/ai/templates";
 import { Card, CardBody } from "@/components/ui/card";
 
 const SAMPLE = `Priya: Okay, launch is next Friday. I'll finalize the pricing page by Wednesday.
@@ -56,7 +57,7 @@ export function NewMeetingForm() {
         <form onSubmit={submit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Title</Label><Input name="title" required placeholder="Weekly product sync" /></div>
-            <div><Label>Meeting type</Label><Input name="type" placeholder="general / standup / sales" defaultValue="general" /></div>
+            <div><Label>Meeting type</Label><select name="type" defaultValue="general" className="h-10 w-full rounded-md border border-border bg-background px-2 text-sm">{Object.entries(TEMPLATES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
           </div>
           <div>
             <div className="flex items-center justify-between"><Label>Paste transcript</Label><button type="button" className="text-xs font-medium text-brand hover:underline" onClick={() => setText(SAMPLE)}>Use sample</button></div>

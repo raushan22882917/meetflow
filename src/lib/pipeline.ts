@@ -15,12 +15,12 @@ export async function processMeeting(meetingId: string) {
     const memberships = await db.membership.findMany({ where: { workspaceId: meeting.workspaceId }, include: { user: true } });
     const members = memberships.map((m) => ({ userId: m.userId, name: m.user.name, email: m.user.email }));
     // Same transcript + model + roster → reuse the stored extraction (re-runs cost zero tokens).
-    const hash = createHash("sha256").update(JSON.stringify([segments.map((s) => [s.speaker, s.text]), (process.env.AI_PROVIDER ?? "") + (process.env.OPENAI_MODEL ?? "") + (process.env.SARVAM_MODEL ?? ""), members.map((m) => m.email).sort()])).digest("hex");
+    const hash = createHash("sha256").update(JSON.stringify([segments.map((s) => [s.speaker, s.text]), (process.env.AI_PROVIDER ?? "") + (process.env.OPENAI_MODEL ?? "") + (process.env.SARVAM_MODEL ?? "") + "|" + meeting.type + "|v2", members.map((m) => m.email).sort()])).digest("hex");
     let extraction;
     let tokens = 0;
     if (meeting.transcriptHash === hash && meeting.extractionJson) extraction = parseExtraction(meeting.extractionJson);
     else {
-      ({ extraction, tokens } = await extractFromTranscript({ meetingTitle: meeting.title, meetingDate: meeting.startedAt, members, segments }));
+      ({ extraction, tokens } = await extractFromTranscript({ template: meeting.type, meetingTitle: meeting.title, meetingDate: meeting.startedAt, members, segments }));
     }
     const tasks = normalizeTasks(extraction, meeting.startedAt, members);
     const settings = parseSettings(meeting.workspace.settings);
@@ -31,7 +31,7 @@ export async function processMeeting(meetingId: string) {
       await tx.decision.deleteMany({ where: { meetingId } });
       await tx.meeting.update({
         where: { id: meetingId },
-        data: { summary: extraction.summary, openQuestions: extraction.open_questions, risks: extraction.risks_or_blockers, error: null, transcriptHash: hash, extractionJson: extraction as never, ...(tokens ? { aiTokens: tokens } : {}) },
+        data: { summary: extraction.summary, executiveSummary: extraction.executive_summary || null, keyPoints: extraction.key_points, openQuestions: extraction.open_questions, risks: extraction.risks_or_blockers, error: null, transcriptHash: hash, extractionJson: extraction as never, ...(tokens ? { aiTokens: tokens } : {}) },
       });
       if (extraction.decisions.length)
         await tx.decision.createMany({
