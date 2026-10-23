@@ -14,7 +14,10 @@ import { HttpError } from "@/lib/rbac";
 export const GET = handler(async (req: Request, { params }: { params: { provider: string } }) => {
   const ctx = await apiCtx("ADMIN");
   const url = new URL(req.url);
-  const back = (q: string) => NextResponse.redirect(`${process.env.APP_URL}/integrations?${q}`);
+  let fromOnboarding = false;
+  try { fromOnboarding = JSON.parse(decrypt(url.searchParams.get("state") ?? "")).from === "onboarding"; } catch { /* validated below */ }
+  const stepFor = (provider: string) => (provider === "google-calendar" ? 1 : ["slack", "teams", "discord", "gchat", "telegram", "whatsapp"].includes(provider) ? 3 : 2);
+  const back = (q: string) => NextResponse.redirect(fromOnboarding ? `${process.env.APP_URL}/onboarding?step=${stepFor(params.provider)}&${q}` : `${process.env.APP_URL}/integrations?${q}`);
   if (url.searchParams.get("error")) return back(`error=${encodeURIComponent(url.searchParams.get("error")!)}`);
   const p = isEnabled(params.provider) ? getOAuthProvider(params.provider) : null;
   if (!p) throw new HttpError(404, "Unknown provider");
