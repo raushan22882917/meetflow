@@ -5,6 +5,7 @@ import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
 import { approveTask, reassignTask, rejectTask, setStatus } from "@/lib/tasks";
 import { dispatch } from "@/lib/jobs";
+import { ensureProject } from "@/lib/projects";
 import { audit } from "@/lib/audit";
 
 const patch = z.object({
@@ -14,6 +15,7 @@ const patch = z.object({
   due: z.string().nullable().optional(), // YYYY-MM-DD or ISO
   priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
   project: z.string().max(200).nullable().optional(),
+  recurrence: z.enum(["daily", "weekly", "monthly"]).nullable().optional(),
   status: z.enum(["PENDING_REVIEW", "TODO", "IN_PROGRESS", "DONE", "REJECTED"]).optional(),
 });
 
@@ -28,6 +30,7 @@ export const PATCH = handler(async (req: Request, { params }: { params: { id: st
   const t = await load(params.id, ctx.workspace.id);
   const b = patch.parse(await req.json());
   const { ownerId, due, status, ...rest } = b;
+  if (rest.project) rest.project = await ensureProject(ctx.workspace.id, rest.project);
   if (ownerId) await reassignTask(t.id, ownerId, ctx.user.id);
   else if (ownerId === null) await db.task.update({ where: { id: t.id }, data: { ownerId: null, ownerName: null, ownerEmail: null, needsReview: true } });
   const data: Record<string, unknown> = { ...rest };

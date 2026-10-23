@@ -2,6 +2,7 @@ import { db } from "./db";
 import { dispatch } from "./jobs";
 import { audit } from "./audit";
 import type { TaskStatus } from "@prisma/client";
+import { isRule, nextDue } from "./recurrence";
 
 /** Shared task mutations used by the web UI, Slack/Teams buttons, WhatsApp replies, and PM webhooks. */
 export type Via = "web" | "slack" | "teams" | "whatsapp" | "email";
@@ -25,6 +26,7 @@ export async function setStatus(taskId: string, status: TaskStatus, actorId: str
     where: { id: taskId },
     data: { status, completedAt: status === "DONE" ? new Date() : null, snoozedUntil: null },
   });
+  if (status === "DONE" && t.recurrence && isRule(t.recurrence)) await spawnNext(t.id);
   await dispatch("task/updated", { taskId, fields: ["status"] });
   await dispatch("webhook/emit", { workspaceId: t.workspaceId, event: status === "DONE" ? "task.completed" : "task.updated", taskId });
   await audit(t.workspaceId, actorId, "task.status", "task", taskId, { status, via });
@@ -52,4 +54,21 @@ export async function reassignTask(taskId: string, ownerId: string, actorId: str
   await dispatch("webhook/emit", { workspaceId: t.workspaceId, event: "task.updated", taskId });
   await audit(t.workspaceId, actorId, "task.reassigned", "task", taskId, { ownerId, via });
   return t;
+}
+
+/** Recurring task finished: create the next occurrence once (idempotent per completed task). */
+export async function spawnNext(taskId: string) {
+  const t = await db.task.findUnique({ where: { id: taskId } });
+  if (!t || !t.recurrence || !isRule(t.recurrence)) return null;
+  if (await db.task.findFirst({ where: { recurringFromId: t.id }, select: { id: true } })) return null;
+  const next = await db.task.create({
+    data: {
+      workspaceId: t.workspaceId, meetingId: t.meetingId, title: t.title, description: t.description, status: "TODO", priority: t.priority,
+      ownerId: t.ownerId, ownerName: t.ownerName, ownerEmail: t.ownerEmail, due: nextDue(t.due, t.recurrence), confidence: 1, needsReview: false,
+      project: t.project, recurrence: t.recurrence, recurringFromId: t.id,
+    },
+  });
+  await dispatch("task/approved", { taskId: next.id });
+  await audit(t.workspaceId, null, "task.recurred", "task", next.id, { from: t.id });
+  return next;
 }

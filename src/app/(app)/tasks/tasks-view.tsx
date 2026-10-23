@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 
 type Member = { id: string; name: string };
-type T = { ownerId: string | null; project: string | null; id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
+type T = { recurrence?: string | null; ownerId: string | null; project: string | null; id: string; title: string; status: string; priority: "LOW" | "MEDIUM" | "HIGH"; due: string | null; owner: string | null; meeting: string | null; link: { provider: string; url: string | null } | null };
 const COLS = [["TODO", "To do"], ["IN_PROGRESS", "In progress"], ["DONE", "Done"]] as const;
 
 function NewTask({ members, projects }: { members: Member[]; projects: string[] }) {
@@ -17,7 +17,7 @@ function NewTask({ members, projects }: { members: Member[]; projects: string[] 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body = { title: String(f.get("title")), owner_id: String(f.get("owner") || "") || null, due_date: String(f.get("due") || "") || undefined, priority: String(f.get("priority")), project: String(f.get("project") || "") || null };
+    const body = { recurrence: String(f.get("recurrence") || "") || null, title: String(f.get("title")), owner_id: String(f.get("owner") || "") || null, due_date: String(f.get("due") || "") || undefined, priority: String(f.get("priority")), project: String(f.get("project") || "") || null };
     setBusy(true); setErr("");
     const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     setBusy(false);
@@ -33,6 +33,7 @@ function NewTask({ members, projects }: { members: Member[]; projects: string[] 
         <Input name="due" type="date" />
         <Select name="priority" defaultValue="MEDIUM"><option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option></Select>
         <Input name="project" list="projects" placeholder="Project (optional)" className="md:col-span-2" />
+        <Select name="recurrence" defaultValue="" aria-label="Repeat"><option value="">Does not repeat</option><option value="daily">Repeats daily</option><option value="weekly">Repeats weekly</option><option value="monthly">Repeats monthly</option></Select>
         <datalist id="projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
         <div className="flex gap-2"><button disabled={busy} className="h-9 rounded-md bg-primary px-3 text-primary-foreground">Add</button><button type="button" onClick={() => setOpen(false)} className="h-9 px-2 text-muted-foreground">Cancel</button></div>
         {err && <p className="text-xs text-red-500 md:col-span-6">{err}</p>}
@@ -101,7 +102,7 @@ export function TasksView({ tasks: initial, view, canEdit, members, projects }: 
               <Card key={t.id} className="p-3 text-sm">
                 <div className="font-medium">{t.title}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  {t.project && <Badge tone="gray">{t.project}</Badge>}{t.due && <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge>}<Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge>
+                  {t.project && <Badge tone="gray">{t.project}</Badge>}{t.recurrence && <Badge tone="gray">↻ {t.recurrence}</Badge>}{t.due && <Badge tone={overdue(t) ? "red" : "gray"}>{t.due}</Badge>}<Badge tone={priorityTone[t.priority]}>{t.priority.toLowerCase()}</Badge>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">{ownerSelect(t)}{statusSelect(t)}</div>
               </Card>

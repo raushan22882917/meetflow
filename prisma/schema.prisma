@@ -254,7 +254,9 @@ model Task {
   needsReview   Boolean    @default(false) // owner/deadline unclear
   sourceQuote   String?    @db.Text
   timestamp     Float?
-  project       String? // target project/board override
+  project       String? // project name (a Project row is kept for it); also the target board override for external tools
+  recurrence    String? // daily | weekly | monthly: completing the task creates the next one
+  recurringFromId String?
   snoozedUntil  DateTime?
   completedAt   DateTime?
   externalRefs  Json       @default("{}") // { jira: "KEY-1", ... } quick lookup
@@ -418,4 +420,17 @@ model Notification {
   createdAt   DateTime  @default(now())
 
   @@index([userId, readAt, createdAt])
+}
+
+/// Named group of tasks. Tasks reference a project by name (Task.project); this row holds its settings.
+model Project {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  description String?
+  color       String   @default("#6366f1")
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([workspaceId, name])
 }
