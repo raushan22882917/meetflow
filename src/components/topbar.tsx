@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { Bell, CreditCard, HelpCircle, LogOut, Search, Settings } from "lucide-react";
+import { Bell, CreditCard, HelpCircle, LogOut, Search, Settings, Sparkles } from "lucide-react";
 import { CommandPalette } from "./command-palette";
 
 type N = { id: string; text: string; href: string | null; readAt: string | null; createdAt: string };
@@ -51,6 +51,7 @@ export function Topbar({ user, name, unread }: { user: string; name: string; unr
           <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
         </button>
         <div ref={box} className="relative ml-auto flex items-center gap-1">
+          <button onClick={() => window.dispatchEvent(new CustomEvent("app:ai"))} aria-label="Open AI assistant" title="AI assistant (⌘J)" className="mr-1 flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card/60 px-2.5 text-xs font-medium hover:bg-accent"><Sparkles className="h-3.5 w-3.5 text-brand" aria-hidden />Ask AI</button>
           <button onClick={openBell} aria-label={`Notifications${count ? `, ${count} unread` : ""}`} aria-expanded={menu === "bell"} className="relative rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground">
             <Bell className="h-4 w-4" />{count > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-sky-500" />}
           </button>

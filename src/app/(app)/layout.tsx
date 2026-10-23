@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { Nav } from "@/components/nav";
 import { TzSync } from "@/components/tz-sync";
 import { Topbar } from "@/components/topbar";
+import { AiDrawer } from "@/components/ai-drawer";
 import { ToastHost } from "@/components/toast-host";
 import { Shortcuts } from "@/components/shortcuts";
 import { VerifyBanner } from "@/components/verify-banner";
@@ -24,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Topbar user={ctx.user.email ?? ""} name={ctx.user.name ?? ctx.user.email ?? ""} unread={unread} />
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{!ctx.user.emailVerified && <VerifyBanner email={ctx.user.email ?? ""} />}{children}</main>
       </div>
+      <AiDrawer />
       <ToastHost />
     </div>
   );

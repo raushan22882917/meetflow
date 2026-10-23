@@ -30,6 +30,8 @@ export function Shortcuts() {
         <ul className="space-y-1.5">
           {Object.entries(GO).map(([k, [, label]]) => <li key={k} className="flex justify-between"><span>{label}</span><span className="font-mono text-xs text-muted-foreground">g then {k}</span></li>)}
           <li className="flex justify-between"><span>Search transcripts</span><span className="font-mono text-xs text-muted-foreground">/</span></li>
+          <li className="flex justify-between"><span>AI assistant</span><span className="font-mono text-xs text-muted-foreground">⌘J</span></li>
+          <li className="flex justify-between"><span>Command palette</span><span className="font-mono text-xs text-muted-foreground">⌘K</span></li>
           <li className="flex justify-between"><span>This help</span><span className="font-mono text-xs text-muted-foreground">?</span></li>
         </ul>
         <button onClick={() => setHelp(false)} className="mt-4 h-8 w-full rounded-md border border-border text-xs hover:bg-muted">Close</button>

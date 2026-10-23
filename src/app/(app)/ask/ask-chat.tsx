@@ -11,7 +11,7 @@ type Turn = { role: "user" | "assistant"; content: string; sources?: Source[]; c
 const SUGGEST = ["What did we decide this week?", "What are the open risks?", "What did I promise to do?", "Who owns the pricing page?"];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function AskChat({ meetingId, meetingTitle, initialQuestion }: { meetingId?: string; meetingTitle?: string; initialQuestion?: string }) {
+export function AskChat({ meetingId, meetingTitle, initialQuestion, compact }: { meetingId?: string; meetingTitle?: string; initialQuestion?: string; compact?: boolean }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,8 @@ export function AskChat({ meetingId, meetingTitle, initialQuestion }: { meetingI
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className={compact ? "flex h-full min-h-0 flex-col" : "mx-auto max-w-3xl space-y-4"}>
+      <div className={compact ? "flex-1 space-y-3 overflow-y-auto p-4" : "contents"}>
       {!turns.length && (
         <Card className="space-y-4 p-6 text-center">
           <Sparkles className="mx-auto h-6 w-6" aria-hidden />
@@ -64,7 +65,8 @@ export function AskChat({ meetingId, meetingTitle, initialQuestion }: { meetingI
       ))}
       {busy && <p className="text-sm text-muted-foreground" role="status">Reading your meetings…</p>}
       <div ref={end} />
-      <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className="sticky bottom-4 flex gap-2 rounded-xl border border-border bg-card p-2 shadow-lg">
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); ask(q); }} className={compact ? "m-3 flex gap-2 rounded-xl border border-border bg-background p-2" : "sticky bottom-4 flex gap-2 rounded-xl border border-border bg-card p-2 shadow-lg"}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={meetingTitle ? "Ask about this meeting…" : "Ask about your meetings…"} maxLength={500} className="h-10 flex-1 bg-transparent px-2 text-sm outline-none" aria-label="Your question" />
         <button disabled={busy || q.trim().length < 2} className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40" aria-label="Send"><Send className="h-4 w-4" /></button>
       </form>

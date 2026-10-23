@@ -112,6 +112,7 @@ export function Nav(p: Props) {
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar/95 px-4 py-3 backdrop-blur md:hidden">
         <Link href="/dashboard"><AppLogo size={26} /></Link>
         <div className="flex items-center gap-1">
+        <button aria-label="Open AI assistant" onClick={() => window.dispatchEvent(new CustomEvent("app:ai"))} className="rounded-md p-2 hover:bg-muted"><Sparkles className="h-5 w-5" /></button>
         <button aria-label="Search" onClick={() => window.dispatchEvent(new Event("app:palette"))} className="rounded-md p-2 hover:bg-muted"><Search className="h-5 w-5" /></button>
         <button aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="relative rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" />{p.pending > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />}</button>
         </div>

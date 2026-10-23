@@ -43,7 +43,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [q, remote]);
 
   useEffect(() => setSel(0), [q]);
-  const go = useCallback((i?: Item) => { if (!i) return; onClose(); router.push(i.href); }, [onClose, router]);
+  const go = useCallback((i?: Item) => {
+    if (!i) return;
+    onClose();
+    if (i.id === "ask") window.dispatchEvent(new CustomEvent("app:ai", { detail: { question: q.trim() } })); // answer in the side panel, without leaving the page
+    else router.push(i.href);
+  }, [onClose, router, q]);
   if (!open) return null;
 
   let last = "";
