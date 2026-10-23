@@ -4,6 +4,7 @@ import { requireCtx } from "@/lib/session";
 import { searchTranscripts, parseQuery } from "@/lib/search";
 import { viewerTz, fmtDateTime } from "@/lib/tz";
 import { clock } from "@/lib/transcript-export";
+import { PLANS } from "@/lib/plans";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 
@@ -17,7 +18,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   const ctx = await requireCtx();
   const tz = viewerTz(ctx.user.timezone);
   const q = (searchParams.q ?? "").trim().slice(0, 200);
-  const hits = q ? await searchTranscripts(ctx.workspace.id, q) : [];
+  const hits = q ? await searchTranscripts(ctx.workspace.id, q, 40, PLANS[ctx.workspace.plan].historyDays) : [];
   const { terms } = parseQuery(q);
   const byMeeting = new Map<string, typeof hits>();
   for (const h of hits) byMeeting.set(h.meetingId, [...(byMeeting.get(h.meetingId) ?? []), h]);
@@ -28,6 +29,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
         <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><input name="q" defaultValue={q} autoFocus placeholder='Try: pricing, "launch date", or speaker:Priya' className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm" /></div>
         <button className="h-10 rounded-md bg-primary px-4 text-sm text-primary-foreground">Search</button>
       </form>
+      {PLANS[ctx.workspace.plan].historyDays && <p className="mb-3 text-xs text-muted-foreground">Your plan searches the last {PLANS[ctx.workspace.plan].historyDays} days. <Link href="/billing" className="underline underline-offset-4">Upgrade</Link> for your full history.</p>}
       {q && !hits.length && <p className="text-sm text-muted-foreground">No lines match. Try fewer words, or wrap an exact phrase in quotes.</p>}
       <div className="space-y-4">
         {[...byMeeting.entries()].map(([id, hs]) => (

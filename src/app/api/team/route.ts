@@ -1,3 +1,4 @@
+import { assertSeatAvailable } from "@/lib/usage";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { apiCtx } from "@/lib/session";
@@ -14,6 +15,8 @@ export const POST = handler(async (req: Request) => {
   const { email, role } = invite.parse(await req.json());
   const e = email.toLowerCase();
   const existing = await db.user.findUnique({ where: { email: e } });
+  const already = existing ? await db.membership.findFirst({ where: { workspaceId: ctx.workspace.id, userId: existing.id } }) : await db.invite.findFirst({ where: { workspaceId: ctx.workspace.id, email: e } });
+  if (!already) await assertSeatAvailable(ctx.workspace.id, ctx.workspace.plan); // re-inviting or changing a role never uses a new seat
   if (existing) {
     await db.membership.upsert({
       where: { workspaceId_userId: { workspaceId: ctx.workspace.id, userId: existing.id } },

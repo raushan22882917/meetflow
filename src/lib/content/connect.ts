@@ -40,7 +40,7 @@ export const CONNECT_PAGES: ConnectPage[] = CONNECTIONS.filter((c) => WHAT[c.id]
     what: WHAT[c.id], steps: c.steps,
     faqs: [
       { q: `How do I connect ${name} to ${BRAND.name}?`, a: c.steps.join(" ") },
-      { q: `Is the ${name} integration free?`, a: "The Free plan includes one integration of your choice. Pro and Business include all integrations." },
+      { q: `Is the ${name} integration free?`, a: "Integrations start on the Pro plan (up to 3 tools). Team Pro has unlimited integrations." },
     ],
   };
 });

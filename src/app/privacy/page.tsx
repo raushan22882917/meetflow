@@ -25,7 +25,7 @@ export default function Privacy() {
       <h2>Security</h2>
       <p>Transcripts and integration tokens are encrypted at rest (AES-256-GCM); passwords are hashed with scrypt; traffic uses TLS; access is role-based; API keys are stored hashed. No system is perfectly secure; report issues to {SUPPORT()}.</p>
       <h2>Retention and deletion</h2>
-      <p>Workspace admins can delete transcripts or entire meetings at any time and (on Business) set automatic retention. You can export your data and delete your account from <b>Settings → Account</b>. On deletion we remove your account and personal data; some records may persist in backups for up to 30 days and in audit logs where required.</p>
+      <p>Workspace admins can delete transcripts or entire meetings at any time and (on Team Pro) set automatic retention. You can export your data and delete your account from <b>Settings → Account</b>. On deletion we remove your account and personal data; some records may persist in backups for up to 30 days and in audit logs where required.</p>
       <h2>Your rights</h2>
       <p>You can access, correct, export and delete your data, withdraw consent, and object to or restrict processing. Under the DPDP Act you may also nominate a representative and seek grievance redressal. Contact {SUPPORT()}; we respond within 30 days. You may also complain to your data-protection authority.</p>
       <h2>International transfers</h2>

@@ -1,20 +1,12 @@
 import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
 import type { Segment } from "./ai/extract";
-import { PLANS } from "./plans";
-import { HttpError } from "./rbac";
+import { assertRecordingQuota } from "./usage";
 import { dispatch } from "./jobs";
 import type { MeetingSource } from "@prisma/client";
 
-export async function assertMeetingQuota(workspaceId: string, plan: keyof typeof PLANS) {
-  const limit = PLANS[plan].meetingsPerMonth;
-  if (limit === Infinity) return;
-  const since = new Date();
-  since.setUTCDate(1);
-  since.setUTCHours(0, 0, 0, 0);
-  const n = await db.meeting.count({ where: { workspaceId, createdAt: { gte: since } } });
-  if (n >= limit) throw new HttpError(402, `Free plan allows ${limit} meetings per month. Upgrade to Pro for unlimited.`);
-}
+/** Kept under its old name: meetings are limited by recording hours now (see lib/usage.ts). */
+export const assertMeetingQuota = assertRecordingQuota;
 
 export async function saveTranscript(meetingId: string, segments: Segment[]) {
   const full = segments.map((s) => `${s.speaker}: ${s.text}`).join("\n");

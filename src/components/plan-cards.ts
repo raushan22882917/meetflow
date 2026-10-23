@@ -1,19 +1,37 @@
-/** Marketing copy for plans. Every line here is enforced (or delivered) by the product; see lib/plans.ts for the limits. */
+import { PLANS } from "@/lib/plans";
+
+const hrs = (min: number) => `${min / 60} hour${min === 60 ? "" : "s"}`;
+export const inr = (n: number) => (n === 0 ? "₹0" : `₹${n.toLocaleString("en-IN")}`);
+
+/** Marketing copy for plans. Numbers come from lib/plans.ts so what we advertise is what the product enforces. */
 export const PLAN_CARDS = [
-  { key: "free", name: "Free", usd: 0, inr: 0, blurb: "For trying it with one team", features: ["5 meetings per month", "1 integration of your choice", "AI action items from pasted transcripts, uploads or the meeting bot", "Review queue with the source quote for every task", "Decision log, daily digest and calendar feed", "REST API, webhooks and MCP access"] },
-  { key: "pro", name: "Pro", usd: 12, inr: 799, blurb: "For teams that run on follow-through", popular: true, features: ["Unlimited meetings", "All task tools and chat channels", "WhatsApp reminders (via Twilio)", "Two-way sync with Jira, Asana, Trello, Notion and more", "Auto-approve and agendas for recurring meetings", "Everything in Free"] },
-  { key: "business", name: "Business", usd: 25, inr: 1999, blurb: "For orgs that need control", features: ["Everything in Pro", "Analytics: promises made vs kept, by person", "Audit log of every change", "Data-retention policies", "Google and GitHub sign-in (SAML on request)", "Email support"] },
+  {
+    key: "free", name: PLANS.FREE.name, inr: PLANS.FREE.inr, inrYear: PLANS.FREE.inrYear, blurb: "Try Notemaker on your own meetings", popular: false,
+    features: [`${PLANS.FREE.seats} user`, `${hrs(PLANS.FREE.recordingMinutes)} of recording a month`, "Sarvam AI transcription for Hindi, Hinglish and English", "AI summary, action items and decisions", `${PLANS.FREE.aiQuestions} AI questions a month`, `Search your last ${PLANS.FREE.historyDays} days of meetings`, "Plain-text transcript export"],
+  },
+  {
+    key: "pro", name: PLANS.PRO.name, inr: PLANS.PRO.inr, inrYear: PLANS.PRO.inrYear, blurb: "For freelancers and individual professionals", popular: true,
+    features: [`${PLANS.PRO.seats} user`, `${hrs(PLANS.PRO.recordingMinutes)} of recording a month`, "Everything in Free", `${PLANS.PRO.aiQuestions} AI questions a month`, "Search your full meeting history", "Export TXT, Word, Markdown, SRT, VTT and JSON", `Connect up to ${PLANS.PRO.integrations} tools (Notion, Jira, Slack and more)`, "WhatsApp reminders", "Personal analytics"],
+  },
+  {
+    key: "business", name: PLANS.BUSINESS.name, inr: PLANS.BUSINESS.inr, inrYear: PLANS.BUSINESS.inrYear, blurb: "For small teams that run on follow-through", popular: false,
+    features: [`${PLANS.BUSINESS.seats} users`, `${hrs(PLANS.BUSINESS.recordingMinutes)} of recording a month, shared`, `${PLANS.BUSINESS.aiQuestions} AI questions a month, shared`, "Everything in Pro", "Unlimited integrations and no-code automations", "Team collaboration: comments, @mentions, shared library", "Team analytics: promises made vs kept, by person", "Audit log and data-retention policies"],
+  },
 ];
 
+const row = (label: string, f: (p: (typeof PLANS)[keyof typeof PLANS]) => string): [string, string, string, string] => [label, f(PLANS.FREE), f(PLANS.PRO), f(PLANS.BUSINESS)];
+
 export const COMPARE: [string, string, string, string][] = [
-  ["Meetings per month", "5", "Unlimited", "Unlimited"],
-  ["Integrations", "1", "All", "All"],
-  ["Meeting bot (Google Meet, Zoom, Teams)", "✓", "✓", "✓"],
-  ["Paste or upload transcripts and audio", "✓", "✓", "✓"],
-  ["Review queue, decision log, digests", "✓", "✓", "✓"],
+  row("Users", (p) => String(p.seats)),
+  row("Recording hours a month", (p) => String(p.recordingMinutes / 60)),
+  row("AI questions a month", (p) => String(p.aiQuestions)),
+  row("Integrations", (p) => (p.integrations === Infinity ? "Unlimited" : p.integrations === 0 ? "—" : String(p.integrations))),
+  row("Meeting history search", (p) => (p.historyDays ? `Last ${p.historyDays} days` : "Full history")),
+  row("Transcript export", (p) => (p.exports.length === 1 ? "Plain text" : "All formats")),
+  row("WhatsApp reminders", (p) => (p.whatsapp ? "✓" : "—")),
+  row("Analytics", (p) => (p.analytics === "none" ? "—" : p.analytics === "personal" ? "Personal" : "Team")),
+  row("No-code automations", (p) => (p.automations ? "✓" : "—")),
+  row("Audit log and retention policies", (p) => (p.name === "Team Pro" ? "✓" : "—")),
+  ["Meeting bot (Meet, Zoom, Teams)", "✓", "✓", "✓"],
   ["REST API, webhooks, MCP server", "✓", "✓", "✓"],
-  ["WhatsApp reminders", "—", "✓", "✓"],
-  ["Analytics dashboard", "—", "—", "✓"],
-  ["Audit log", "—", "—", "✓"],
-  ["Data-retention policies", "—", "—", "✓"],
 ];

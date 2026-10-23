@@ -15,7 +15,7 @@ ${BRAND.name} is a web app (${abs("/")}). Key facts: extracts action items, owne
 
 ## Product
 - [Home](${abs("/")}): what ${BRAND.name} does and how it works
-- [Pricing](${abs("/pricing")}): ${PLAN_CARDS.map((p) => `${p.name} ${p.usd ? `$${p.usd}/user/month` : "free"}`).join(", ")}
+- [Pricing](${abs("/pricing")}): ${PLAN_CARDS.map((p) => `${p.name} ${p.inr ? `₹${p.inr}/month` : "free"}`).join(", ")}
 - [Integrations](${abs("/connect")}): every supported tool and how it syncs
 
 ## Developers
@@ -43,7 +43,7 @@ export function llmsFullTxt() {
 ${BRAND.definition}
 
 ## Pricing
-${PLAN_CARDS.map((p) => `### ${p.name}${p.usd ? ` ($${p.usd}/user/month, ₹${p.inr})` : " (free)"}\n${p.blurb}\n${p.features.map((f) => `- ${f}`).join("\n")}`).join("\n\n")}
+${PLAN_CARDS.map((p) => `### ${p.name}${p.inr ? ` (₹${p.inr}/month or ₹${p.inrYear}/year, GST included)` : " (free)"}\n${p.blurb}\n${p.features.map((f) => `- ${f}`).join("\n")}`).join("\n\n")}
 
 ## Frequently asked questions
 ${FAQS.map((f) => `### ${f.q}\n${f.a}`).join("\n\n")}

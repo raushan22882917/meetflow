@@ -20,11 +20,11 @@ describe("brand", () => {
 });
 
 describe("structured data", () => {
-  it("SoftwareApplication carries all plan prices in USD and INR", () => {
+  it("SoftwareApplication carries every plan price in INR (monthly and yearly)", () => {
     const ld: any = softwareLd();
     expect(ld["@type"]).toBe("SoftwareApplication");
     const prices = ld.offers.map((o: any) => `${o.priceCurrency}${o.price}`);
-    expect(prices).toEqual(expect.arrayContaining(["USD0", "USD12", "INR799", "USD25", "INR1999"]));
+    expect(prices).toEqual(expect.arrayContaining(["INR0", "INR999", "INR9990", "INR2999", "INR29990"]));
     expect(ld.featureList.length).toBeGreaterThan(5);
   });
   it("FAQPage mirrors the visible FAQ exactly", () => {
@@ -95,13 +95,14 @@ describe("llms.txt, sitemap, robots", () => {
 
 describe("marketing claims match what the product enforces", () => {
   it("plan prices and limits agree with lib/plans", () => {
-    for (const p of PLAN_CARDS) { const real = PLANS[p.key.toUpperCase() as keyof typeof PLANS]; expect(p.usd).toBe(real.usd); expect(p.inr).toBe(real.inr); }
-    expect(PLAN_CARDS[0].features[0]).toContain(String(PLANS.FREE.meetingsPerMonth));
-    expect(COMPARE.find((r) => r[0] === "Integrations")?.[1]).toBe(String(PLANS.FREE.integrations));
+    for (const p of PLAN_CARDS) { const real = PLANS[p.key.toUpperCase() as keyof typeof PLANS]; expect(p.inr).toBe(real.inr); expect(p.inrYear).toBe(real.inrYear); }
+    expect(PLAN_CARDS[0].features.join(" ")).toContain(`${PLANS.FREE.aiQuestions} AI questions`);
+    expect(COMPARE.find((r) => r[0] === "Users")).toEqual(["Users", "1", "1", "5"]);
+    expect(COMPARE.find((r) => r[0] === "Recording hours a month")).toEqual(["Recording hours a month", "1", "8", "25"]);
   });
   it("does not claim paid-only gating the code doesn't enforce", () => {
     const text = JSON.stringify(PLAN_CARDS) + JSON.stringify(COMPARE);
-    expect(text).not.toMatch(/priority support|SOC ?2|SLA|99\.9/i);
+    expect(text).not.toMatch(/priority support|SOC ?2|\bSLA\b|99\.9/i);
     expect(COMPARE.find((r) => r[0].startsWith("Meeting bot"))?.slice(1)).toEqual(["✓", "✓", "✓"]);
     expect(COMPARE.find((r) => r[0] === "WhatsApp reminders")?.slice(1)).toEqual(["—", "✓", "✓"]);
   });

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { db } from "@/lib/db";
 import { handler } from "@/lib/api";
 import { assertWorker, markWorkerSeen } from "@/lib/bot";
+import { botMinutesAllowed } from "@/lib/usage";
 import { consentText } from "@/lib/bot/consent";
 import { parseSettings } from "@/lib/settings";
 
@@ -22,12 +23,17 @@ export const POST = handler(async (req: Request) => {
     if (!m) return { job: null };
     const won = await db.meeting.updateMany({ where: { id: m.id, botClaimedAt: null }, data: { botClaimedAt: new Date(), status: "RECORDING" } });
     if (!won.count) continue; // another worker got it
+    const allowed = await botMinutesAllowed(m.workspaceId, m.workspace.plan);
+    if (allowed <= 0) {
+      await db.meeting.update({ where: { id: m.id }, data: { status: "FAILED", error: "The bot did not join: this month's recording hours on your plan are used up. Upgrade to record more." } });
+      continue;
+    }
     return {
       job: {
         meetingId: m.id, url: m.meetingUrl, title: m.title,
         botName: "Notemaker Bot (recording)",
         consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
-        maxMinutes: 180,
+        maxMinutes: allowed,
       },
     };
   }

@@ -1,3 +1,5 @@
+import { assertAiQuota } from "@/lib/usage";
+import { PLANS } from "@/lib/plans";
 import { z } from "zod";
 import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
@@ -17,7 +19,8 @@ export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("VIEWER");
   if (!rateLimit(`ask:${ctx.user.id}`, 20, 60_000)) throw new HttpError(429, "Too many questions. Wait a minute and try again.");
   const b = body.parse(await req.json());
-  const r = await askMeetings({ workspaceId: ctx.workspace.id, question: b.question, meetingId: b.meetingId, history: b.history });
+  await assertAiQuota(ctx.workspace.id, ctx.workspace.plan);
+  const r = await askMeetings({ workspaceId: ctx.workspace.id, question: b.question, meetingId: b.meetingId, history: b.history, sinceDays: PLANS[ctx.workspace.plan].historyDays });
   await audit(ctx.workspace.id, ctx.user.id, "ask.asked", "meeting", b.meetingId, { usedAi: r.usedAi, tokens: r.tokens });
   return r;
 });

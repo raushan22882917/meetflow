@@ -38,8 +38,8 @@ export const softwareLd = () => ({
     "REST API, signed webhooks and an MCP server",
   ],
   offers: PLAN_CARDS.flatMap((p) => [
-    { "@type": "Offer", name: `${p.name} (USD)`, price: String(p.usd), priceCurrency: "USD", url: abs("/pricing"), availability: "https://schema.org/InStock" },
-    ...(p.inr ? [{ "@type": "Offer", name: `${p.name} (INR)`, price: String(p.inr), priceCurrency: "INR", url: abs("/pricing"), availability: "https://schema.org/InStock" }] : []),
+    { "@type": "Offer", name: `${p.name} (monthly)`, price: String(p.inr), priceCurrency: "INR", url: abs("/pricing"), availability: "https://schema.org/InStock" },
+    ...(p.inrYear ? [{ "@type": "Offer", name: `${p.name} (yearly)`, price: String(p.inrYear), priceCurrency: "INR", url: abs("/pricing"), availability: "https://schema.org/InStock" }] : []),
   ]),
 });
 

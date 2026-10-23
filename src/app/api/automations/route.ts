@@ -4,6 +4,7 @@ import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
 import { automationInput } from "@/lib/automations";
 import { assertSafeWebhookUrl } from "@/lib/outbound";
+import { BUSINESS_ONLY } from "@/lib/billing";
 import { audit } from "@/lib/audit";
 
 export const GET = handler(async () => {
@@ -14,6 +15,7 @@ export const GET = handler(async () => {
 
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("ADMIN");
+  BUSINESS_ONLY(ctx.workspace.plan);
   const b = automationInput.parse(await req.json());
   if ((await db.automation.count({ where: { workspaceId: ctx.workspace.id } })) >= 25) throw new HttpError(400, "You can have up to 25 automations");
   for (const a of b.actions) if (a.type === "webhook") assertSafeWebhookUrl(a.url);

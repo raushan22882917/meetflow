@@ -164,7 +164,7 @@ claude mcp add --transport http notemaker ${B}/api/mcp \\
           <H2 id="limits">Roles, limits and security</H2>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li><b className="text-foreground">Roles</b>: Admin (everything, incl. integrations, keys, billing), Member (edit tasks, add meetings), Viewer (read only).</li>
-            <li><b className="text-foreground">Plans</b>: Free = 5 meetings/month and 1 integration; Pro = unlimited meetings, all integrations, WhatsApp; Business adds analytics, audit log and retention policies. See <Link className="text-primary" href="/pricing">pricing</Link>.</li>
+            <li><b className="text-foreground">Plans</b>: Free = 1 user, 1 recording hour and 5 AI questions a month; Pro (₹999) = 1 user, 8 hours, 100 questions; Team Pro (₹2,999) = 5 users, 25 shared hours, 500 shared questions, automations and team analytics. See <Link className="text-primary" href="/pricing">pricing</Link>.</li>
             <li><b className="text-foreground">Data</b>: transcripts and integration tokens are AES-256-GCM encrypted at rest. API keys and webhook secrets are workspace-scoped; keys are stored hashed. Delete transcripts or meetings in Settings; set retention on Business.</li>
             <li><b className="text-foreground">Recording consent</b>: the bot announces itself by name and posts your configurable consent message in the meeting chat.</li>
             <li><b className="text-foreground">AI usage</b>: one compact extraction call per meeting. Settings → AI &amp; services shows the model and monthly token use.</li>

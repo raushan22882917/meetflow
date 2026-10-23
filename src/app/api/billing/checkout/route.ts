@@ -5,12 +5,11 @@ import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
 import { razorpay, razorpayPlan, stripe, stripePrice } from "@/lib/billing";
 
-const body = z.object({ plan: z.enum(["PRO", "BUSINESS"]), provider: z.enum(["stripe", "razorpay"]) });
+const body = z.object({ plan: z.enum(["PRO", "BUSINESS"]), provider: z.enum(["stripe", "razorpay"]).default("razorpay"), interval: z.enum(["month", "year"]).default("month") });
 
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("ADMIN");
-  const { plan, provider } = body.parse(await req.json());
-  const seats = Math.max(1, await db.membership.count({ where: { workspaceId: ctx.workspace.id } }));
+  const { plan, provider, interval } = body.parse(await req.json());
   const sub = await db.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } });
 
   if (provider === "stripe") {
@@ -18,7 +17,7 @@ export const POST = handler(async (req: Request) => {
     if (!process.env.STRIPE_SECRET_KEY || !price) throw new HttpError(501, "Stripe is not configured");
     const s = await stripe().checkout.sessions.create({
       mode: "subscription",
-      line_items: [{ price, quantity: seats }],
+      line_items: [{ price, quantity: 1 }],
       client_reference_id: ctx.workspace.id,
       customer: sub?.provider === "stripe" ? sub.customerId ?? undefined : undefined,
       customer_email: sub?.customerId ? undefined : ctx.user.email ?? undefined,
@@ -29,9 +28,9 @@ export const POST = handler(async (req: Request) => {
     });
     return { url: s.url };
   }
-  const planId = razorpayPlan(plan);
-  if (!process.env.RAZORPAY_KEY_ID || !planId) throw new HttpError(501, "Razorpay is not configured");
-  const r: any = await razorpay().subscriptions.create({ plan_id: planId, total_count: 120, quantity: seats, customer_notify: 1, notes: { workspaceId: ctx.workspace.id, plan } } as never);
+  const planId = razorpayPlan(plan, interval);
+  if (!process.env.RAZORPAY_KEY_ID || !planId) throw new HttpError(501, interval === "year" ? "Yearly billing is not set up yet. Choose monthly, or contact support." : "Razorpay is not configured");
+  const r: any = await razorpay().subscriptions.create({ plan_id: planId, total_count: interval === "year" ? 10 : 120, quantity: 1, customer_notify: 1, notes: { workspaceId: ctx.workspace.id, plan, interval } } as never);
   await db.subscription.upsert({ where: { workspaceId: ctx.workspace.id }, update: { provider: "razorpay", subscriptionId: r.id, status: "created" }, create: { workspaceId: ctx.workspace.id, provider: "razorpay", subscriptionId: r.id, status: "created" } });
   return { url: r.short_url };
 });

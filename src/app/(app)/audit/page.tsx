@@ -7,7 +7,7 @@ import { Card, CardBody } from "@/components/ui/card";
 export default async function Audit() {
   const ctx = await requireCtx("ADMIN");
   if (ctx.workspace.plan !== "BUSINESS")
-    return (<><PageHeader title="Audit log" /><Card><CardBody>The audit log viewer is part of the Business plan. <Link className="text-brand hover:underline" href="/billing">Upgrade</Link></CardBody></Card></>);
+    return (<><PageHeader title="Audit log" /><Card><CardBody>The audit log viewer is part of the Team Pro plan. <Link className="text-brand hover:underline" href="/billing">Upgrade</Link></CardBody></Card></>);
   const logs = await db.auditLog.findMany({ where: { workspaceId: ctx.workspace.id }, orderBy: { createdAt: "desc" }, take: 200 });
   const users = await db.user.findMany({ where: { id: { in: logs.map((l) => l.actorId).filter(Boolean) as string[] } } });
   return (

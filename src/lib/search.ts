@@ -18,10 +18,10 @@ export const lineMatches = (text: string, speaker: string, p: ReturnType<typeof 
 };
 
 /** Transcripts are stored encrypted, so matching happens after decryption over the most recent meetings. */
-export async function searchTranscripts(workspaceId: string, q: string, limit = 40): Promise<Hit[]> {
+export async function searchTranscripts(workspaceId: string, q: string, limit = 40, sinceDays: number | null = null): Promise<Hit[]> {
   const p = parseQuery(q);
   if (!p.terms.length && !p.speaker) return [];
-  const meetings = await db.meeting.findMany({ where: { workspaceId, transcript: { isNot: null } }, select: { id: true, title: true, startedAt: true }, orderBy: { startedAt: "desc" }, take: 150 });
+  const meetings = await db.meeting.findMany({ where: { workspaceId, transcript: { isNot: null }, ...(sinceDays ? { startedAt: { gte: new Date(Date.now() - sinceDays * 86400_000) } } : {}) }, select: { id: true, title: true, startedAt: true }, orderBy: { startedAt: "desc" }, take: 150 });
   const hits: Hit[] = [];
   for (let i = 0; i < meetings.length && hits.length < limit; i += 10) {
     const batch = await Promise.all(meetings.slice(i, i + 10).map(async (m) => ({ m, segs: await loadSegments(m.id) })));

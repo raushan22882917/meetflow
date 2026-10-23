@@ -5,12 +5,14 @@ import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
 import { loadSegments } from "@/lib/meetings";
 import { FORMATS, clock, toMd, toSrt, toTxt, toVtt, type Format } from "@/lib/transcript-export";
+import { PLANS } from "@/lib/plans";
 import { audit } from "@/lib/audit";
 
 export const GET = handler(async (req: Request, { params }: { params: { id: string } }) => {
   const ctx = await apiCtx("VIEWER");
   const format = (new URL(req.url).searchParams.get("format") ?? "txt") as Format;
   if (!(format in FORMATS)) throw new HttpError(400, "format must be txt, md, srt, vtt, docx or json");
+  if (!PLANS[ctx.workspace.plan].exports.includes(format)) throw new HttpError(402, `The ${PLANS[ctx.workspace.plan].name} plan can export plain text only. Upgrade to export ${format.toUpperCase()}.`);
   const m = await db.meeting.findFirst({ where: { id: params.id, workspaceId: ctx.workspace.id }, select: { id: true, title: true, startedAt: true, summary: true } });
   if (!m) throw new HttpError(404, "Not found");
   const segs = await loadSegments(m.id);
