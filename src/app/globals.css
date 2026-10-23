@@ -25,9 +25,10 @@
   --ring: 0 0% 55%;                 /* #8c8c8c */
   --sidebar: 0 0% 4%;               /* #0a0a0a */
   --sidebar-border: 0 0% 18%;
-  --brand: 243 82% 67%;             /* #6a63f2 */
-  --brand-2: 266 75% 68%;           /* #9359e8 */
-  --brand-foreground: 0 0% 100%;
+  /* The app uses the same palette as the landing and login pages: white is the accent, text on it is near-black. */
+  --brand: 0 0% 98%;                /* #fafafa */
+  --brand-2: 0 0% 74%;              /* #bdbdbd */
+  --brand-foreground: 0 0% 9%;      /* #171717 */
 }
 * { @apply border-border; }
 html { scroll-behavior: smooth; color-scheme: dark; }
@@ -45,7 +46,7 @@ body { @apply bg-background font-sans text-foreground antialiased; font-feature-
 .brand-text-gradient { background-image: linear-gradient(135deg, hsl(var(--brand)), hsl(var(--brand-2))); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .shadow-soft { box-shadow: 0 1px 2px hsl(0 0% 0% / 0.04), 0 8px 24px -12px hsl(0 0% 0% / 0.3); }
 .dark .shadow-soft { box-shadow: 0 1px 2px hsl(0 0% 0% / 0.2), 0 12px 32px -14px hsl(0 0% 0% / 0.6); }
-.glow-brand { box-shadow: 0 0 0 1px hsl(var(--brand) / 0.35), 0 12px 32px -12px hsl(var(--brand) / 0.45); }
+.glow-brand { box-shadow: 0 0 0 1px hsl(var(--brand) / 0.28), 0 12px 32px -14px hsl(var(--brand) / 0.18); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* Landing motion */

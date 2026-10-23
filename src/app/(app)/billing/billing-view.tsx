@@ -103,7 +103,7 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
             const rest = p.features.filter((f) => !/^\d+ users?$/.test(f) && !/^\d+ hours? of recording/.test(f) && !/^\d+ AI questions/.test(f));
             return (
               <div key={p.key} className={cn("relative rounded-2xl p-px", popular ? "bg-gradient-to-b from-brand/70 via-brand/20 to-transparent shadow-[0_0_40px_-12px_hsl(var(--brand)/0.5)]" : isCurrent ? "bg-brand/40" : "bg-border")}>
-                {popular && <span className="brand-gradient absolute -top-3 left-6 z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-white shadow-soft"><Sparkles className="h-3 w-3" aria-hidden />Most popular</span>}
+                {popular && <span className="brand-gradient absolute -top-3 left-6 z-10 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-brand-foreground shadow-soft"><Sparkles className="h-3 w-3" aria-hidden />Most popular</span>}
                 {isCurrent && <span className="absolute -top-3 left-6 z-10 rounded-full border border-brand/40 bg-card px-2.5 py-1 text-[11px] font-medium text-brand">Your plan</span>}
                 <div className="flex h-full flex-col rounded-[15px] bg-card p-6">
                   <h3 className="font-display text-2xl">{p.name}</h3>

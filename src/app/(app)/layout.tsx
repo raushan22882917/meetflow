@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <TzSync saved={ctx.user.timezone} />
       <Shortcuts />
       <Nav workspace={ctx.workspace.name} user={ctx.user.email ?? ctx.user.name ?? ""} pending={pending} unread={unread} plan={ctx.workspace.plan} />
-      <div className="flex min-w-0 flex-1 flex-col bg-muted/40">
+      <div className="flex min-w-0 flex-1 flex-col bg-background">
         <Topbar user={ctx.user.email ?? ""} name={ctx.user.name ?? ctx.user.email ?? ""} unread={unread} />
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{!ctx.user.emailVerified && <VerifyBanner email={ctx.user.email ?? ""} />}{children}</main>
       </div>
