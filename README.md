@@ -2,7 +2,7 @@
 
 AI meeting-to-action for small teams. Every promise made in a meeting gets done: transcripts → structured tasks (owners, deadlines, priority) → one-click review → sync to your PM tool → automated follow-up until done.
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind · Prisma/PostgreSQL · NextAuth (Google + Microsoft) · Inngest (or Vercel Cron) · OpenAI structured outputs · Deepgram · Recall.ai · Stripe + Razorpay · Resend.
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind · Prisma/PostgreSQL · NextAuth (Google + GitHub) · Inngest (or Vercel Cron) · Claude / Sarvam structured outputs · Deepgram · Recall.ai · Stripe + Razorpay · Resend.
 
 ## Quick start (zero external services)
 
@@ -20,7 +20,7 @@ With no API keys the app still runs end-to-end:
 
 | Missing key | Behaviour |
 |---|---|
-| `OPENAI_API_KEY` | A cheap heuristic extractor is used (low confidence) so you can click through the flow |
+| `ANTHROPIC_API_KEY` / `SARVAM_API_KEY` | A cheap heuristic extractor is used (low confidence) so you can click through the flow |
 | `INNGEST_EVENT_KEY` | Background events run in-process (`lib/jobs.ts`); cron sweeps are triggered via `/api/cron/*` |
 | `RESEND_API_KEY` | Emails are logged to the server console |
 
@@ -37,11 +37,11 @@ The product name and positioning live in `src/lib/brand.ts` (change `BRAND.name`
 
 ## How the AI connects
 
-**Providers.** Extraction: OpenAI (`OPENAI_API_KEY`, strict JSON schema, default `gpt-4o-mini`) or **Sarvam** (`SARVAM_API_KEY`, `sarvam-105b`, JSON-object mode validated by zod with one repair retry). Speech-to-text: **Sarvam** (batch API with speaker diarization and auto language detection — Hindi, Hinglish, English and 20+ more) or Deepgram. `AI_PROVIDER` / `STT_PROVIDER` force a choice; otherwise OpenAI is preferred for extraction and Sarvam for transcription. Sarvam's chat model reasons by default, which multiplies token use ~5×; the app turns thinking off (`reasoning_effort: null`) unless `SARVAM_REASONING` is set. Dates mentioned in the quoted sentence ("Thursday tak", "kal") are resolved in code rather than trusted to the model.
+**Providers.** AI is **Claude** (Anthropic, `ANTHROPIC_API_KEY`, default `claude-opus-5-5`, override with `CLAUDE_MODEL`) and/or **Sarvam** (`SARVAM_API_KEY`, `sarvam-105b`). Claude is used when its key is set and Sarvam is the automatic fallback; `AI_PROVIDER=claude|sarvam` forces one. Replies are JSON validated by zod with one repair retry. Speech-to-text is **Sarvam** only (batch API with speaker diarization and auto language detection: Hindi, Hinglish, English and 20+ more). No other AI or speech vendor is used.
 
-1. Set `OPENAI_API_KEY` in `.env` (and optionally `OPENAI_MODEL`, default `gpt-4o-mini`). Settings → *AI & services* shows whether it is connected and this month's token use.
-2. When a transcript arrives, `lib/pipeline.ts` calls `extractFromTranscript` once: strict JSON-schema structured output, `temperature 0`, validated by zod, then owners are matched to members and dates resolved in code.
-3. Audio files go to Deepgram (`DEEPGRAM_API_KEY`); bot meetings go through Recall.ai. Both just produce a transcript for step 2.
+1. Set `ANTHROPIC_API_KEY` (or `SARVAM_API_KEY`) in `.env`. Settings → *AI & services* shows which model is connected and this month's token use.
+2. When a transcript arrives, `lib/pipeline.ts` calls `extractFromTranscript` once: a JSON reply validated by zod (one repair retry), then owners are matched to members and dates resolved in code.
+3. Audio files go to Sarvam; bot meetings are recorded by the self-hosted worker and also transcribed by Sarvam. Both just produce a transcript for step 2.
 
 **Token budget:** one LLM call per meeting. Filler turns are dropped and same-speaker turns merged (~25-45% fewer input tokens), the prompt is ~250 tokens, output is capped at 2,500 tokens, very long meetings are trimmed to commitment-bearing turns, and results are cached by transcript hash so re-processing costs nothing. Owner matching, date resolution, reminders, digests, agendas and reports use no AI at all.
 
@@ -78,7 +78,7 @@ prisma/schema.prisma   data model;  prisma/seed.ts  demo data
 tests/                 vitest
 ```
 
-**Pipeline:** upload/paste/bot → `Transcript` (encrypted) → `meeting/process` job → OpenAI extraction → decisions + tasks (`PENDING_REVIEW`, or auto-approved if enabled and confident) → Review screen → `task/approved` job → push to default PM tool + notify owner → webhooks/polling update status back → reminders stop when `DONE`.
+**Pipeline:** upload/paste/bot → `Transcript` (encrypted) → `meeting/process` job → Claude / Sarvam extraction → decisions + tasks (`PENDING_REVIEW`, or auto-approved if enabled and confident) → Review screen → `task/approved` job → push to default PM tool + notify owner → webhooks/polling update status back → reminders stop when `DONE`.
 
 **Adapter interface** (`src/lib/integrations/types.ts`): `createTask, updateTask, getTaskStatus, listProjects, listUsers, handleWebhook` (+ `authUrl/exchangeCode/refresh/registerWebhook`). Add a provider by implementing it and registering it in `registry.ts` and `catalog.ts`.
 
@@ -107,7 +107,7 @@ Sign-in redirect URIs: `{APP_URL}/api/auth/callback/google` and `/api/auth/callb
 - **Microsoft Teams** — create an *Incoming Webhook* (or Workflows “post to channel”) in the channel and paste the URL in Integrations. Incoming webhooks can't receive button callbacks, so the card buttons are signed links (Done / Snooze / Need help) that open a one-tap confirm page. True in-card callbacks need a Bot Framework bot (not included).
 - **WhatsApp (Twilio)** — enable the WhatsApp sandbox/sender; set `TWILIO_*`; “When a message comes in” → `{APP_URL}/api/whatsapp/inbound`. Users add their number under **Settings → My profile**. Replies `1/2/3` (or tapping quick-reply buttons from a Content template, `TWILIO_WA_TEMPLATE_SID`) update the last task they were asked about. Gupshup can be swapped in by replacing `lib/comms/whatsapp.ts`.
 - **Meeting bot** — two interchangeable providers (`BOT_PROVIDER` forces one). **Self-hosted (no vendor):** set `WORKER_SECRET`, then `docker compose --profile bot up -d --build bot-worker`; the worker (`./worker`, Playwright + Xvfb + PulseAudio + ffmpeg) joins Zoom/Meet/Teams as a named guest, records, transcribes with Deepgram or Whisper and posts the transcript back. See `worker/README.md` for limits (host must admit it; selectors need maintenance; Linux/Docker only). **Managed:** `RECALL_API_KEY`, `RECALL_REGION`, `RECALL_WEBHOOK_SECRET` and a Recall webhook to `{APP_URL}/api/webhooks/recall`. Both announce themselves by bot name and post the consent message in the meeting chat.
-- **Deepgram** — `DEEPGRAM_API_KEY` for audio-file uploads (diarization on, language auto-detected).
+- **Sarvam speech-to-text** — `SARVAM_API_KEY` for audio uploads and bot recordings (diarization on, language auto-detected).
 - **Email** — pick one. **SMTP (no vendor):** set `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`; works with Google Workspace/Gmail (create an *App Password*; the From address must be that mailbox), Zoho, cPanel, or any relay. **Resend:** `RESEND_API_KEY` + a verified domain (HTTP API, best deliverability, works where hosts block outbound SMTP ports). SMTP wins if both are set. Verify with Settings → *Send test email*. Some hosts (including some Railway plans) block outbound SMTP ports; if the test email times out, use Resend or an SMTP relay on an allowed port.
 - **Stripe** — create two recurring per-seat prices (Pro $12, Business $25) → `STRIPE_PRICE_PRO/BUSINESS`; webhook `{APP_URL}/api/webhooks/stripe` for `checkout.session.completed`, `customer.subscription.updated|deleted`.
 - **Razorpay** — create plans (Pro ₹799, Business ₹1999 per seat) → `RAZORPAY_PLAN_*`; webhook `{APP_URL}/api/webhooks/razorpay` with `subscription.*` events.

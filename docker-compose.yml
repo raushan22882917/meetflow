@@ -17,8 +17,6 @@ services:
       ACTIONFLOW_URL: ${ACTIONFLOW_URL:-http://host.docker.internal:3000}
       WORKER_SECRET: ${WORKER_SECRET}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
-      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
 
 volumes:
   pgdata: {}

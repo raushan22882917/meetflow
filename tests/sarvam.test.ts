@@ -74,19 +74,19 @@ describe("sarvam chat", () => {
 
 describe("provider selection", () => {
   const env = process.env as Record<string, string | undefined>;
-  const set = (o: Record<string, string | undefined>) => { for (const k of ["OPENAI_API_KEY", "SARVAM_API_KEY", "DEEPGRAM_API_KEY", "AI_PROVIDER", "STT_PROVIDER"]) { if (o[k] === undefined) delete env[k]; else env[k] = o[k]; } };
-  it("AI: openai preferred, sarvam when alone or forced", () => {
+  const set = (o: Record<string, string | undefined>) => { for (const k of ["ANTHROPIC_API_KEY", "SARVAM_API_KEY", "AI_PROVIDER"]) { if (o[k] === undefined) delete env[k]; else env[k] = o[k]; } };
+  it("AI: Claude preferred, Sarvam when alone or forced; nothing else is ever used", () => {
     set({}); expect(aiProvider()).toBeNull();
     set({ SARVAM_API_KEY: "s" }); expect(aiProvider()).toBe("sarvam");
-    set({ SARVAM_API_KEY: "s", OPENAI_API_KEY: "o" }); expect(aiProvider()).toBe("openai");
-    set({ SARVAM_API_KEY: "s", OPENAI_API_KEY: "o", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("sarvam");
-    set({ OPENAI_API_KEY: "o", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("openai");
+    set({ ANTHROPIC_API_KEY: "a" }); expect(aiProvider()).toBe("claude");
+    set({ SARVAM_API_KEY: "s", ANTHROPIC_API_KEY: "a" }); expect(aiProvider()).toBe("claude");
+    set({ SARVAM_API_KEY: "s", ANTHROPIC_API_KEY: "a", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("sarvam");
+    set({ ANTHROPIC_API_KEY: "a", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("claude"); // forced provider has no key: use the one that does
+    set({ SARVAM_API_KEY: "s", AI_PROVIDER: "openai" }); expect(aiProvider()).toBe("sarvam"); // unknown providers are ignored
   });
-  it("STT: sarvam preferred, deepgram fallback", () => {
+  it("STT: Sarvam only", () => {
     set({}); expect(sttProvider()).toBeNull();
-    set({ DEEPGRAM_API_KEY: "d" }); expect(sttProvider()).toBe("deepgram");
-    set({ DEEPGRAM_API_KEY: "d", SARVAM_API_KEY: "s" }); expect(sttProvider()).toBe("sarvam");
-    set({ DEEPGRAM_API_KEY: "d", SARVAM_API_KEY: "s", STT_PROVIDER: "deepgram" }); expect(sttProvider()).toBe("deepgram");
+    set({ SARVAM_API_KEY: "s" }); expect(sttProvider()).toBe("sarvam");
     set({ SARVAM_API_KEY: "test-key" });
   });
 });

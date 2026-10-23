@@ -81,7 +81,7 @@ export async function sarvamTranscribe(audio: Uint8Array, filename: string, o: S
 }
 
 /** Chat completion (OpenAI-style messages). Returns text + token usage. */
-export async function sarvamChat(messages: { role: "system" | "user" | "assistant"; content: string }[], o: { f?: typeof fetch; maxTokens?: number } = {}) {
+export async function sarvamChat(messages: { role: "system" | "user" | "assistant"; content: string }[], o: { f?: typeof fetch; maxTokens?: number; json?: boolean } = {}) {
   const r = await call(o.f ?? fetch, "/v1/chat/completions", {
     model: process.env.SARVAM_MODEL || "sarvam-105b",
     messages,
@@ -90,7 +90,8 @@ export async function sarvamChat(messages: { role: "system" | "user" | "assistan
     // (verified: 0 reasoning tokens). Extraction is pattern-matching, not hard reasoning. Opt in with SARVAM_REASONING=low|medium|high.
     reasoning_effort: ["low", "medium", "high"].includes(process.env.SARVAM_REASONING ?? "") ? process.env.SARVAM_REASONING : null,
     max_tokens: o.maxTokens ?? 3000,
-    response_format: { type: "json_object" },
+    // JSON mode for extraction; free-text answers (Ask, digest) pass json:false.
+    ...(o.json === false ? {} : { response_format: { type: "json_object" } }),
   });
   const raw: string = r.choices?.[0]?.message?.content ?? "";
   // Reasoning models may prepend <think>…</think>; keep only the answer.

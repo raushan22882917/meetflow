@@ -1,5 +1,5 @@
-import OpenAI from "openai";
-import { extractionJsonSchema, extractionSchema, type Extraction } from "./schema";
+import { extractionSchema, type Extraction } from "./schema";
+import { claudeChat, claudeKey, claudeModel } from "./claude";
 import { resolveDueDate, resolveFromQuote } from "../dates";
 import { matchMember, type Member } from "./match";
 import { sarvamChat, sarvamKey } from "../sarvam";
@@ -98,7 +98,7 @@ export function normalizeTasks(ex: Extraction, meetingDate: Date, members: Membe
   });
 }
 
-/** Cheap heuristic used only when no OPENAI_API_KEY is set, so the app still runs end-to-end in dev. */
+/** Cheap heuristic used only when no AI key is set, so the app still runs end-to-end in dev. */
 export function heuristicExtract(segments: Segment[]): Extraction {
   const rx = /\b(i'?ll|i will|will (send|share|prepare|fix|update|review|call|create)|please|can you|need to|karna hai|bhej|dena)\b/i;
   const items = segments
@@ -120,7 +120,7 @@ export function heuristicExtract(segments: Segment[]): Extraction {
   return {
     executive_summary: "",
     key_points: [],
-    summary: `• ${segments.length} segments, ${new Set(segments.map((s) => s.speaker)).size} speakers (heuristic mode — set OPENAI_API_KEY for AI extraction)`,
+    summary: `• ${segments.length} segments, ${new Set(segments.map((s) => s.speaker)).size} speakers (heuristic mode — set ANTHROPIC_API_KEY or SARVAM_API_KEY for AI extraction)`,
     decisions: [],
     action_items: items,
     open_questions: [],
@@ -128,23 +128,25 @@ export function heuristicExtract(segments: Segment[]): Extraction {
   };
 }
 
-export const DEFAULT_MODEL = "gpt-4o-mini";
-
-export type AiProvider = "openai" | "sarvam";
-/** AI_PROVIDER forces one; otherwise OpenAI if its key exists, else Sarvam, else the keyword fallback. */
+export type AiProvider = "claude" | "sarvam";
+/** AI_PROVIDER forces one; otherwise Claude if its key exists, else Sarvam, else the keyword fallback. Those are the only two providers. */
 export function aiProvider(): AiProvider | null {
   const forced = process.env.AI_PROVIDER;
   if (forced === "sarvam" && sarvamKey()) return "sarvam";
-  if (forced === "openai" && process.env.OPENAI_API_KEY) return "openai";
-  if (process.env.OPENAI_API_KEY) return "openai";
+  if (forced === "claude" && claudeKey()) return "claude";
+  if (claudeKey()) return "claude";
   if (sarvamKey()) return "sarvam";
   return null;
 }
 
-/** Sarvam has no strict schema mode here, so describe the shape in the prompt, use JSON-object mode, validate with zod. */
+/** Both providers are asked for a JSON object whose shape is described in the prompt, then validated with zod (one retry on a bad reply). */
 const SHAPE = `Return ONLY a JSON object: {"executive_summary": str, "summary": "• bullet\\n• bullet", "key_points": [str], "decisions": [{"text": str, "decided_by": str|null, "timestamp": number|null}], "action_items": [{"title": str, "description": str|null, "owner_name": str|null, "owner_email": str|null, "due_date": "YYYY-MM-DD"|null, "priority": "low"|"medium"|"high", "confidence": 0-1, "source_quote": str|null, "timestamp": number|null}], "open_questions": [str], "risks_or_blockers": [str]}`;
 
-async function extractWithSarvam(opts: { meetingTitle: string; meetingDate: Date; members: Member[]; segments: Segment[]; template?: string | null }) {
+type ExtractOpts = { meetingTitle: string; meetingDate: Date; members: Member[]; segments: Segment[]; template?: string | null };
+type Chat = (messages: { role: "system" | "user" | "assistant"; content: string }[]) => Promise<{ text: string; tokens: number; finish: string | null }>;
+
+/** Shared JSON-reply extraction loop for any chat provider. */
+async function extractWithChat(opts: ExtractOpts, chat: Chat, model: string, who: string) {
   const messages = [
     { role: "system" as const, content: `${buildPrompt(opts)}\n${SHAPE}` },
     { role: "user" as const, content: compactTranscript(opts.segments) },
@@ -152,40 +154,30 @@ async function extractWithSarvam(opts: { meetingTitle: string; meetingDate: Date
   let tokens = 0;
   let last: Error | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await sarvamChat(attempt ? [...messages, { role: "user", content: `Your previous reply was not valid: ${last?.message.slice(0, 200)}. Reply with the JSON object only.` }] : messages);
+    const r = await chat(attempt ? [...messages, { role: "user", content: `Your previous reply was not valid: ${last?.message.slice(0, 200)}. Reply with the JSON object only.` }] : messages);
     tokens += r.tokens;
     try {
-      if (r.finish === "length") throw new Error("output truncated");
-      return { extraction: parseExtraction(r.text), tokens, model: process.env.SARVAM_MODEL || "sarvam-105b" };
+      if (r.finish === "length" || r.finish === "max_tokens") throw new Error("output truncated");
+      if (r.finish === "refusal") throw new Error("the model declined this transcript");
+      return { extraction: parseExtraction(r.text), tokens, model };
     } catch (e) { last = e as Error; }
   }
-  throw new Error(`Sarvam returned unparseable output: ${last?.message.slice(0, 200)}`);
+  throw new Error(`${who} returned unparseable output: ${last?.message.slice(0, 200)}`);
 }
 
-export async function extractFromTranscript(opts: {
-  template?: string | null;
-  meetingTitle: string;
-  meetingDate: Date;
-  members: Member[];
-  segments: Segment[];
-}): Promise<{ extraction: Extraction; tokens: number; model: string }> {
+const extractWithSarvam = (o: ExtractOpts) => extractWithChat(o, async (m) => { const r = await sarvamChat(m); return { text: r.text, tokens: r.tokens, finish: r.finish ?? null }; }, process.env.SARVAM_MODEL || "sarvam-105b", "Sarvam");
+const extractWithClaude = (o: ExtractOpts) => extractWithChat(o, async (m) => { const r = await claudeChat(m, { maxTokens: 4000, effort: "medium" }); return { text: r.text, tokens: r.tokens, finish: r.stop }; }, claudeModel(), "Claude");
+
+export async function extractFromTranscript(opts: ExtractOpts): Promise<{ extraction: Extraction; tokens: number; model: string }> {
   const provider = aiProvider();
   if (!provider) return { extraction: heuristicExtract(opts.segments), tokens: 0, model: "heuristic" };
   if (provider === "sarvam") return extractWithSarvam(opts);
-  const model = process.env.OPENAI_MODEL || DEFAULT_MODEL;
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 2, timeout: 120_000 });
-  const res = await openai.chat.completions.create({
-    model,
-    temperature: 0,
-    max_completion_tokens: 2500,
-    response_format: { type: "json_schema", json_schema: extractionJsonSchema as never },
-    messages: [
-      { role: "system", content: buildPrompt(opts) },
-      { role: "user", content: compactTranscript(opts.segments) },
-    ],
-  });
-  const msg = res.choices[0]?.message;
-  if (msg?.refusal) throw new Error(`Model refused: ${msg.refusal}`);
-  if (res.choices[0]?.finish_reason === "length") throw new Error("Extraction was cut off (meeting too long); try splitting the transcript.");
-  return { extraction: parseExtraction(msg?.content ?? ""), tokens: res.usage?.total_tokens ?? 0, model };
+  try {
+    return await extractWithClaude(opts);
+  } catch (e) {
+    // Claude is primary; if it fails (outage, refusal, bad output) and Sarvam is configured, use that rather than failing the meeting.
+    if (!sarvamKey() || process.env.AI_PROVIDER === "claude") throw e;
+    console.warn("[extract] Claude failed, falling back to Sarvam:", (e as Error).message);
+    return extractWithSarvam(opts);
+  }
 }

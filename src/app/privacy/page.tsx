@@ -21,7 +21,7 @@ export default function Privacy() {
       <h2>Recording and consent</h2>
       <p>The meeting bot announces itself by name and posts a recording notice in the meeting chat. <b>You are responsible for having the right to record</b> (including consent of participants where the law requires it) before using the bot or uploading recordings.</p>
       <h2>Who processes your data (sub-processors)</h2>
-      <p>Depending on what you enable: hosting and database (Railway), AI extraction (OpenAI and/or Sarvam AI), speech-to-text (Sarvam AI, Deepgram, OpenAI), meeting bot (Recall.ai, if used), email (Resend), messaging (Slack, Microsoft Teams, Twilio/WhatsApp, Discord, Google Chat, Telegram), payments (Stripe, Razorpay), and the project tools you connect. Transcript text is sent to the AI and speech providers you configure so they can return results.</p>
+      <p>Depending on what you enable: hosting and database (DigitalOcean), AI extraction (Anthropic Claude and/or Sarvam AI), speech-to-text (Sarvam AI), meeting bot (self-hosted), email (SMTP), messaging (Slack, Microsoft Teams, Twilio/WhatsApp, Discord, Google Chat, Telegram), payments (Stripe, Razorpay), and the project tools you connect. Transcript text is sent to the AI and speech providers you configure so they can return results.</p>
       <h2>Security</h2>
       <p>Transcripts and integration tokens are encrypted at rest (AES-256-GCM); passwords are hashed with scrypt; traffic uses TLS; access is role-based; API keys are stored hashed. No system is perfectly secure; report issues to {SUPPORT()}.</p>
       <h2>Retention and deletion</h2>

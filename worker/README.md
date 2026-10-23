@@ -5,13 +5,13 @@ Joins Zoom, Google Meet and Microsoft Teams calls **as a named guest** ("Notemak
 ```
 Notemaker app ──(POST /api/worker/claim)──► worker ──► Chromium (Xvfb) joins the call as a guest
                                                          PulseAudio null sink ──► ffmpeg (opus)
-Notemaker app ◄─(POST /api/worker/complete)── worker ◄── Deepgram (diarized) or Whisper
+Notemaker app ◄─(POST /api/worker/complete)── worker ◄── Sarvam (diarized)
 ```
 
 ## Run it
 
 1. In the app's `.env` set `WORKER_SECRET` to a long random string (`openssl rand -hex 32`) and restart the app.
-2. Give the worker a transcription key: `SARVAM_API_KEY` (recommended for Hindi/Hinglish: diarized, up to 2 h), `DEEPGRAM_API_KEY` (diarized) or `OPENAI_API_KEY` (Whisper, no speaker labels, ≤ ~25 MB). `STT_PROVIDER` forces one.
+2. Give the worker a transcription key: `SARVAM_API_KEY` (diarized, built for Hindi/Hinglish, up to 2 h). Sarvam is the only speech-to-text provider.
 3. Start it:
 
 ```bash
@@ -34,7 +34,7 @@ Scale by running more containers (one meeting per container). All settings are e
 
 ## Files
 
-`src/index.ts` job loop · `src/join.ts` per-platform join (+ end detection, chat notice) · `src/record.ts` ffmpeg · `src/transcribe.ts` Deepgram/Whisper · `src/platform.ts` URL detection/rewrites (unit-tested) · `entrypoint.sh` Xvfb + PulseAudio.
+`src/index.ts` job loop · `src/join.ts` per-platform join (+ end detection, chat notice) · `src/record.ts` ffmpeg · `src/transcribe.ts` Sarvam · `src/platform.ts` URL detection/rewrites (unit-tested) · `entrypoint.sh` Xvfb + PulseAudio.
 
 ## Meet needs a signed-in bot account
 
