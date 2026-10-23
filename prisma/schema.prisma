@@ -182,6 +182,9 @@ model Meeting {
   summary       String?       @db.Text
   executiveSummary String?    @db.Text
   keyPoints     Json          @default("[]")
+  fullNotes     Json? // detailed notes by topic, generated on demand: { sections: [{ heading, points }], next_steps }
+  attendees     Json          @default("[]") // invited people from the calendar event: [{ name, email, status }]
+  calendarUrl   String? // link to the calendar event
   transcriptHash String?
   extractionJson Json?
   aiTokens      Int?

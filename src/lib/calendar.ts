@@ -9,7 +9,8 @@ import { botProvider, reapStaleBots, startBot } from "./bot";
 const MEET_RX = /https?:\/\/[^\s"'<>]*(zoom\.us\/j|meet\.google\.com|teams\.microsoft\.com\/l\/meetup-join|teams\.live\.com\/meet)[^\s"'<>]*/i;
 export const findMeetingUrl = (...texts: (string | null | undefined)[]) => texts.map((t) => t?.match(MEET_RX)?.[0]).find(Boolean) ?? null;
 
-type CalEvent = { id: string; title: string; start: Date; end: Date; url: string | null; seriesKey: string | null; organizerEmail: string | null };
+export type Attendee = { name: string | null; email: string; status: string | null };
+type CalEvent = { id: string; title: string; start: Date; end: Date; url: string | null; seriesKey: string | null; organizerEmail: string | null; attendees: Attendee[]; link: string | null };
 
 async function googleEvents(token: string, f: typeof fetch): Promise<CalEvent[]> {
   const q = new URLSearchParams({ timeMin: new Date().toISOString(), timeMax: new Date(Date.now() + 7 * 86400_000).toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "100" });
@@ -18,6 +19,7 @@ async function googleEvents(token: string, f: typeof fetch): Promise<CalEvent[]>
     id: e.id, title: e.summary ?? "Meeting", start: new Date(e.start.dateTime), end: new Date(e.end.dateTime),
     url: e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p: any) => p.entryPointType === "video")?.uri ?? findMeetingUrl(e.location, e.description),
     seriesKey: e.recurringEventId ?? null, organizerEmail: e.organizer?.email ?? null,
+    attendees: (e.attendees ?? []).filter((a: any) => a.email && !a.resource).map((a: any) => ({ name: a.displayName ?? null, email: String(a.email), status: a.responseStatus ?? null })), link: e.htmlLink ?? null,
   }));
 }
 
@@ -27,6 +29,7 @@ async function outlookEvents(token: string, f: typeof fetch): Promise<CalEvent[]
   return (r.value ?? []).filter((e: any) => !e.isCancelled).map((e: any) => ({
     id: e.id, title: e.subject ?? "Meeting", start: new Date(e.start.dateTime + "Z"), end: new Date(e.end.dateTime + "Z"),
     url: e.onlineMeeting?.joinUrl ?? findMeetingUrl(e.body?.content, e.location?.displayName), seriesKey: e.seriesMasterId ?? null, organizerEmail: e.organizer?.emailAddress?.address ?? null,
+    attendees: (e.attendees ?? []).filter((a: any) => a.emailAddress?.address).map((a: any) => ({ name: a.emailAddress?.name ?? null, email: String(a.emailAddress.address), status: a.status?.response ?? null })), link: e.webLink ?? null,
   }));
 }
 
@@ -56,7 +59,7 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
       for (const e of events) {
         if (!e.url) continue; // only meetings with a video link can have a bot
         const existing = await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, calendarEventId: e.id } });
-        const data = { title: e.title, scheduledAt: e.start, meetingUrl: e.url, seriesKey: e.seriesKey };
+        const data = { title: e.title, scheduledAt: e.start, meetingUrl: e.url, seriesKey: e.seriesKey, attendees: e.attendees as never, calendarUrl: e.link };
         if (existing) await db.meeting.update({ where: { id: existing.id }, data });
         else {
           const organizerId = members.find((u) => u.email?.toLowerCase() === e.organizerEmail?.toLowerCase())?.id;
