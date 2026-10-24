@@ -21,7 +21,7 @@ export const POST = handler(async (req: Request) => {
       include: { workspace: true },
     });
     if (!m) return { job: null };
-    const won = await db.meeting.updateMany({ where: { id: m.id, botClaimedAt: null }, data: { botClaimedAt: new Date(), status: "RECORDING" } });
+    const won = await db.meeting.updateMany({ where: { id: m.id, botClaimedAt: null }, data: { botClaimedAt: new Date(), status: "RECORDING", startedAt: new Date() } });
     if (!won.count) continue; // another worker got it
     const allowed = await botMinutesAllowed(m.workspaceId, m.workspace.plan);
     if (allowed <= 0) {

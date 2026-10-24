@@ -15,7 +15,8 @@ const body = z.object({ meetingId: z.string(), segments: z.array(seg).max(20000)
 export const POST = handler(async (req: Request) => {
   assertWorker(req);
   const b = body.parse(await req.json());
-  const m = await db.meeting.findFirst({ where: { id: b.meetingId, botProvider: "self", status: "RECORDING" } });
+  // A transcript that arrives after the watchdog gave up (slow transcription, network blip) still wins over "failed".
+  const m = await db.meeting.findFirst({ where: { id: b.meetingId, botProvider: "self", OR: [{ status: "RECORDING" }, ...(b.segments?.length ? [{ status: "FAILED" as const }] : [])] } });
   if (!m) throw new HttpError(404, "No such recording job");
   if (b.error || !b.segments?.length) {
     await db.meeting.update({ where: { id: m.id }, data: { status: "FAILED", error: b.error ?? "The bot recorded no speech." } });
@@ -23,7 +24,7 @@ export const POST = handler(async (req: Request) => {
     return { ok: true };
   }
   await saveTranscript(m.id, b.segments);
-  await db.meeting.update({ where: { id: m.id }, data: { status: "PROCESSING", source: "BOT", durationSec: Math.round(b.segments.at(-1)!.end), startedAt: m.botClaimedAt ?? m.startedAt } });
+  await db.meeting.update({ where: { id: m.id }, data: { status: "PROCESSING", error: null, source: "BOT", durationSec: Math.round(b.segments.at(-1)!.end) } });
   await dispatch("meeting/process", { meetingId: m.id });
   await audit(m.workspaceId, null, "bot.completed", "meeting", m.id, { segments: b.segments.length });
   return { ok: true };

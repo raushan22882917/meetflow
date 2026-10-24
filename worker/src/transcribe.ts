@@ -1,12 +1,44 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir, rm, mkdir } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
 import type { Segment } from "./api.js";
 
 /** Speech-to-text is Sarvam only: diarized, built for Hindi, Hinglish and Indian English. */
+const CHUNK_SEC = 50 * 60; // Sarvam batch handles about an hour per file; long meetings go in 50-minute pieces
+const CHUNK_BYTES = 18 * 1024 * 1024; // 32 kbps mp3 is ~14 MB/hour, so only recordings past ~75 min are split
+
 export async function transcribe(file: string): Promise<Segment[]> {
   const audio = await readFile(file);
   if (audio.length < 2000) return [];
   if (!process.env.SARVAM_API_KEY) throw new Error("Set SARVAM_API_KEY on the worker to transcribe recordings");
-  return sarvam(audio);
+  if (audio.length <= CHUNK_BYTES) return withRetry(() => sarvam(audio));
+  const dir = join(dirname(file), `chunks-${Date.now()}`);
+  await mkdir(dir, { recursive: true });
+  try {
+    await new Promise<void>((res, rej) => {
+      const p = spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", file, "-f", "segment", "-segment_time", String(CHUNK_SEC), "-c", "copy", join(dir, "part-%03d.mp3")], { stdio: "inherit" });
+      p.on("error", rej);
+      p.on("exit", (c) => (c === 0 ? res() : rej(new Error(`ffmpeg split exited ${c}`))));
+    });
+    const parts = (await readdir(dir)).filter((f) => f.endsWith(".mp3")).sort();
+    const out: Segment[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const segs = await withRetry(async () => sarvam(await readFile(join(dir, parts[i]))));
+      out.push(...segs.map((s) => ({ ...s, start: s.start + i * CHUNK_SEC, end: s.end + i * CHUNK_SEC })));
+    }
+    return out;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Sarvam hiccups (rate limits, 5xx, a failed job) are usually gone a minute later: retry before giving up on a recording. */
+async function withRetry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (e) { last = e; await new Promise((r) => setTimeout(r, 15_000 * (i + 1))); }
+  }
+  throw last;
 }
 
 /* ---------- Sarvam: batch job with diarization (create → upload → start → poll → download) ---------- */

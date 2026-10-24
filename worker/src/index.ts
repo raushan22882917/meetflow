@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, rm, readdir, stat } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
 import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
 import { chatResult, joinResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
@@ -88,20 +88,26 @@ async function runJob(job: Job) {
   quiet.stop();
   await rec.stop();
   await browser.close().catch(() => {});
+  let keep = false;
   try {
     if (nobodyCame) { await complete(job.meetingId, { error: `Nobody joined during the ${Math.round((job.waitMinutes ?? 20))} minutes the bot waited, so nothing was recorded.` }); return; }
     const segments = started ? await transcribe(file) : [];
     log(`[${job.meetingId}] transcribed ${segments.length} segments`);
     await complete(job.meetingId, segments.length ? { segments } : { error: "The bot recorded no speech." });
   } catch (e) {
-    await complete(job.meetingId, { error: `Transcription failed: ${(e as Error).message}` });
+    // Don't throw the recording away: keep it on the worker volume so it can be transcribed again by hand.
+    keep = true;
+    log(`[${job.meetingId}] transcription failed, audio kept at ${file}: ${(e as Error).message}`);
+    await complete(job.meetingId, { error: `Transcription failed, please try again later: ${(e as Error).message}`.slice(0, 480) }).catch((x) => log("complete failed:", (x as Error).message));
   } finally {
-    if (!process.env.KEEP_AUDIO) await rm(file, { force: true }); // don't retain recordings
+    if (!process.env.KEEP_AUDIO && !keep) await rm(file, { force: true }); // don't retain recordings
   }
 }
 
 async function main() {
   if (!process.env.WORKER_SECRET) throw new Error("WORKER_SECRET is required (same value as the app)");
+  // Recordings kept after a failed transcription are only worth holding for a week.
+  await readdir(DIR).then((fs) => Promise.all(fs.filter((f) => f.endsWith(".mp3")).map(async (f) => { if (Date.now() - (await stat(`${DIR}/${f}`)).mtimeMs > 7 * 86400_000) await rm(`${DIR}/${f}`, { force: true }); }))).catch(() => {});
   log(`worker up; polling ${process.env.ACTIONFLOW_URL ?? "http://localhost:3000"} every ${POLL_MS / 1000}s`);
   let stop = false;
   const halt = () => { stop = true; shuttingDown = true; };
