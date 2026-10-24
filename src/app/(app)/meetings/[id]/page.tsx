@@ -117,8 +117,8 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
             </div>
           ),
           full: (
-            <div className="max-w-3xl space-y-4">
-              <FullNotesPanel meetingId={m.id} notes={(m.fullNotes as Notes | null) ?? null} canGenerate={hasRole(ctx.role, "MEMBER")} hasTranscript={segs.length > 0} />
+            <div className="max-w-4xl space-y-4">
+              <FullNotesPanel meetingId={m.id} title={m.title} notes={(m.fullNotes as Notes | null) ?? null} canGenerate={hasRole(ctx.role, "MEMBER")} canEdit={hasRole(ctx.role, "MEMBER")} hasTranscript={segs.length > 0} />
               {decisions}
               {risksAndQuestions}
             </div>

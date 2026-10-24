@@ -43,6 +43,8 @@ export async function generateFullNotes(meetingId: string, workspaceId: string):
     if (!reply) throw new HttpError(501, "No AI model is configured");
     try {
       const notes = parseFullNotes(reply.text);
+      const prev = await db.meeting.findUnique({ where: { id: m.id }, select: { fullNotes: true } });
+      if (prev?.fullNotes) await db.noteVersion.create({ data: { meetingId: m.id, field: "fullNotes", content: JSON.stringify(prev.fullNotes) } }); // rewriting replaces the page; the old one stays in History
       await db.meeting.update({ where: { id: m.id }, data: { fullNotes: { ...notes, generatedAt: new Date().toISOString() } } });
       return notes;
     } catch (e) { last = e as Error; }
