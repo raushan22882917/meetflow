@@ -28,10 +28,20 @@ const waitFor = async (page: Page, sels: string[], timeout: number) => {
 };
 
 export async function join(page: Page, platform: Platform, o: Opts) {
-  await page.goto(meetingUrlFor(platform, o.url), { waitUntil: "domcontentloaded", timeout: 45_000 });
-  if (platform === "meet") await joinMeet(page, o);
-  else if (platform === "zoom") await joinZoom(page, o);
-  else await joinTeams(page, o);
+  // The join screen sometimes loads half-way (button missing, still checking the account): reload and try again before failing.
+  for (let attempt = 1; ; attempt++) {
+    await page.goto(meetingUrlFor(platform, o.url), { waitUntil: "domcontentloaded", timeout: 45_000 });
+    try {
+      if (platform === "meet") await joinMeet(page, o);
+      else if (platform === "zoom") await joinZoom(page, o);
+      else await joinTeams(page, o);
+      return;
+    } catch (e) {
+      const retryable = e instanceof JoinError && /^Could not (click|find)/.test(e.message);
+      if (!retryable || attempt >= 3) throw e;
+      await sleep(4000 * attempt);
+    }
+  }
 }
 
 /* ---------------- Google Meet ---------------- */
@@ -51,7 +61,9 @@ async function joinMeet(page: Page, o: Opts) {
       : "Google blocks anonymous guests for this meeting. Give the bot its own signed-in Google account (worker/README.md → \"Meet needs a signed-in bot account\").");
   await tryClick(page, ['[aria-label*="Turn off microphone" i]'], 800);
   // Camera stays on: the worker feeds a branded tile (logo + "Recording") as the bot's video.
-  if (!(await tryClick(page, JOIN, 5000))) throw new JoinError("Could not click Ask to join / Join now.");
+  // The button can take a few seconds to enable after the name is typed, and Meet shows "Checking..." first.
+  if (!(await waitFor(page, JOIN, 20_000)) || !(await tryClick(page, JOIN, 8000)))
+    throw new JoinError(`Could not click Ask to join / Join now. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
   await muteMic(page);
   await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent, "Control+Alt+c");
