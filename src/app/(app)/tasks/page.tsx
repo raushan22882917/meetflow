@@ -1,3 +1,5 @@
+import { FilterBar } from "@/components/filter-bar";
+import { dueRange, pick } from "@/lib/filters";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
@@ -11,16 +13,23 @@ import { IntegrationIcon } from "@/components/integration-icons";
 import { SyncButton } from "../calendar/sync-button";
 import { enabledCatalog } from "@/lib/integrations/enabled";
 
-export default async function Tasks({ searchParams }: { searchParams: { owner?: string; status?: string; meeting?: string; project?: string; filter?: string; view?: string; m?: string } }) {
+export default async function Tasks({ searchParams }: { searchParams: { owner?: string; status?: string; meeting?: string; project?: string; filter?: string; view?: string; m?: string; q?: string; priority?: string; due?: string } }) {
   const ctx = await requireCtx();
-  const { owner, status, meeting, project, filter } = searchParams;
+  const { owner, meeting, project } = searchParams;
+  const status = pick(searchParams.status, ["TODO", "IN_PROGRESS", "DONE"] as const);
+  const priority = pick(searchParams.priority, ["HIGH", "MEDIUM", "LOW"] as const);
+  const dueKey = searchParams.filter === "overdue" ? "overdue" : searchParams.due; // old ?filter=overdue links still work
+  const due = dueRange(dueKey);
+  const q = searchParams.q?.trim();
   const where = {
     workspaceId: ctx.workspace.id,
-    status: status ? (status as never) : { notIn: ["PENDING_REVIEW", "REJECTED"] as never },
+    status: dueKey === "overdue" && !status ? { in: ["TODO", "IN_PROGRESS"] as never } : status ?? { notIn: ["PENDING_REVIEW", "REJECTED"] as never },
+    ...(priority ? { priority } : {}),
+    ...(due === null ? { due: null } : due ? { due } : {}),
+    ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }, { ownerName: { contains: q, mode: "insensitive" as const } }] } : {}),
     ...(owner ? { ownerId: owner === "me" ? ctx.user.id : owner } : {}),
     ...(meeting ? { meetingId: meeting } : {}),
     ...(project ? { project } : {}),
-    ...(filter === "overdue" ? { due: { lt: new Date() }, status: { in: ["TODO", "IN_PROGRESS"] as never } } : {}),
   };
   const [tasks, members, meetings, projRows] = await Promise.all([
     db.task.findMany({ where, include: { meeting: { select: { title: true } }, links: true }, orderBy: [{ due: { sort: "asc", nulls: "last" } }], take: 500 }),
@@ -54,15 +63,16 @@ export default async function Tasks({ searchParams }: { searchParams: { owner?: 
           <span className="ml-auto"><SyncButton url="/api/integrations/sync" /></span>
         </div>
       )}
-      <form className="mb-4 flex flex-wrap gap-2 text-sm">
-        <select name="owner" defaultValue={owner ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All owners</option><option value="me">Me</option>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-        <select name="status" defaultValue={status ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">Open + done</option>{["TODO", "IN_PROGRESS", "DONE"].map((s) => <option key={s}>{s}</option>)}</select>
-        <select name="meeting" defaultValue={meeting ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All meetings</option>{meetings.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}</select>
-        {projects.length > 0 && <select name="project" defaultValue={project ?? ""} className="h-9 rounded-md border border-border px-2"><option value="">All projects</option>{projects.map((p) => <option key={p}>{p}</option>)}</select>}
-        <select name="view" defaultValue={searchParams.view ?? "board"} className="h-9 rounded-md border border-border px-2"><option value="board">Kanban</option><option value="table">Table</option><option value="calendar">Calendar</option></select>
-        <button className="h-9 rounded-md bg-primary px-3 text-primary-foreground">Filter</button>
-        <Link href="/tasks" className="self-center text-xs text-muted-foreground">Reset</Link>
-      </form>
+      <FilterBar resetKeys={["view"]} fields={[
+        { name: "q", type: "search", placeholder: "Search tasks…" },
+        { name: "owner", type: "select", label: "All owners", options: [{ value: "me", label: "Me" }, ...members.map((m) => ({ value: m.id, label: m.name ?? "Member" }))] },
+        { name: "status", type: "select", label: "Any status", options: [{ value: "TODO", label: "To do" }, { value: "IN_PROGRESS", label: "In progress" }, { value: "DONE", label: "Done" }] },
+        { name: "priority", type: "select", label: "Any priority", options: [{ value: "HIGH", label: "High" }, { value: "MEDIUM", label: "Medium" }, { value: "LOW", label: "Low" }] },
+        { name: "due", type: "select", label: "Any due date", options: [{ value: "overdue", label: "Overdue" }, { value: "today", label: "Due today" }, { value: "week", label: "Next 7 days" }, { value: "month", label: "Next 30 days" }, { value: "none", label: "No due date" }] },
+        { name: "meeting", type: "select", label: "All meetings", options: meetings.map((m) => ({ value: m.id, label: m.title })) },
+        ...(projects.length ? [{ name: "project", type: "select" as const, label: "All projects", options: projects.map((p) => ({ value: p, label: p })) }] : []),
+        { name: "view", type: "select", label: "Kanban", options: [{ value: "table", label: "Table" }, { value: "calendar", label: "Calendar" }] },
+      ]} />
       {searchParams.view === "calendar" ? <TaskCalendar tasks={tasks.map((t) => ({ id: t.id, title: t.title, due: t.due, status: t.status, owner: members.find((m) => m.id === t.ownerId)?.name ?? t.ownerName }))} tz={viewerTz(ctx.user.timezone)} month={searchParams.m} base={searchParams} /> : <TasksView
         view={searchParams.view === "table" ? "table" : "board"}
         canEdit={hasRole(ctx.role, "MEMBER")}
