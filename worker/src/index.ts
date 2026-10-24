@@ -1,8 +1,8 @@
 import { chromium } from "playwright-core";
 import { mkdir, rm } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
-import { detectPlatform, peopleLeaveReason } from "./platform.js";
-import { chatResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
+import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
+import { chatResult, joinResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 
@@ -21,7 +21,7 @@ async function runJob(job: Job) {
   if (!platform) return complete(job.meetingId, { error: "Unsupported meeting link (Zoom, Google Meet or Teams only)." });
   await mkdir(DIR, { recursive: true });
   const file = `${DIR}/${job.meetingId}.mp3`;
-  chatResult.posted = false; chatResult.reason = undefined;
+  chatResult.posted = false; chatResult.reason = undefined; joinResult.admittedAfterMs = 0;
   const rec = new Recorder(file);
   const quiet = new SilenceMonitor();
   log(`[${job.meetingId}] joining ${platform}: ${job.title}`);
@@ -55,7 +55,7 @@ async function runJob(job: Job) {
     // up to waitMinutes, and only applies the "everyone left" rule once somebody has actually been in the call.
     const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
     const joinedAt = Date.now();
-    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = false, reason = "time limit";
+    let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = humanLetBotIn(joinResult.admittedAfterMs), reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
       if (shuttingDown) { reason = "worker shutting down"; break; }

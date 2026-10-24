@@ -55,3 +55,6 @@ export function peopleLeaveReason(o: { state: PeopleState; othersSeen: boolean; 
   if (o.othersSeen) return o.aloneForMs >= o.aloneMs ? "everyone-left" : null;
   return o.waitedMs >= o.waitMs ? "nobody-joined" : null;
 }
+
+/** The bot sat in the lobby for more than a few seconds, so somebody in the call admitted it: people were there. */
+export const humanLetBotIn = (admittedAfterMs: number) => admittedAfterMs > 4000;

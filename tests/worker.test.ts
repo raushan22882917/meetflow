@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { peopleLeaveReason, isAlone, parseParticipantCount, detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
+import { humanLetBotIn, peopleLeaveReason, isAlone, parseParticipantCount, detectPlatform, meetingUrlFor, teamsLauncherUrl, zoomWebClientUrl } from "../worker/src/platform";
 import { botProvider, assertWorker } from "@/lib/bot";
 
 describe("worker platform helpers", () => {
@@ -72,5 +72,17 @@ describe("bot waits for people", () => {
   it("never leaves on this rule while people are present or the head-count is unknown", () => {
     expect(peopleLeaveReason({ ...base, state: "others", othersSeen: true, aloneForMs: 0, waitedMs: 9e9 })).toBeNull();
     expect(peopleLeaveReason({ ...base, state: "unknown", othersSeen: false, aloneForMs: 9e9, waitedMs: 9e9 })).toBeNull();
+  });
+});
+
+describe("who let the bot in", () => {
+  it("a lobby wait means a person was in the call; an instant entry (invited guest) does not", () => {
+    expect(humanLetBotIn(137_000)).toBe(true);
+    expect(humanLetBotIn(1_200)).toBe(false);
+  });
+  it("so if that person leaves right away the bot leaves 60s later instead of waiting 20 minutes", () => {
+    const o = { state: "alone" as const, aloneForMs: 61_000, waitedMs: 70_000, aloneMs: 60_000, waitMs: 20 * 60_000 };
+    expect(peopleLeaveReason({ ...o, othersSeen: humanLetBotIn(137_000) })).toBe("everyone-left");
+    expect(peopleLeaveReason({ ...o, othersSeen: humanLetBotIn(1_200) })).toBeNull();
   });
 });

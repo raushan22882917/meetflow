@@ -99,10 +99,14 @@ async function joinTeams(page: Page, o: Opts) {
 export const teamsEnded = async (page: Page) => !(await waitFor(page, TEAMS_IN, 1000));
 
 /* ---------------- shared ---------------- */
+/** How long the bot waited to get in. A long wait means a person was in the call and let it in. */
+export const joinResult = { admittedAfterMs: 0 };
+
 async function admitted(page: Page, inMeeting: string[], fatalText: string[], timeout: number, alsoOk: string[] = []) {
-  const end = Date.now() + timeout;
+  const start = Date.now();
+  const end = start + timeout;
   while (Date.now() < end) {
-    if (await waitFor(page, [...inMeeting, ...alsoOk], 700)) return;
+    if (await waitFor(page, [...inMeeting, ...alsoOk], 700)) { joinResult.admittedAfterMs = Date.now() - start; return; }
     const txt = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
     for (const f of fatalText) if (txt.includes(f.toLowerCase())) throw new JoinError(`Join blocked: "${f}"`);
   }
