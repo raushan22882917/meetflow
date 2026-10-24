@@ -34,6 +34,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
     include: { tasks: { orderBy: { createdAt: "asc" }, include: { owner: true } }, decisions: true },
   });
   if (!m) notFound();
+  const botAnswers = await db.auditLog.findMany({ where: { workspaceId: ctx.workspace.id, entity: "meeting", entityId: m.id, action: "bot.answered" }, orderBy: { createdAt: "asc" }, take: 60 });
   const notice = await db.auditLog.findFirst({ where: { workspaceId: ctx.workspace.id, entity: "meeting", entityId: m.id, action: "bot.notice_failed" }, orderBy: { createdAt: "desc" } });
   const segs = await loadSegments(m.id);
   const q = searchParams.q?.toLowerCase();
@@ -74,6 +75,12 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       {m.error && (m.error === "The bot recorded no speech."
         ? <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">Nothing to transcribe: the bot did not hear anyone speak. This happens when nobody joined, or the meeting was stopped before anyone talked. Send the bot to a new meeting from Calendar or Join now.</p>
         : <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>)}
+      {botAnswers.length > 0 && (
+        <details className="mb-4 rounded-md border border-border bg-muted/20 p-3 text-sm">
+          <summary className="cursor-pointer font-medium">The bot answered {botAnswers.length} question{botAnswers.length === 1 ? "" : "s"} in the chat</summary>
+          <ul className="mt-3 space-y-3">{botAnswers.map((a) => { const x = a.meta as { question?: string; answer?: string; asker?: string | null }; return <li key={a.id}><div className="text-muted-foreground">{x.asker ? `${x.asker}: ` : ""}{x.question}</div><div>{x.answer}</div></li>; })}</ul>
+        </details>
+      )}
       <MeetingMeta m={m} />
       <MeetingTabs
         initial={searchParams.q || searchParams.t ? "transcript" : "quick"}

@@ -112,8 +112,25 @@ model VerificationToken {
 }
 
 // ---------- Tenancy ----------
+/// Files the workspace shares with the bot so it can answer questions in the meeting chat. Text is encrypted at rest.
+model KnowledgeDoc {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  name         String
+  kind         String // pdf | pptx | docx | text
+  sizeBytes    Int
+  chars        Int
+  text         String   @db.Text // encrypted extracted text
+  uploadedById String?
+  createdAt    DateTime @default(now())
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
 model Workspace {
   id        String   @id @default(cuid())
+  knowledge KnowledgeDoc[]
   name      String
   slug      String   @unique
   plan      Plan     @default(FREE)

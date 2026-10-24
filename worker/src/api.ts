@@ -1,4 +1,4 @@
-export type Job = { meetingId: string; url: string; title: string; botName: string; consentMessage: string; maxMinutes: number; waitMinutes?: number };
+export type Job = { meetingId: string; url: string; title: string; botName: string; consentMessage: string; maxMinutes: number; waitMinutes?: number; answerChat?: boolean };
 export type Segment = { speaker: string; text: string; start: number; end: number };
 
 const base = () => (process.env.ACTIONFLOW_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -36,4 +36,15 @@ export async function reportNote(meetingId: string, note: string) {
   try {
     await fetch(`${base()}/api/worker/note`, { method: "POST", headers: { ...hdr(), "content-type": "application/json" }, body: JSON.stringify({ meetingId, note }) });
   } catch { /* best effort */ }
+}
+
+/** Ask the app to answer a chat question from the shared files. null = stay quiet (not covered, or answering is off). Never throws. */
+export async function answerQuestion(meetingId: string, question: string, asker: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${base()}/api/worker/answer`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, question, asker }) });
+    if (!r.ok) return null;
+    return (await r.json()).answer ?? null;
+  } catch {
+    return null;
+  }
 }

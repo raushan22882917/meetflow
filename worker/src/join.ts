@@ -3,6 +3,13 @@ import { isAlone, meetingUrlFor, parseParticipantCount, type Platform } from "./
 
 export class JoinError extends Error {}
 
+/** Where each platform keeps its chat button and message box. */
+const CHAT: Record<Platform, { open: string[]; input: string[]; shortcut?: string }> = {
+  meet: { open: ['button[aria-label*="Chat with everyone" i]'], input: ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], shortcut: "Control+Alt+c" },
+  zoom: { open: ['button[aria-label*="chat" i]', 'button:has-text("Chat")'], input: ['div[aria-label*="message" i][contenteditable]', "textarea.chat-box__chat-textarea", 'textarea[placeholder*="Type message" i]'], shortcut: undefined },
+  teams: { open: ["button#chat-button", '[data-tid="chat-button"]'], input: ['[data-tid="ckeditor"]', 'div[role="textbox"]'], shortcut: undefined },
+};
+
 type Opts = { url: string; name: string; consent: string; admitTimeoutMs: number; signedIn?: boolean };
 
 /**
@@ -66,7 +73,7 @@ async function joinMeet(page: Page, o: Opts) {
     throw new JoinError(`Could not click Ask to join / Join now. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
   await muteMic(page);
-  await sendChat(page, ['button[aria-label*="Chat with everyone" i]'], ['textarea[aria-label*="Send a message" i]', 'textarea[placeholder*="Send a message" i]'], o.consent, "Control+Alt+c");
+  await sendChat(page, CHAT.meet.open, CHAT.meet.input, o.consent, CHAT.meet.shortcut);
 }
 export const meetEnded = async (page: Page) => {
   // Redirected away from the call (landing page / home / feedback screen)?
@@ -88,7 +95,7 @@ async function joinZoom(page: Page, o: Opts) {
   await admitted(page, ZOOM_IN, ["meeting has been ended", "invalid meeting", "Meeting passcode"], o.admitTimeoutMs, ['text=/Join Audio by Computer/i']);
   await tryClick(page, ['button:has-text("Join Audio by Computer")', "button.join-audio-by-voip__join-btn"], 5000);
   await tryClick(page, ['button[aria-label*="mute" i]'], 800);
-  await sendChat(page, ['button[aria-label*="chat" i]', 'button:has-text("Chat")'], ['div[aria-label*="message" i][contenteditable]', "textarea.chat-box__chat-textarea", 'textarea[placeholder*="Type message" i]'], o.consent);
+  await sendChat(page, CHAT.zoom.open, CHAT.zoom.input, o.consent);
 }
 export const zoomEnded = async (page: Page) => {
   const t = await page.locator("body").innerText().catch(() => "");
@@ -106,7 +113,7 @@ async function joinTeams(page: Page, o: Opts) {
   await tryClick(page, ['[data-tid="toggle-video"]', '[aria-label*="Turn camera off" i]'], 800);
   if (!(await tryClick(page, ['[data-tid="prejoin-join-button"]', 'button:has-text("Join now")'], 5000))) throw new JoinError("Could not click Join now.");
   await admitted(page, TEAMS_IN, ["can't join this meeting", "Meeting not found"], o.admitTimeoutMs);
-  await sendChat(page, ['button#chat-button', '[data-tid="chat-button"]'], ['[data-tid="ckeditor"]', 'div[role="textbox"]'], o.consent);
+  await sendChat(page, CHAT.teams.open, CHAT.teams.input, o.consent);
 }
 export const teamsEnded = async (page: Page) => !(await waitFor(page, TEAMS_IN, 1000));
 
@@ -146,7 +153,7 @@ export const chatResult: { posted: boolean; reason?: string } = { posted: false 
  * blind click can also close a panel that is already open, so: wait for the UI to settle, check for the input first, and only
  * then (re)open the panel, retrying a few times (button click, then the Meet keyboard shortcut).
  */
-async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string, shortcut?: string) {
+async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string, shortcut?: string, track = true): Promise<boolean> {
   const INPUTS = [...inputSel, 'textarea[aria-label*="message" i]', 'textarea[placeholder*="message" i]', '[contenteditable="true"][aria-label*="message" i]'];
   try {
     await sleep(3000);
@@ -164,9 +171,11 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       const boxes = await page.$$eval("textarea,[contenteditable=true],input[type=text]", (els) => els.map((e) => `${e.tagName}:${e.getAttribute("aria-label") ?? e.getAttribute("placeholder") ?? ""}`).slice(0, 10)).catch(() => []);
       const note = (await page.locator("body").innerText().catch(() => "")).match(/chat[^\n]{0,60}(turned off|disabled|not available)[^\n]{0,40}/i)?.[0];
       const bodyText = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
+      if (!track) return false;
       chatResult.posted = false;
       chatResult.reason = /chat isn.t available|chat is (turned )?off|chat has been (turned )?off|chat is disabled/.test(bodyText) ? "chat is turned off in this meeting" : "the chat box could not be found";
-      return console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
+      console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
+      return false;
     }
     await page.click(sel);
     const lines = text.split("\n");
@@ -175,11 +184,38 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       if (i < lines.length - 1) await page.keyboard.press("Shift+Enter"); // new line inside one message
     }
     await page.keyboard.press("Enter");
-    chatResult.posted = true;
-    console.log("[chat] consent notice posted");
+    if (track) { chatResult.posted = true; console.log("[chat] consent notice posted"); }
+    return true;
   } catch (e) {
     console.warn("[chat] failed:", (e as Error).message);
+    return false;
   }
+}
+
+/** Post a message in the meeting chat (used for answers). */
+export const postChat = (platform: Platform, page: Page, text: string) => sendChat(page, CHAT[platform].open, CHAT[platform].input, text, CHAT[platform].shortcut, false);
+
+/** Messages currently shown in the chat panel, oldest first. Opens the panel when it is closed. Selectors are isolated here. */
+export async function readChat(platform: Platform, page: Page): Promise<{ id: string; sender: string; text: string }[]> {
+  const read = () => page.evaluate((p) => {
+    const text = (n: Element) => ((n as HTMLElement).innerText ?? "").trim();
+    if (p === "meet") {
+      return Array.from(document.querySelectorAll("[data-message-id]")).map((n) => ({
+        id: n.getAttribute("data-message-id") ?? "",
+        sender: n.closest("[data-sender-name]")?.getAttribute("data-sender-name") ?? "",
+        text: text(n.querySelector('[jsname="dTKtvb"]') ?? n),
+      }));
+    }
+    const sel = p === "zoom" ? '[class*="chat-message__text"], .chat-item__chat-info-content' : '[data-tid="chat-pane-message"], [data-tid="message-body"]';
+    return Array.from(document.querySelectorAll(sel)).map((n, i) => ({ id: `${i}`, sender: "", text: text(n) }));
+  }, platform).catch(() => []);
+  let msgs = await read();
+  if (!msgs.length && !(await waitFor(page, [...CHAT[platform].input], 300))) {
+    await tryClick(page, [...CHAT[platform].open], 1500); // panel got closed: reopen it so new messages render
+    await sleep(800);
+    msgs = await read();
+  }
+  return msgs.filter((m) => m.text);
 }
 
 /** Click Leave so the bot disappears from the participant list instead of hanging around. Never throws. */

@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdir, rm, readdir, stat } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
 import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
+import { ChatAnswerer } from "./chatbot.js";
 import { chatResult, joinResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
@@ -55,6 +56,7 @@ async function runJob(job: Job) {
     // up to waitMinutes, and only applies the "everyone left" rule once somebody has actually been in the call.
     const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
     const joinedAt = Date.now();
+    const answerer = job.answerChat ? new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log) : null;
     let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = humanLetBotIn(joinResult.admittedAfterMs), reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
@@ -65,6 +67,7 @@ async function runJob(job: Job) {
       if (state === "others") { othersSeen = true; aloneSince = 0; }
       const waiting = state === "alone" && !othersSeen; // nobody has come yet: wait, don't give up
       if (!waiting && quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      if (answerer && !waiting) await answerer.tick().catch((e) => log("chat answer error:", (e as Error).message));
       if (platform === "meet" && Date.now() - lastMuteCheck > 60_000) { lastMuteCheck = Date.now(); await muteMic(page).catch(() => false); }
       if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")} ${waiting ? "(waiting for people)" : ""}`); }
       if (state === "alone") aloneSince ||= Date.now(); else aloneSince = 0;
