@@ -71,7 +71,9 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
       {notice && <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">{(notice.meta as { note?: string }).note} The bot's video tile still shows that it is recording. Tell attendees yourself, or turn chat on in Meet's host controls and the notice will be posted next time.</p>}
       <Lifecycle status={m.status} hasTranscript={segs.length > 0} fromBot={m.source === "BOT" || !!m.botProvider} />
       {m.status === "RECORDING" && <p className="mb-4 text-sm text-muted-foreground">The bot is in the call. When the meeting ends it leaves on its own, then the transcript appears here and tasks are extracted automatically. This page updates live.</p>}
-      {m.error && <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>}
+      {m.error && (m.error === "The bot recorded no speech."
+        ? <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">Nothing to transcribe: the bot did not hear anyone speak. This happens when nobody joined, or the meeting was stopped before anyone talked. Send the bot to a new meeting from Calendar or Join now.</p>
+        : <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>)}
       <MeetingMeta m={m} />
       <MeetingTabs
         initial={searchParams.q || searchParams.t ? "transcript" : "quick"}
