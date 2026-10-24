@@ -7,7 +7,7 @@ import { emailTransport } from "@/lib/comms/email";
 import { requireCtx } from "@/lib/session";
 import { parseSettings } from "@/lib/settings";
 import { PageHeader } from "@/components/page-header";
-import { botAccountEmail } from "@/lib/calendar";
+import { botEmailFor } from "@/lib/bot-account";
 import { SettingsNav } from "./settings-nav";
 import { SettingsForm } from "./settings-form";
 
@@ -17,7 +17,7 @@ export default async function Settings() {
   const used = await db.meeting.aggregate({ where: { workspaceId: ctx.workspace.id, createdAt: { gte: since } }, _sum: { aiTokens: true }, _count: true });
   const cal = await db.integration.findFirst({ where: { workspaceId: ctx.workspace.id, provider: "google-calendar" }, select: { config: true } });
   const calScope = String((cal?.config as { scope?: string } | null)?.scope ?? "");
-  const botAccess = { email: botAccountEmail() || null, calendar: !!cal, canInvite: calScope.includes("calendar.events") };
+  const botAccess = { email: (await botEmailFor(ctx.workspace.id)) || null, own: !!(await db.botAccount.findUnique({ where: { workspaceId: ctx.workspace.id }, select: { workspaceId: true } })), calendar: !!cal, canInvite: calScope.includes("calendar.events") };
   const me = await db.user.findUniqueOrThrow({ where: { id: ctx.user.id } });
   return (
     <>

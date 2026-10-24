@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { botStateFor } from "@/lib/bot-account";
 import { db } from "@/lib/db";
 import { handler } from "@/lib/api";
 import { assertWorker, markWorkerSeen } from "@/lib/bot";
@@ -38,6 +39,7 @@ export const POST = handler(async (req: Request) => {
         consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
         maxMinutes: allowed,
         waitMinutes: parseSettings(m.workspace.settings).botWaitMinutes,
+        googleState: await botStateFor(m.workspaceId),
         answerChat: PLANS[m.workspace.plan].knowledgeDocs > 0 && (() => { const mode = replyModeFor(m, parseSettings(m.workspace.settings).botAnswerChat); return mode === "any" || (mode === "files" && docs > 0); })(),
       },
     };

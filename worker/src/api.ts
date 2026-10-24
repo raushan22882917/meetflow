@@ -1,4 +1,4 @@
-export type Job = { meetingId: string; url: string; title: string; botName: string; consentMessage: string; maxMinutes: number; waitMinutes?: number; answerChat?: boolean };
+export type Job = { meetingId: string; url: string; title: string; botName: string; consentMessage: string; maxMinutes: number; waitMinutes?: number; answerChat?: boolean; googleState?: unknown };
 export type Segment = { speaker: string; text: string; start: number; end: number };
 
 const base = () => (process.env.ACTIONFLOW_URL ?? "http://localhost:3000").replace(/\/$/, "");

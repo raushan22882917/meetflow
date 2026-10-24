@@ -1,4 +1,5 @@
 "use client";
+import { BotAccountPanel } from "./bot-account-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -9,7 +10,7 @@ import type { WorkspaceSettings } from "@/lib/settings";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function SettingsForm({ botAccess, ai, initial, isAdmin, plan, me }: { botAccess: { email: string | null; calendar: boolean; canInvite: boolean }; ai: { provider: "claude" | "sarvam" | null; model: string; stt: "sarvam" | null; bot: "recall" | "self" | null; email: "smtp" | "resend" | null; tokens: number; meetings: number }; initial: WorkspaceSettings; isAdmin: boolean; plan: string; me: { timezone: string; phone: string } }) {
+export function SettingsForm({ botAccess, ai, initial, isAdmin, plan, me }: { botAccess: { email: string | null; own: boolean; calendar: boolean; canInvite: boolean }; ai: { provider: "claude" | "sarvam" | null; model: string; stt: "sarvam" | null; bot: "recall" | "self" | null; email: "smtp" | "resend" | null; tokens: number; meetings: number }; initial: WorkspaceSettings; isAdmin: boolean; plan: string; me: { timezone: string; phone: string } }) {
   const [profile, setProfile] = useState(me);
   const [pmsg, setPmsg] = useState("");
   const [mail, setMail] = useState("");
@@ -69,8 +70,9 @@ export function SettingsForm({ botAccess, ai, initial, isAdmin, plan, me }: { bo
           <div className="text-sm font-medium">Bot access</div>
           <div className={row}><Label>Wait for people to arrive (minutes)</Label><Input className="w-24" type="number" min={1} max={120} value={s.botWaitMinutes} onChange={(e) => set("botWaitMinutes", Math.max(1, Math.min(120, +e.target.value || 20)))} /></div>
           <p className="-mt-1 text-xs text-muted-foreground">The bot can join before anyone else, so notes start even if people are busy. It leaves if nobody shows up in this time, and 60 seconds after everyone has left.</p>
+          <BotAccountPanel email={botAccess.email} own={botAccess.own} isAdmin={isAdmin} />
           <label className={row}><span>Bot answers questions in the meeting chat<span className="block text-xs text-muted-foreground">Answers only from the files you share under Knowledge → Shared files, in one to three sentences. If the files don't cover a question it stays quiet. Needs Pro.</span></span><input type="checkbox" disabled={!isAdmin} checked={s.botAnswerChat} onChange={(e) => set("botAnswerChat", e.target.checked)} /></label>
-          <label className={row}><span>Let the bot invite itself to my meetings{!botAccess.email && <span className="block text-xs text-muted-foreground">Not available yet: the bot's Google account is not set on the server.</span>}</span><input type="checkbox" disabled={!botAccess.email || !isAdmin} checked={s.botSelfInvite} onChange={(e) => set("botSelfInvite", e.target.checked)} /></label>
+          <label className={row}><span>Let the bot invite itself to my meetings{!botAccess.email && <span className="block text-xs text-muted-foreground">Set the bot's Google account above first.</span>}</span><input type="checkbox" disabled={!botAccess.email || !isAdmin} checked={s.botSelfInvite} onChange={(e) => set("botSelfInvite", e.target.checked)} /></label>
           {s.botSelfInvite && botAccess.email && (
             <div className="space-y-2 rounded-md border border-border p-3 text-xs text-muted-foreground">
               <p>With your approval, Notemaker adds <b className="text-foreground">{botAccess.email}</b> as a guest to meetings you organise and have turned the bot on for. No email is sent to anyone, and Google lets the bot in without the host admitting it. Only meetings you organise are changed.</p>

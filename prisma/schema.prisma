@@ -112,6 +112,15 @@ model VerificationToken {
 }
 
 // ---------- Tenancy ----------
+/// The Google account the bot signs in with for this workspace (set from Settings, no server changes needed). The saved browser session is encrypted.
+model BotAccount {
+  workspaceId String   @id
+  email       String
+  state       String   @db.Text // encrypted Playwright storage state (JSON)
+  updatedAt   DateTime @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
 /// Files the workspace shares with the bot so it can answer questions in the meeting chat. Text is encrypted at rest.
 model KnowledgeDoc {
   id           String   @id @default(cuid())
@@ -130,6 +139,7 @@ model KnowledgeDoc {
 
 model Workspace {
   id        String   @id @default(cuid())
+  botAccount BotAccount?
   knowledge KnowledgeDoc[]
   name      String
   slug      String   @unique

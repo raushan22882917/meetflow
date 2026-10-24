@@ -1,3 +1,4 @@
+import { botEmailFor } from "./bot-account";
 import type { Integration } from "@prisma/client";
 import { db } from "./db";
 import { api, env } from "./integrations/http";
@@ -48,8 +49,8 @@ export const calendarRefresh: Record<string, NonNullable<PMAdapter["refresh"]>> 
 export const botAccountEmail = () => (process.env.BOT_ACCOUNT_EMAIL ?? "").trim().toLowerCase();
 
 /** Add the bot's Google account as a guest (no emails sent), so Meet lets it in without the host admitting it. */
-export async function inviteBotToEvent(token: string, eventId: string, existing: Attendee[], f: typeof fetch = fetch) {
-  const bot = botAccountEmail();
+export async function inviteBotToEvent(token: string, eventId: string, existing: Attendee[], f: typeof fetch = fetch, botEmail = botAccountEmail()) {
+  const bot = botEmail;
   const attendees = [...existing.map((a) => ({ email: a.email, ...(a.name ? { displayName: a.name } : {}) })), { email: bot, displayName: "Notemaker Bot" }];
   await api(f, `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`, { method: "PATCH", token, json: { attendees } });
 }
@@ -64,6 +65,7 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
       const events = i.provider === "google-calendar" ? await googleEvents(ctx.tokens.accessToken, f) : await outlookEvents(ctx.tokens.accessToken, f);
       const cal = parseSettings(i.workspace.settings);
       const defaultOn = cal.botDefaultOn;
+      const botEmail = (await botEmailFor(i.workspaceId)) || botAccountEmail();
       const members = await db.user.findMany({ where: { memberships: { some: { workspaceId: i.workspaceId } } }, select: { id: true, email: true } });
       for (const e of events) {
         if (!e.url) continue; // only meetings with a video link can have a bot
@@ -80,12 +82,12 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
         }
         upserted++;
         // With the user's approval (workspace setting + the extra calendar permission), add the bot as a guest on meetings it will attend.
-        const bot = botAccountEmail();
+        const bot = botEmail;
         const scope = String((i.config as { scope?: string } | null)?.scope ?? "");
         if (cal.botSelfInvite && bot && e.organizerSelf && scope.includes("calendar.events") && !e.attendees.some((a) => a.email.toLowerCase() === bot)) {
           const m = await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, calendarEventId: e.id }, select: { botEnabled: true } });
           if (m?.botEnabled) {
-            try { await inviteBotToEvent(ctx.tokens.accessToken, e.id, e.attendees, f); invited++; }
+            try { await inviteBotToEvent(ctx.tokens.accessToken, e.id, e.attendees, f, botEmail); invited++; }
             catch (err) { console.warn("[calendar] could not invite bot", (err as Error).message.slice(0, 160)); }
           }
         }

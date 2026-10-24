@@ -36,7 +36,7 @@ async function runJob(job: Job) {
   let nobodyCame = false;
   try {
     // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
-    const state = process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined;
+    const state = job.googleState ?? (process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state, userAgent: process.env.BOT_USER_AGENT });
     const page = await ctx.newPage();
     try {
