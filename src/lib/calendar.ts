@@ -68,6 +68,8 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
       for (const e of events) {
         if (!e.url) continue; // only meetings with a video link can have a bot
         const existing = await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, calendarEventId: e.id } });
+        // The same Meet link can arrive as a second calendar event (a copy on a teammate's calendar, a re-created invite). Never track it twice.
+        if (!existing && (await db.meeting.findFirst({ where: { workspaceId: i.workspaceId, meetingUrl: { startsWith: e.url.split("?")[0] }, scheduledAt: { gte: new Date(e.start.getTime() - 12 * 3600_000), lte: new Date(e.start.getTime() + 12 * 3600_000) }, status: { in: ["SCHEDULED", "RECORDING", "PROCESSING", "REVIEW", "DONE"] } }, select: { id: true } }))) continue;
         const data = { title: e.title, scheduledAt: e.start, meetingUrl: e.url, seriesKey: e.seriesKey, attendees: e.attendees as never, calendarUrl: e.link };
         if (existing) await db.meeting.update({ where: { id: existing.id }, data });
         else {
