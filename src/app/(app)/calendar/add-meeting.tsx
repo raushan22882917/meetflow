@@ -1,4 +1,5 @@
 "use client";
+import { ReplyControls, replyToApi, type Reply } from "@/components/reply-controls";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Plus, X } from "lucide-react";
@@ -28,13 +29,13 @@ export function AddOnDay({ date }: { date: string }) {
 
 function ScheduleForm({ date, onDone }: { date?: string; onDone: () => void }) {
   const router = useRouter();
-  const [f, setF] = useState({ title: "", date: date ?? today(), time: date ? "09:00" : nextSlot(), url: "", type: "general", bot: true });
+  const [f, setF] = useState({ title: "", date: date ?? today(), time: date ? "09:00" : nextSlot(), url: "", type: "general", bot: true, reply: { mode: "default", notes: "" } as Reply });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setErr("");
-    const r = await fetch("/api/meetings/schedule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: f.title, scheduledAt: new Date(`${f.date}T${f.time}`).toISOString(), meetingUrl: f.url.trim(), type: f.type, botEnabled: f.bot }) });
+    const r = await fetch("/api/meetings/schedule", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: f.title, scheduledAt: new Date(`${f.date}T${f.time}`).toISOString(), meetingUrl: f.url.trim(), type: f.type, botEnabled: f.bot, ...replyToApi(f.reply) }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(j.error ?? "Could not schedule the meeting.");
@@ -52,6 +53,7 @@ function ScheduleForm({ date, onDone }: { date?: string; onDone: () => void }) {
       <div><Label>Video link (Meet, Zoom or Teams)</Label><Input type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://meet.google.com/abc-defg-hij" /></div>
       <div><Label>Meeting type</Label><Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{Object.entries(TEMPLATES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></div>
       <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-0.5" checked={f.bot && !!f.url.trim()} disabled={!f.url.trim()} onChange={(e) => setF({ ...f, bot: e.target.checked })} /><span>Send the bot to take notes<span className="block text-xs text-muted-foreground">{f.url.trim() ? "It joins at the start time and waits for people if it arrives first." : "Add a video link to turn this on."}</span></span></label>
+      {f.bot && !!f.url.trim() && <ReplyControls value={f.reply} onChange={(reply) => setF({ ...f, reply })} />}
       {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
       <Button disabled={busy || !f.title.trim()} className="w-full">{busy ? "Saving…" : "Add to calendar"}</Button>
     </form>

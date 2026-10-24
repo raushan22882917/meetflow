@@ -44,3 +44,14 @@ describe("chat question detection", () => {
   it.each(["What is the price of Pro?", "kya refund milta hai", "pricing kitna hai?", "क्या यह फ्री है", "can you share the deck", "@Notemaker what is the refund policy", "How do I invite my team"])("treats %s as a question", (q) => expect(isQuestion(q)).toBe(true));
   it.each(["hello everyone", "thanks!", "good morning", "ok", "I agree with that point", "+1"])("ignores %s", (q) => expect(isQuestion(q)).toBe(false));
 });
+
+import { replyModeFor } from "../src/lib/knowledge";
+describe("reply mode", () => {
+  it("meeting setting wins, otherwise the workspace default", () => {
+    expect(replyModeFor({ botReply: "any" }, false)).toBe("any");
+    expect(replyModeFor({ botReply: "off" }, true)).toBe("off");
+    expect(replyModeFor({ botReply: null }, true)).toBe("files");
+    expect(replyModeFor({ botReply: null }, false)).toBe("off");
+    expect(replyModeFor({ botReply: "junk" }, true)).toBe("files");
+  });
+});

@@ -4,7 +4,7 @@ import { handler } from "@/lib/api";
 import { assertWorker } from "@/lib/bot";
 import { parseSettings } from "@/lib/settings";
 import { PLANS } from "@/lib/plans";
-import { answerFromKnowledge } from "@/lib/knowledge";
+import { answerFromKnowledge, replyModeFor } from "@/lib/knowledge";
 import { audit } from "@/lib/audit";
 
 export const maxDuration = 60;
@@ -16,11 +16,12 @@ export const POST = handler(async (req: Request) => {
   assertWorker(req);
   const b = body.parse(await req.json());
   const m = await db.meeting.findFirst({ where: { id: b.meetingId, botProvider: "self", status: "RECORDING" }, include: { workspace: true } });
-  if (!m || !parseSettings(m.workspace.settings).botAnswerChat || !PLANS[m.workspace.plan].knowledgeDocs) return { answer: null };
+  const mode = m ? replyModeFor(m, parseSettings(m.workspace.settings).botAnswerChat) : "off";
+  if (!m || mode === "off" || !PLANS[m.workspace.plan].knowledgeDocs) return { answer: null };
   const asked = await db.auditLog.count({ where: { entityId: m.id, action: "bot.answered" } });
   if (asked >= MAX_PER_MEETING) return { answer: null };
-  const r = await answerFromKnowledge(m.workspaceId, m.title, b.question);
+  const r = await answerFromKnowledge(m.workspaceId, m.title, b.question, { mode, notes: m.botReplyNotes });
   if (!r) return { answer: null };
   await audit(m.workspaceId, null, "bot.answered", "meeting", m.id, { question: b.question.slice(0, 300), answer: r.text, source: r.source, asker: b.asker ?? null });
-  return { answer: `${r.text} (from ${r.source})` };
+  return { answer: r.source ? `${r.text} (from ${r.source})` : r.text };
 });

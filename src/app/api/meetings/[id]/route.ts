@@ -7,7 +7,7 @@ import { startBot, stopBot } from "@/lib/bot";
 import { audit } from "@/lib/audit";
 import { buildAgenda } from "@/lib/agenda";
 
-const patch = z.object({ botEnabled: z.boolean().optional(), title: z.string().min(1).max(200).optional(), type: z.string().max(50).optional() });
+const patch = z.object({ botEnabled: z.boolean().optional(), title: z.string().min(1).max(200).optional(), type: z.string().max(50).optional(), botReply: z.enum(["off", "files", "any"]).nullable().optional(), botReplyNotes: z.string().max(600).nullable().optional() });
 
 export const PATCH = handler(async (req: Request, { params }: { params: { id: string } }) => {
   const ctx = await apiCtx("MEMBER");

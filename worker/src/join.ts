@@ -195,6 +195,7 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
 /** Post a message in the meeting chat (used for answers). */
 export const postChat = (platform: Platform, page: Page, text: string) => sendChat(page, CHAT[platform].open, CHAT[platform].input, text, CHAT[platform].shortcut, false);
 
+let lastReopen = 0;
 /** Messages currently shown in the chat panel, oldest first. Opens the panel when it is closed. Selectors are isolated here. */
 export async function readChat(platform: Platform, page: Page): Promise<{ id: string; sender: string; text: string }[]> {
   const read = () => page.evaluate((p) => {
@@ -210,7 +211,8 @@ export async function readChat(platform: Platform, page: Page): Promise<{ id: st
     return Array.from(document.querySelectorAll(sel)).map((n, i) => ({ id: `${i}`, sender: "", text: text(n) }));
   }, platform).catch(() => []);
   let msgs = await read();
-  if (!msgs.length && !(await waitFor(page, [...CHAT[platform].input], 300))) {
+  if (!msgs.length && Date.now() - lastReopen > 30_000 && !(await waitFor(page, [...CHAT[platform].input], 300))) {
+    lastReopen = Date.now();
     await tryClick(page, [...CHAT[platform].open], 1500); // panel got closed: reopen it so new messages render
     await sleep(800);
     msgs = await read();

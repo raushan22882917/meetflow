@@ -4,6 +4,7 @@ import { handler } from "@/lib/api";
 import { assertWorker, markWorkerSeen } from "@/lib/bot";
 import { botMinutesAllowed } from "@/lib/usage";
 import { consentText } from "@/lib/bot/consent";
+import { replyModeFor } from "@/lib/knowledge";
 import { PLANS } from "@/lib/plans";
 import { parseSettings } from "@/lib/settings";
 
@@ -29,6 +30,7 @@ export const POST = handler(async (req: Request) => {
       await db.meeting.update({ where: { id: m.id }, data: { status: "FAILED", error: "The bot did not join: this month's recording hours on your plan are used up. Upgrade to record more." } });
       continue;
     }
+    const docs = await db.knowledgeDoc.count({ where: { workspaceId: m.workspaceId } });
     return {
       job: {
         meetingId: m.id, url: m.meetingUrl, title: m.title,
@@ -36,7 +38,7 @@ export const POST = handler(async (req: Request) => {
         consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
         maxMinutes: allowed,
         waitMinutes: parseSettings(m.workspace.settings).botWaitMinutes,
-        answerChat: parseSettings(m.workspace.settings).botAnswerChat && PLANS[m.workspace.plan].knowledgeDocs > 0 && (await db.knowledgeDoc.count({ where: { workspaceId: m.workspaceId } })) > 0,
+        answerChat: PLANS[m.workspace.plan].knowledgeDocs > 0 && (() => { const mode = replyModeFor(m, parseSettings(m.workspace.settings).botAnswerChat); return mode === "any" || (mode === "files" && docs > 0); })(),
       },
     };
   }

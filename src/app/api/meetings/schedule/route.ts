@@ -14,6 +14,8 @@ const body = z.object({
   meetingUrl: z.string().url().refine((u) => LINK.test(u), "Zoom, Google Meet or Teams link required").optional().or(z.literal("")),
   type: z.string().max(50).default("general"),
   botEnabled: z.boolean().default(true),
+  botReply: z.enum(["off", "files", "any"]).nullable().optional(),
+  botReplyNotes: z.string().max(600).nullable().optional(),
 });
 
 /** Put a meeting on the calendar from inside Notemaker. With a video link and the bot on, the bot joins at the start time. */
@@ -31,7 +33,7 @@ export const POST = handler(async (req: Request) => {
   const id = crypto.randomUUID();
   const started = bot ? await startBot({ meetingId: id, meetingUrl: url!, joinAt: when, workspaceId: ctx.workspace.id }) : { botId: null, botProvider: null };
   const m = await db.meeting.create({
-    data: { id, workspaceId: ctx.workspace.id, organizerId: ctx.user.id, title: b.title, type: b.type, source: "BOT", status: "SCHEDULED", scheduledAt: when, startedAt: when, meetingUrl: url, botEnabled: bot, botId: started.botId, botProvider: started.botProvider },
+    data: { id, workspaceId: ctx.workspace.id, organizerId: ctx.user.id, title: b.title, type: b.type, source: "BOT", status: "SCHEDULED", scheduledAt: when, startedAt: when, meetingUrl: url, botEnabled: bot, botReply: b.botReply ?? null, botReplyNotes: b.botReplyNotes?.trim() || null, botId: started.botId, botProvider: started.botProvider },
   });
   await audit(ctx.workspace.id, ctx.user.id, "meeting.scheduled", "meeting", m.id, { bot });
   return { id: m.id, bot };

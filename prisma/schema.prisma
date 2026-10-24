@@ -194,6 +194,8 @@ model Meeting {
   botProvider   String? // recall | self
   botClaimedAt  DateTime?
   botStopRequested Boolean @default(false)
+  botReply      String? // off | files | any: how the bot answers chat questions in this meeting (null = workspace default)
+  botReplyNotes String? // the host's instructions for the bot's replies in this meeting
   botEnabled    Boolean       @default(false)
   calendarEventId String?
   summary       String?       @db.Text
