@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/page-header";
 import { workspaceMembers } from "@/components/members";
 import { enabledCatalog } from "@/lib/integrations/enabled";
 import { pmAdapters } from "@/lib/integrations/registry";
+import { DiscordVoice } from "./discord-voice";
+import { discordConfigured, discordInviteUrl } from "@/lib/discord";
 import { IntegrationsView } from "./integrations-view";
 
 export default async function Integrations({ searchParams }: { searchParams: { connected?: string; error?: string } }) {
@@ -16,6 +18,7 @@ export default async function Integrations({ searchParams }: { searchParams: { c
     db.externalTaskLink.groupBy({ by: ["provider"], where: { task: { workspaceId: ws } }, _count: true }),
     db.task.count({ where: { workspaceId: ws, status: { in: ["TODO", "IN_PROGRESS"] }, links: { none: {} } } }),
   ]);
+  const discord = await db.discordLink.findMany({ where: { workspaceId: ws }, select: { guildId: true, guildName: true } });
   const items = enabledCatalog().map((c) => {
     const r = rows.find((x) => x.provider === c.provider);
     const cfg = { ...((r?.config as Record<string, unknown>) ?? {}) };
@@ -34,6 +37,7 @@ export default async function Integrations({ searchParams }: { searchParams: { c
       <PageHeader title="Integrations" sub="Connect where tasks live and where your team talks." />
       {searchParams.connected && <p className="mb-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-400">Connected {searchParams.connected}.</p>}
       {searchParams.error && <p className="mb-3 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Connection failed: {searchParams.error}</p>}
+      <DiscordVoice links={discord} configured={discordConfigured()} inviteUrl={discordInviteUrl()} isAdmin={ctx.role === "ADMIN"} />
       <IntegrationsView items={items} members={members.map((m) => ({ id: m.id, name: m.name }))} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} />
     </>
   );

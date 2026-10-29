@@ -112,6 +112,24 @@ model VerificationToken {
 }
 
 // ---------- Tenancy ----------
+/// A Discord server linked to a workspace: its voice calls can be recorded by the Notemaker Discord bot.
+model DiscordLink {
+  guildId     String   @id
+  workspaceId String
+  guildName   String
+  createdAt   DateTime @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+/// One-time code typed in Discord (/notemaker link) to connect a server to a workspace.
+model DiscordLinkCode {
+  code        String   @id
+  workspaceId String
+  expiresAt   DateTime
+}
+
 /// The Google account the bot signs in with for this workspace (set from Settings, no server changes needed). The saved browser session is encrypted.
 model BotAccount {
   workspaceId String   @id
@@ -139,6 +157,7 @@ model KnowledgeDoc {
 
 model Workspace {
   id        String   @id @default(cuid())
+  discordLinks DiscordLink[]
   botAccount BotAccount?
   knowledge KnowledgeDoc[]
   name      String

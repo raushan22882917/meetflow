@@ -29,5 +29,15 @@ services:
     environment:
       ACTIONFLOW_URL: http://app:3000
 
+  # Discord voice-call recorder. Idle until DISCORD_BOT_TOKEN and DISCORD_CLIENT_ID are set in worker.env.
+  discord-bot:
+    build: ../worker
+    restart: unless-stopped
+    depends_on: [app]
+    env_file: [worker.env]
+    environment:
+      ACTIONFLOW_URL: http://app:3000
+    command: ["npx", "tsx", "src/discord.ts"]
+
 volumes:
   pgdata: {}

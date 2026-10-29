@@ -64,7 +64,7 @@ export function assertWorker(req: Request) {
 export async function reapStaleBots() {
   const now = Date.now();
   const lost = await db.meeting.updateMany({
-    where: { botProvider: "self", status: "RECORDING", botClaimedAt: { lt: new Date(now - 20 * 60_000) } },
+    where: { botProvider: { in: ["self", "discord"] }, status: "RECORDING", botClaimedAt: { lt: new Date(now - 20 * 60_000) } },
     data: { status: "FAILED", error: "The bot worker stopped responding mid-meeting, so no transcript was saved." },
   });
   const unclaimed = await db.meeting.updateMany({

@@ -16,11 +16,11 @@ export const POST = handler(async (req: Request) => {
   assertWorker(req);
   const b = body.parse(await req.json());
   // A transcript that arrives after the watchdog gave up (slow transcription, network blip) still wins over "failed".
-  const m = await db.meeting.findFirst({ where: { id: b.meetingId, botProvider: "self", OR: [{ status: "RECORDING" }, ...(b.segments?.length ? [{ status: "FAILED" as const }] : [])] } });
+  const m = await db.meeting.findFirst({ where: { id: b.meetingId, botProvider: { in: ["self", "discord"] }, OR: [{ status: "RECORDING" }, ...(b.segments?.length ? [{ status: "FAILED" as const }] : [])] } });
   if (!m) throw new HttpError(404, "No such recording job");
   // Could not get into the call (page half-loaded, host not there yet, lobby hiccup): try again in a minute, up to 3 times,
   // as long as the meeting is still within 45 minutes of its start. Joining late should still work.
-  if (b.error && /^(Could not|Bot error)/.test(b.error)) {
+  if (m.botProvider === "self" && b.error && /^(Could not|Bot error)/.test(b.error)) {
     const tries = await db.auditLog.count({ where: { entityId: m.id, action: "bot.retry" } });
     const anchor = (m.scheduledAt ?? m.createdAt).getTime();
     if (tries < 3 && Date.now() < anchor + 45 * 60_000) {
