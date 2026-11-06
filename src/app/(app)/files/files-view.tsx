@@ -4,6 +4,7 @@ import { FileText, Presentation, FileType, Trash2, UploadCloud, MessageSquareTex
 import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
+import { EmptyState } from "@/components/ui/app-ui";
 
 type Doc = { id: string; name: string; kind: string; sizeBytes: number; chars: number; createdAt: string };
 const Icon = ({ kind }: { kind: string }) => (kind === "pptx" ? <Presentation className="h-4 w-4" /> : kind === "pdf" ? <FileType className="h-4 w-4" /> : <FileText className="h-4 w-4" />);
@@ -60,7 +61,7 @@ export function FilesView({ initial, limit, answerOn, answers, canEdit, isAdmin 
       )}
 
       <Card className="divide-y divide-border">
-        {docs.length === 0 && <CardBody className="text-sm text-muted-foreground">No files yet. Add your pricing deck, FAQ or product document and the bot can answer from it.</CardBody>}
+        {docs.length === 0 && <EmptyState icon={UploadCloud} title="No files yet" body="Add your pricing deck, FAQ or product document and the bot can answer from it." />}
         {docs.map((d) => (
           <div key={d.id} className="flex items-center justify-between gap-3 p-3 text-sm">
             <div className="flex min-w-0 items-center gap-3"><span className="text-muted-foreground"><Icon kind={d.kind} /></span><div className="min-w-0"><div className="truncate font-medium">{d.name}</div><div className="text-xs text-muted-foreground">{size(d.sizeBytes)} · {d.chars.toLocaleString()} characters read</div></div></div>

@@ -5,6 +5,7 @@ import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Activity as HeaderIcon } from "lucide-react";
+import { EmptyState } from "@/components/ui/app-ui";
 
 const SAY: Record<string, string> = {
   "task.approved": "approved a task", "task.rejected": "rejected a task", "task.reassigned": "reassigned a task", "task.status": "changed a task's status", "task.edited": "edited a task", "task.created_api": "created a task", "task.pushed": "sent a task to a project tool",
@@ -34,7 +35,7 @@ export default async function Activity() {
             </div>
           );
         })}
-        {!rows.length && <p className="p-8 text-center text-sm text-muted-foreground">No activity yet.</p>}
+        {!rows.length && <EmptyState icon={HeaderIcon} title="No activity yet" body="Meetings added, tasks approved and changes your team makes show up here as they happen." />}
       </Card>
     </>
   );

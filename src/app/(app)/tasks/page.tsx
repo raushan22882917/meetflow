@@ -52,7 +52,7 @@ export default async function Tasks({ searchParams }: { searchParams: { owner?: 
     <>
       <PageHeader icon={HeaderIcon} eyebrow="Tasks" title="Tasks" sub="Everything that was promised, in one place." />
       {toolStats.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/50 p-3 text-sm">
+        <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-border bg-card/50 px-4 py-3 text-sm shadow-soft">
           {toolStats.map((t) => (
             <span key={t.provider} className="flex items-center gap-2">
               <IntegrationIcon provider={t.provider} size={26} className="rounded-lg" />

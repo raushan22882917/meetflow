@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { hasRole } from "@/lib/rbac";
-import { fmtDateTime, viewerTz } from "@/lib/tz";
+import { fmtTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,12 @@ import { FilterBar } from "@/components/filter-bar";
 import { pastRange, pick } from "@/lib/filters";
 import { BotToggle } from "./bot-toggle";
 import { Video as HeaderIcon } from "lucide-react";
+import { Bot, CalendarClock, ChevronRight, FileText, ListChecks, SearchX, Upload, Video } from "lucide-react";
+import { CardHeader, CardTitle } from "@/components/ui/card";
+import { DateBlock, EmptyState } from "@/components/ui/app-ui";
+
+const SRC_ICON = { BOT: Bot, UPLOAD: Upload, TRANSCRIPT: FileText } as const;
+const SRC_LABEL = { BOT: "Bot recorded", UPLOAD: "Uploaded", TRANSCRIPT: "Transcript" } as const;
 
 const tone = { SCHEDULED: "gray", RECORDING: "blue", PROCESSING: "amber", REVIEW: "violet", DONE: "green", FAILED: "red" } as const;
 
@@ -48,12 +54,12 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
         {hasRole(ctx.role, "MEMBER") && <Button asChild><Link href="/calendar?add=schedule">Add meeting</Link></Button>}
       </PageHeader>
       {scheduled.length > 0 && (
-        <Card className="mb-4">
-          <div className="border-b border-border px-4 py-2 text-sm font-semibold">Upcoming — bot joins when the toggle is on</div>
+        <Card className="mb-6 overflow-hidden">
+          <CardHeader><CardTitle className="flex items-center gap-2"><CalendarClock className="h-4 w-4 text-muted-foreground" />Upcoming</CardTitle><span className="text-xs text-muted-foreground">The bot joins when the switch is on</span></CardHeader>
           <div className="divide-y divide-border">
             {scheduled.map((m) => (
-              <div key={m.id} className="flex items-center justify-between p-3 text-sm">
-                <div><div className="font-medium">{m.title}</div><div className="text-xs text-muted-foreground">{m.scheduledAt && fmtDateTime(m.scheduledAt, tz)}{m.seriesKey && " · recurring"}</div></div>
+              <div key={m.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                <div className="flex min-w-0 items-center gap-3">{m.scheduledAt && <DateBlock date={m.scheduledAt} tz={tz} />}<div className="min-w-0"><div className="truncate font-medium">{m.title}</div><div className="text-xs text-muted-foreground">{m.scheduledAt && fmtTime(m.scheduledAt, tz)}{m.seriesKey && " · recurring"}</div></div></div>
                 <BotToggle id={m.id} enabled={m.botEnabled} disabled={!hasRole(ctx.role, "MEMBER")} />
               </div>
             ))}
@@ -68,24 +74,39 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
         { name: "tasks", type: "select", label: "Tasks: any", options: [{ value: "with", label: "Has tasks" }, { value: "none", label: "No tasks" }] },
         { name: "sort", type: "select", label: "Newest first", options: [{ value: "old", label: "Oldest first" }] },
       ]} />
-      <Card className="divide-y divide-border">
-        {meetings.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{filtered ? "No meetings match these filters. Clear a filter to see more." : "No meetings yet. Paste a transcript or upload a recording."}</p>}
-        {meetings.map((m) => (
-          <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between p-4 hover:bg-muted/50">
-            <div>
-              <div className="font-medium">{m.title}</div>
-              <div className="text-xs text-muted-foreground">{fmtDateTime(m.startedAt, tz)} · {m._count.tasks} tasks · {m.source.toLowerCase()}</div>
-            </div>
-            <Badge tone={tone[m.status]}>{m.status.toLowerCase()}</Badge>
-          </Link>
-        ))}
+      <Card className="overflow-hidden">
+        {meetings.length === 0 && (filtered
+          ? <EmptyState icon={SearchX} title="No meetings match these filters" body="Clear a filter to see more." />
+          : <EmptyState icon={Video} title="No meetings yet" body="Send the bot to a call, paste a transcript or upload a recording. Action items show up here." action={hasRole(ctx.role, "MEMBER") ? <Button asChild><Link href="/calendar?add=schedule">Add your first meeting</Link></Button> : undefined} />)}
+        <ul className="divide-y divide-border">
+          {meetings.map((m) => {
+            const Src = SRC_ICON[m.source as keyof typeof SRC_ICON] ?? FileText;
+            return (
+              <li key={m.id}>
+                <Link href={`/meetings/${m.id}`} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.03]">
+                  <DateBlock date={m.startedAt} tz={tz} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{m.title}</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span>{fmtTime(m.startedAt, tz)}</span>
+                      <span className="flex items-center gap-1"><Src className="h-3 w-3" aria-hidden />{SRC_LABEL[m.source as keyof typeof SRC_LABEL] ?? m.source.toLowerCase()}</span>
+                      <span className="flex items-center gap-1"><ListChecks className="h-3 w-3" aria-hidden />{m._count.tasks} task{m._count.tasks === 1 ? "" : "s"}</span>
+                    </div>
+                  </div>
+                  <Badge tone={tone[m.status]} className="shrink-0">{m.status[0] + m.status.slice(1).toLowerCase()}</Badge>
+                  <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </Card>
       {total > PAGE && (
         <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
           <span>{(page - 1) * PAGE + 1}–{Math.min(page * PAGE, total)} of {total}</span>
           <span className="flex gap-2">
-            {page > 1 && <Link className="rounded-md border border-border px-3 py-1.5 hover:bg-muted" href={link(page - 1)}>Newer</Link>}
-            {page < pages && <Link className="rounded-md border border-border px-3 py-1.5 hover:bg-muted" href={link(page + 1)}>Older</Link>}
+            {page > 1 && <Link className="rounded-lg border border-border px-3 py-1.5 hover:bg-white/[0.05]" href={link(page - 1)}>Newer</Link>}
+            {page < pages && <Link className="rounded-lg border border-border px-3 py-1.5 hover:bg-white/[0.05]" href={link(page + 1)}>Older</Link>}
           </span>
         </div>
       )}

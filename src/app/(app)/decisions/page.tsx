@@ -6,6 +6,7 @@ import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { BookMarked as HeaderIcon } from "lucide-react";
+import { EmptyState } from "@/components/ui/app-ui";
 
 export default async function Decisions({ searchParams }: { searchParams: { q?: string; meeting?: string; when?: string } }) {
   const ctx = await requireCtx();
@@ -33,7 +34,7 @@ export default async function Decisions({ searchParams }: { searchParams: { q?: 
             <p className="text-xs text-muted-foreground">{d.decidedBy && `${d.decidedBy} · `}<Link className="text-brand hover:underline" href={`/meetings/${d.meeting.id}`}>{d.meeting.title}</Link> · {d.meeting.startedAt.toLocaleDateString()}</p>
           </div>
         ))}
-        {!rows.length && <p className="p-8 text-center text-sm text-muted-foreground">No decisions found.</p>}
+        {!rows.length && <EmptyState icon={HeaderIcon} title="No decisions found" body="Decisions the AI finds in your meetings are logged here with who made them and where." />}
       </Card>
     </>
   );

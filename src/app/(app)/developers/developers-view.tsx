@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/app-ui";
+import { KeyRound, Webhook } from "lucide-react";
 
 type Key = { id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; createdAt: string };
 type Hook = { id: string; url: string; secret: string; events: string[]; active: boolean; lastStatus: number | null; lastAt: string | null; failures: number };
@@ -72,7 +74,7 @@ export function DevelopersView({ admin, base, keys, hooks }: { admin: boolean; b
                     <Button size="sm" variant="ghost" onClick={() => confirm(`Revoke "${k.name}"? Apps using it will stop working.`) && call(`/api/keys?id=${k.id}`, "DELETE")}>Revoke</Button>
                   </div>
                 ))}
-                {!keys.length && <p className="p-4 text-muted-foreground">No keys yet.</p>}
+                {!keys.length && <EmptyState icon={KeyRound} title="No API keys yet" body="Create a key to use the REST API or connect an AI assistant through MCP." className="py-8" />}
               </div>
             </CardBody>
           </Card>
@@ -104,7 +106,7 @@ export function DevelopersView({ admin, base, keys, hooks }: { admin: boolean; b
                     {shown === h.id && <code className="block break-all rounded bg-muted p-2 text-xs">{h.secret}</code>}
                   </div>
                 ))}
-                {!hooks.length && <p className="p-4 text-muted-foreground">No endpoints yet.</p>}
+                {!hooks.length && <EmptyState icon={Webhook} title="No webhook endpoints yet" body="Add an HTTPS URL to get signed events when tasks change." className="py-8" />}
               </div>
             </CardBody>
           </Card>

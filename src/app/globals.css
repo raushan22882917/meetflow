@@ -62,6 +62,13 @@ body { @apply bg-background font-sans text-foreground antialiased; font-feature-
 .section-eyebrow::before { content: ""; width: 18px; height: 1px; background: currentColor; opacity: 0.7; }
 .section-rule { height: 1px; background: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.12), transparent); }
 
+/* Settings: native checkboxes drawn as switches (scoped, so editor to-dos keep their checkbox). */
+.settings-form input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; width: 2.25rem; height: 1.25rem; flex-shrink: 0; border-radius: 9999px; background: hsl(0 0% 100% / 0.12); border: 1px solid hsl(0 0% 100% / 0.1); cursor: pointer; transition: background-color .15s ease; }
+.settings-form input[type="checkbox"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: hsl(0 0% 75%); transition: transform .15s ease, background-color .15s ease; }
+.settings-form input[type="checkbox"]:checked { background: hsl(152 60% 42%); border-color: transparent; }
+.settings-form input[type="checkbox"]:checked::after { transform: translateX(1rem); background: #fff; }
+.settings-form input[type="checkbox"]:disabled { opacity: .5; cursor: not-allowed; }
+
 /* Landing motion */
 @keyframes flow { to { stroke-dashoffset: -24; } }
 @keyframes wave { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }

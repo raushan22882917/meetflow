@@ -10,7 +10,8 @@ import { JoinNow } from "./join-now";
 import { GettingStarted } from "./getting-started";
 import { hasRole } from "@/lib/rbac";
 import { AutoRefresh } from "../meetings/[id]/auto-refresh";
-import { AlertTriangle, CheckCircle2, ClipboardCheck, ListTodo } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, ClipboardCheck, ListTodo, Plus, Radio, TrendingUp, Video } from "lucide-react";
+import { DateBlock, EmptyState, Initials, StatCard } from "@/components/ui/app-ui";
 
 const open = ["TODO", "IN_PROGRESS"] as const;
 
@@ -58,79 +59,90 @@ export default async function Dashboard() {
   const completed = await db.task.count({ where: { workspaceId: ws, status: "DONE" } });
   const rate = total ? Math.round((completed / total) * 100) : 0;
 
-  const stat = (label: string, value: string | number, Icon: typeof ListTodo, tint: string, href?: string, valueTone = "") => {
-    const body = (
-      <div className="flex items-center gap-4 p-5">
-        <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tint}`}><Icon className="h-5 w-5" /></div>
-        <div><div className={`text-3xl font-bold tracking-tight ${valueTone}`}>{value}</div><div className="text-sm text-muted-foreground">{label}</div></div>
-      </div>
-    );
-    return <Card className="transition-all hover:-translate-y-0.5 hover:shadow-md">{href ? <Link href={href} className="block">{body}</Link> : body}</Card>;
-  };
   return (
     <>
-      <PageHeader title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={ctx.workspace.name} />
+      <PageHeader eyebrow={now.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", timeZone: tz })} title={`Hi ${ctx.user.name?.split(" ")[0] ?? "there"} 👋`} sub={`${ctx.workspace.name} · ${openCount} open task${openCount === 1 ? "" : "s"}${pending ? `, ${pending} waiting for your review` : ""}`}>
+        {pending > 0 && <Link href="/review" className="inline-flex items-center gap-2 rounded-lg border border-amber-400/25 bg-amber-400/10 px-3.5 py-2 text-sm font-medium text-amber-200 transition-colors hover:bg-amber-400/15"><ClipboardCheck className="h-4 w-4" />Review {pending} task{pending === 1 ? "" : "s"}</Link>}
+        {hasRole(ctx.role, "MEMBER") && <Link href="/calendar?add=schedule" className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground shadow-md transition-colors hover:bg-primary/90"><Plus className="h-4 w-4" />Add meeting</Link>}
+      </PageHeader>
       <GettingStarted steps={steps} />
       {hasRole(ctx.role, "MEMBER") && <div id="join" className="scroll-mt-20"><JoinNow /></div>}
       {live.length > 0 && (
         <>
           <AutoRefresh />
-          <Card className="mb-5 border-sky-400/30">
-            <CardHeader><CardTitle>Happening now</CardTitle></CardHeader>
+          <Card className="mb-6 overflow-hidden border-sky-400/25">
+            <CardHeader className="bg-sky-400/[0.04]"><CardTitle className="flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400/70" /><span className="relative h-2 w-2 rounded-full bg-sky-400" /></span>Happening now</CardTitle></CardHeader>
             <div className="divide-y divide-border">
               {live.map((m) => (
-                <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-muted/30">
-                  <span className="font-medium">{m.title}</span>
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" />
-                    {m.status === "RECORDING" ? "Bot is recording" : "Transcribing and finding tasks"}
-                  </span>
+                <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm transition-colors hover:bg-white/[0.03]">
+                  <span className="flex min-w-0 items-center gap-3"><Radio className="h-4 w-4 shrink-0 text-sky-300" aria-hidden /><span className="truncate font-medium">{m.title}</span></span>
+                  <Badge tone={m.status === "RECORDING" ? "blue" : "amber"}>{m.status === "RECORDING" ? "Recording" : "Finding tasks"}</Badge>
                 </Link>
               ))}
             </div>
           </Card>
         </>
       )}
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stat("Open tasks", openCount, ListTodo, "bg-brand/10 text-brand ", "/tasks")}
-        {stat("Overdue", overdue.length, AlertTriangle, "bg-red-500/10 text-red-400 ", "/tasks?filter=overdue", overdue.length ? "text-red-400 " : "")}
-        {stat("Awaiting review", pending, ClipboardCheck, "bg-amber-500/10 text-amber-300 ", "/review", pending ? "text-amber-300 " : "")}
-        {stat("Completion rate", `${rate}%`, CheckCircle2, "bg-emerald-500/10 text-emerald-400 ")}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Open tasks" value={openCount} icon={ListTodo} href="/tasks" hint="To do and in progress" />
+        <StatCard label="Overdue" value={overdue.length} icon={AlertTriangle} href="/tasks?filter=overdue" tone={overdue.length ? "red" : "default"} hint={overdue.length ? "Past their due date" : "Nothing late"} />
+        <StatCard label="To review" value={pending} icon={ClipboardCheck} href="/review" tone={pending ? "amber" : "default"} hint={pending ? "Found by AI, not sent yet" : "All caught up"} />
+        <StatCard label="Completion" value={`${rate}%`} icon={CheckCircle2} tone={rate >= 70 ? "green" : "default"} hint={`${completed} of ${total} tasks done`}>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-emerald-400/80" style={{ width: `${rate}%` }} /></div>
+        </StatCard>
       </div>
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2"><CardHeader><CardTitle>Promises made vs kept (8 weeks)</CardTitle></CardHeader><CardBody>{chartEmpty ? <div className="grid h-56 place-items-center text-center text-sm text-muted-foreground"><div><p className="font-medium text-foreground">Nothing to chart yet</p><p className="mt-1 max-w-xs">After your first meeting, this shows how many promises were made and how many were kept each week.</p></div></div> : <CompletionChart data={chart} />}</CardBody></Card>
-        <Card>
-          <CardHeader><CardTitle>Upcoming meetings</CardTitle></CardHeader>
-          <CardBody className="space-y-2 text-sm">
-            {upcoming.map((m) => <div key={m.id} className="flex justify-between"><span>{m.title}</span><span className="text-muted-foreground">{m.scheduledAt && fmtDateTime(m.scheduledAt, tz)}</span></div>)}
-            {!upcoming.length && <p className="text-muted-foreground">None scheduled. Connect a calendar in Integrations.</p>}
-          </CardBody>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Open tasks</CardTitle><Link className="text-xs font-medium text-brand hover:underline" href="/tasks">All tasks</Link></CardHeader>
-          <div className="divide-y divide-border">
-            {recentTasks.map((t) => (
-              <div key={t.id} className="flex items-center justify-between p-3 text-sm transition-colors hover:bg-muted/30">
-                <span>{t.title}</span>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">{t.owner?.name ?? t.ownerName ?? "Unassigned"} {t.due && <Badge tone={t.due < now ? "red" : "gray"}>{t.due.toISOString().slice(0, 10)}</Badge>}</span>
-              </div>
-            ))}
-            {!recentTasks.length && <p className="p-4 text-sm text-muted-foreground">No open tasks.</p>}
-          </div>
+          <CardHeader><CardTitle>Promises made vs kept</CardTitle><span className="text-xs text-muted-foreground">Last 8 weeks</span></CardHeader>
+          <CardBody>{chartEmpty ? <EmptyState icon={TrendingUp} title="Nothing to chart yet" body="After your first meeting, this shows how many promises were made and how many were kept each week." className="py-10" /> : <CompletionChart data={chart} />}</CardBody>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Recent meetings</CardTitle></CardHeader>
-          <CardBody className="space-y-2 text-sm">
-            {recentMeetings.map((m) => (
-              <Link key={m.id} href={`/meetings/${m.id}`} className="flex items-center justify-between gap-2 hover:text-brand">
-                <span className="truncate hover:underline">{m.title}</span>
-                <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                  {m.status === "FAILED" ? <Badge tone="red">failed</Badge> : m.status === "REVIEW" ? <Badge tone="amber">review</Badge> : m.status === "DONE" ? <>{m._count.tasks} tasks</> : m.status.toLowerCase()}
-                </span>
-              </Link>
-            ))}
-            {!recentMeetings.length && <Link href="/calendar?add=schedule" className="font-medium text-brand hover:underline">Add your first meeting →</Link>}
-          </CardBody>
+        <Card className="overflow-hidden">
+          <CardHeader><CardTitle>Upcoming meetings</CardTitle><Link className="text-xs text-muted-foreground hover:text-foreground" href="/calendar">Calendar</Link></CardHeader>
+          {upcoming.length ? (
+            <ul className="divide-y divide-border">
+              {upcoming.map((m) => (
+                <li key={m.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                  {m.scheduledAt && <DateBlock date={m.scheduledAt} tz={tz} />}
+                  <div className="min-w-0"><p className="truncate font-medium">{m.title}</p><p className="text-xs text-muted-foreground">{m.scheduledAt && m.scheduledAt.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", timeZone: tz })}{m.botEnabled ? " · bot joins" : ""}</p></div>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState icon={CalendarDays} title="Nothing scheduled" body="Connect a calendar and meetings with a video link show up here." action={<Link href="/integrations" className="text-sm font-medium underline underline-offset-4">Connect a calendar</Link>} className="py-10" />}
+        </Card>
+        <Card className="overflow-hidden lg:col-span-2">
+          <CardHeader><CardTitle>Open tasks</CardTitle><Link className="text-xs text-muted-foreground hover:text-foreground" href="/tasks">All tasks →</Link></CardHeader>
+          {recentTasks.length ? (
+            <ul className="divide-y divide-border">
+              {recentTasks.map((t) => {
+                const who = t.owner?.name ?? t.ownerName ?? "Unassigned";
+                return (
+                  <li key={t.id}>
+                    <Link href={`/tasks?q=${encodeURIComponent(t.title)}`} className="flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-white/[0.03]">
+                      <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${t.status === "IN_PROGRESS" ? "border-sky-400/80 border-r-transparent" : "border-white/25"}`} aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                      <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"><Initials name={who} className="h-5 w-5 text-[9px]" />{who}</span>
+                      {t.due && <Badge tone={t.due < now ? "red" : "gray"} className="shrink-0">{t.due.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: tz })}</Badge>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <EmptyState icon={ListTodo} title="No open tasks" body="Tasks you approve from meetings show up here until they're done." className="py-10" />}
+        </Card>
+        <Card className="overflow-hidden">
+          <CardHeader><CardTitle>Recent meetings</CardTitle><Link className="text-xs text-muted-foreground hover:text-foreground" href="/meetings">All →</Link></CardHeader>
+          {recentMeetings.length ? (
+            <ul className="divide-y divide-border">
+              {recentMeetings.map((m) => (
+                <li key={m.id}>
+                  <Link href={`/meetings/${m.id}`} className="flex items-center justify-between gap-2 px-5 py-3 text-sm transition-colors hover:bg-white/[0.03]">
+                    <span className="min-w-0"><span className="block truncate font-medium">{m.title}</span><span className="text-xs text-muted-foreground">{m.startedAt.toLocaleDateString("en", { month: "short", day: "numeric", timeZone: tz })}</span></span>
+                    <span className="shrink-0">{m.status === "FAILED" ? <Badge tone="red">Failed</Badge> : m.status === "REVIEW" ? <Badge tone="amber">Review</Badge> : m.status === "DONE" ? <Badge tone="gray">{m._count.tasks} task{m._count.tasks === 1 ? "" : "s"}</Badge> : <Badge tone="blue">{m.status[0] + m.status.slice(1).toLowerCase()}</Badge>}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState icon={Video} title="No meetings yet" action={<Link href="/calendar?add=schedule" className="text-sm font-medium underline underline-offset-4">Add your first meeting</Link>} className="py-10" />}
         </Card>
       </div>
     </>

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { ProjectActions, NewProject } from "./project-actions";
 import { FolderKanban as HeaderIcon } from "lucide-react";
+import { EmptyState } from "@/components/ui/app-ui";
 
 export default async function Projects() {
   const ctx = await requireCtx();
@@ -41,7 +42,7 @@ export default async function Projects() {
         })}
       </div>
       {!projects.length && (
-        <Card className="flex flex-col items-center gap-2 p-10 text-center text-sm text-muted-foreground"><FolderKanban className="h-6 w-6" aria-hidden />No projects yet. Create one, or type a project name when adding a task.</Card>
+        <Card><EmptyState icon={FolderKanban} title="No projects yet" body="Create one, or type a project name when adding a task." /></Card>
       )}
     </>
   );
