@@ -13,7 +13,7 @@ export const NAV: NavItem[] = [
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
   ] },
   { key: "tasks", label: "Tasks", icon: ListTodo, children: [
-    { href: "/tasks", label: "Board", icon: ListTodo },
+    { href: "/tasks", label: "All tasks", icon: ListTodo },
     { href: "/review", label: "Review", icon: ClipboardCheck, badge: "pending" },
     { href: "/projects", label: "Projects", icon: FolderKanban },
     { href: "/decisions", label: "Decisions", icon: BookMarked },

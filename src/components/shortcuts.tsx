@@ -32,6 +32,9 @@ export function Shortcuts() {
           <li className="flex justify-between"><span>Search transcripts</span><span className="font-mono text-xs text-muted-foreground">/</span></li>
           <li className="flex justify-between"><span>AI assistant</span><span className="font-mono text-xs text-muted-foreground">⌘J</span></li>
           <li className="flex justify-between"><span>Command palette</span><span className="font-mono text-xs text-muted-foreground">⌘K</span></li>
+          <li className="flex justify-between"><span>New task (on Tasks)</span><span className="font-mono text-xs text-muted-foreground">n</span></li>
+          <li className="flex justify-between"><span>Undo task change</span><span className="font-mono text-xs text-muted-foreground">⌘Z</span></li>
+          <li className="flex justify-between"><span>Next / previous open task</span><span className="font-mono text-xs text-muted-foreground">j / k</span></li>
           <li className="flex justify-between"><span>This help</span><span className="font-mono text-xs text-muted-foreground">?</span></li>
         </ul>
         <button onClick={() => setHelp(false)} className="mt-4 h-8 w-full rounded-md border border-border text-xs hover:bg-muted">Close</button>

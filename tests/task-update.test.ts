@@ -62,7 +62,7 @@ describe("applyTaskPatch", () => {
     expect(mem.tasks.get("t1").statusKey).toBe("blocked");
     expect(mem.statusCalls).toEqual([["t1", "IN_PROGRESS"]]);
     const edit = mem.audits.find((a) => a.action === "task.edited");
-    expect(edit.meta.changes).toEqual([{ field: "status", from: "To do", to: "Blocked" }]);
+    expect(edit?.meta.changes).toEqual([{ field: "status", from: "To do", to: "Blocked" }]);
   });
   it("switching between statuses in the same group doesn't touch the real status", async () => {
     const t = task({ status: "IN_PROGRESS" });
