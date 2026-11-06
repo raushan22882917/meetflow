@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BarChart3, Check, Clock, CreditCard, MessageSquare, Sparkles, Users } from "lucide-react";
+import { BarChart3, Check, Clock, CreditCard, IndianRupee, MessageSquare, Sparkles, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { COMPARE, PLAN_CARDS, defaultCurrency, money, type Currency } from "@/components/plan-cards";
@@ -25,9 +25,39 @@ function Meter({ icon: Icon, label, value, of, pct, left, calm }: { icon: typeof
 
 const STAT_ICON = [Users, Clock, MessageSquare] as const;
 
+type Method = "razorpay" | "paypal";
+const METHODS: Record<Method, { name: string; cur: Currency; icon: typeof Wallet; line: string; note: string }> = {
+  razorpay: { name: "Razorpay", cur: "INR", icon: IndianRupee, line: "₹ INR · UPI, cards, netbanking", note: "Rupees, GST included. Renews automatically; cancel any time." },
+  paypal: { name: "PayPal", cur: "USD", icon: Wallet, line: "$ USD · PayPal or international cards", note: "US dollars. One payment covers the period you choose and doesn't renew by itself; we remind you before it ends." },
+};
+
+/** A payment method tile: radio-style, shows whether it can take payments right now. */
+function MethodTile({ m, selected, available, onSelect }: { m: Method; selected: boolean; available: boolean; onSelect: () => void }) {
+  const d = METHODS[m];
+  return (
+    <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
+      className={cn("group relative flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-all", selected ? "border-brand/60 bg-brand/[0.06] shadow-[0_0_0_1px_hsl(var(--brand)/0.35)]" : "border-border bg-background/40 hover:border-foreground/25 hover:bg-muted/30")}>
+      <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-lg", selected ? "bg-brand/15 text-brand" : "bg-muted text-muted-foreground")}><d.icon className="h-5 w-5" aria-hidden /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 font-medium">{d.name}{!available && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-normal text-muted-foreground">Unavailable</span>}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.line}</span>
+      </span>
+      <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border", selected ? "border-brand bg-brand text-brand-foreground" : "border-border")}>{selected && <Check className="h-3 w-3" strokeWidth={3} aria-hidden />}</span>
+    </button>
+  );
+}
+
 export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configured }: { plan: string; usage: Usage; provider: string | null; periodEnd: string | null; isAdmin: boolean; configured: { stripe: boolean; razorpay: boolean; razorpayAnnual?: boolean; paypal?: boolean } }) {
   const [yearly, setYearly] = useState(false);
-  const [cur, setCur] = useState<Currency>(() => { try { return defaultCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch { return "INR"; } });
+  const available = (m: Method, y = yearly) => (m === "paypal" ? !!configured.paypal : y ? !!configured.razorpayAnnual : configured.razorpay);
+  // Default: rupees in India, dollars elsewhere, unless only one method can take payments.
+  const [method, setMethod] = useState<Method>(() => {
+    let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* default below */ }
+    const pref: Method = defaultCurrency(tz) === "USD" ? "paypal" : "razorpay";
+    const other: Method = pref === "paypal" ? "razorpay" : "paypal";
+    return !available(pref, false) && available(other, false) ? other : pref;
+  });
+  const cur = METHODS[method].cur;
   const [busy, setBusy] = useState<string | null>(null);
   const [showCompare, setShowCompare] = useState(false);
 
@@ -76,24 +106,34 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="plans-h" className="font-display text-2xl">Choose a plan</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{cur === "INR" ? "Rupees, GST included. Pay by UPI, card or netbanking with Razorpay." : "US dollars, paid with PayPal. One payment covers the period you choose and does not renew by itself. We remind you before it ends."}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Pick a plan and how you'd like to pay. Switch any time.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-lg border border-border bg-muted/30 p-1 text-sm" role="group" aria-label="Billing period">
               {([false, true] as const).map((y) => <button key={String(y)} aria-pressed={yearly === y} onClick={() => setYearly(y)} className={cn("rounded-md px-3 py-1.5 transition-colors", yearly === y ? "brand-gradient text-brand-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{y ? <>Yearly <span className="ml-1 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">2 months free</span></> : "Monthly"}</button>)}
             </div>
-            <div className="flex rounded-lg border border-border bg-muted/30 p-1 text-sm" role="group" aria-label="Currency">
-              {(["INR", "USD"] as const).map((c) => <button key={c} aria-pressed={cur === c} onClick={() => setCur(c)} className={cn("rounded-md px-3 py-1.5 transition-colors", cur === c ? "brand-gradient text-brand-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{c === "INR" ? "₹ INR" : "$ USD"}</button>)}
-            </div>
           </div>
         </div>
+
+        {isAdmin && (
+          <div className="mb-6 rounded-2xl border border-border bg-card/50 p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="pay-h" className="text-sm font-medium">Pay with</h3>
+              <p className="text-xs text-muted-foreground">{METHODS[method].note}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="pay-h">
+              {(["razorpay", "paypal"] as const).map((m) => <MethodTile key={m} m={m} selected={method === m} available={available(m)} onSelect={() => setMethod(m)} />)}
+            </div>
+            {!available(method) && <p className="mt-3 text-xs text-amber-400">{METHODS[method].name} can't take {yearly && method === "razorpay" ? "yearly " : ""}payments right now.{available(method === "paypal" ? "razorpay" : "paypal") ? ` Choose ${METHODS[method === "paypal" ? "razorpay" : "paypal"].name} instead.` : " Please contact support."}</p>}
+          </div>
+        )}
 
         <div className="grid items-stretch gap-5 md:grid-cols-3">
           {PLAN_CARDS.map((p) => {
             const key = p.key.toUpperCase();
             const price = cur === "INR" ? (yearly ? p.inrYear : p.inr) : yearly ? p.usdYear : p.usd;
             const perMonth = yearly && price ? Math.round((cur === "INR" ? p.inrYear : p.usdYear) / 12) : 0;
-            const ok = cur === "USD" ? !!configured.paypal : yearly ? !!configured.razorpayAnnual : configured.razorpay;
+            const ok = available(method);
             const isCurrent = key === plan;
             const popular = p.popular && !isCurrent;
             const lim = PLANS[key as PlanKey];
@@ -119,10 +159,10 @@ export function BillingView({ plan, usage, provider, periodEnd, isAdmin, configu
                     {rest.map((f) => <li key={f} className="flex items-start gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden /><span className="text-muted-foreground">{f}</span></li>)}
                   </ul>
                   <div className="mt-6">
-                    {isCurrent && provider === "paypal" && key !== "FREE" && isAdmin ? <Button variant="outline" className="w-full" disabled={!ok || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: "paypal", interval: yearly ? "year" : "month" }, key)}>{busy === key ? "Opening checkout…" : `Extend by ${yearly ? "1 year" : "1 month"}`}</Button>
+                    {isCurrent && provider === "paypal" && key !== "FREE" && isAdmin ? <Button variant="outline" className="w-full" disabled={!configured.paypal || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: "paypal", interval: yearly ? "year" : "month" }, key)}>{busy === key ? "Opening PayPal…" : `Extend by ${yearly ? "1 year" : "1 month"} with PayPal`}</Button>
                       : isCurrent ? <Button variant="outline" className="w-full" disabled>Current plan</Button>
                       : key === "FREE" ? <Button variant="ghost" className="w-full" disabled>Included</Button>
-                      : isAdmin ? <Button variant={popular ? "brand" : "outline"} className="w-full" disabled={!ok || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: cur === "USD" ? "paypal" : "razorpay", interval: yearly ? "year" : "month" }, key)}>{busy === key ? "Opening checkout…" : ok ? `Upgrade to ${p.name}` : "Payments are being set up"}</Button>
+                      : isAdmin ? <Button variant={popular ? "brand" : "outline"} className="w-full" disabled={!ok || busy === key} onClick={() => go("/api/billing/checkout", { plan: key, provider: method, interval: yearly ? "year" : "month" }, key)}>{busy === key ? `Opening ${METHODS[method].name}…` : ok ? `Pay ${money(cur, price)} with ${METHODS[method].name}` : `${METHODS[method].name} unavailable`}</Button>
                       : <p className="text-center text-xs text-muted-foreground">Ask a workspace admin to upgrade.</p>}
                   </div>
                 </div>
