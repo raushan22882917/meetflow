@@ -311,6 +311,19 @@ model Task {
   snoozedUntil  DateTime?
   completedAt   DateTime?
   externalRefs  Json       @default("{}") // { jira: "KEY-1", ... } quick lookup
+  // Task database (Notion-style) fields. `status` stays the source of truth for integrations; `statusKey` picks a custom status option inside that group.
+  statusKey     String?
+  assigneeIds   Json       @default("[]") // extra assignees beyond ownerId (user ids)
+  tags          Json       @default("[]") // string[]
+  props         Json       @default("{}") // custom property values keyed by TaskProperty id
+  body          Json? // block-editor page body (Block[])
+  checklist     Json       @default("[]") // [{ id, text, done }]
+  parentId      String? // sub-task of
+  sortOrder     Float      @default(0) // manual order inside board columns / lists
+  startAt       DateTime? // date range start (timeline)
+  dueHasTime    Boolean    @default(false)
+  createdById   String?
+  updatedById   String?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
@@ -323,6 +336,55 @@ model Task {
   @@index([workspaceId, status])
   @@index([ownerId, status])
   @@index([due])
+  @@index([parentId])
+}
+
+/// Saved view of the task database: layout + filters, sorts, grouping and visible properties (TaskViewConfig in lib/task-db.ts).
+model TaskView {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  type        String   @default("table") // table | board | list | calendar | timeline | gallery
+  config      Json     @default("{}")
+  position    Int      @default(0)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workspaceId, position])
+}
+
+/// User-defined task property (text, number, select, multi_select, date, person, checkbox, url).
+model TaskProperty {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  type        String
+  options     Json     @default("[]") // select options: [{ id, name, color }]
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId])
+}
+
+/// Workspace-wide task database settings: custom status options and tag options.
+model TaskDatabase {
+  id          String   @id @default(cuid())
+  workspaceId String   @unique
+  statuses    Json     @default("[]") // [{ id, name, color, group: TODO|IN_PROGRESS|DONE }]
+  tags        Json     @default("[]") // [{ id, name, color }]
+  updatedAt   DateTime @updatedAt
+}
+
+/// Reusable starting point for new tasks.
+model TaskTemplate {
+  id          String   @id @default(cuid())
+  workspaceId String
+  name        String
+  data        Json     @default("{}") // { title, priority, statusKey, tags, props, body, checklist, project, recurrence }
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId])
 }
 
 model Integration {

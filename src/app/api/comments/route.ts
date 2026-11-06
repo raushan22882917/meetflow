@@ -39,7 +39,7 @@ export const POST = handler(async (req: Request) => {
   const members = (await db.membership.findMany({ where: { workspaceId: ctx.workspace.id }, include: { user: true } })).map((m) => ({ id: m.userId, name: m.user.name, email: m.user.email }));
   const mentions = findMentions(b.body, members).filter((id) => id !== ctx.user.id);
   const c = await db.comment.create({ data: { workspaceId: ctx.workspace.id, meetingId: b.meetingId, taskId: b.taskId, authorId: ctx.user.id, kind: b.kind, body: b.body, at: b.at, mentions } });
-  const href = b.meetingId ? `/meetings/${b.meetingId}${b.at !== undefined ? `?t=${Math.floor(b.at)}#t${Math.floor(b.at)}` : ""}` : "/tasks";
+  const href = b.meetingId ? `/meetings/${b.meetingId}${b.at !== undefined ? `?t=${Math.floor(b.at)}#t${Math.floor(b.at)}` : ""}` : `/tasks?open=${b.taskId}`;
   for (const id of mentions) await notifyUser({ workspaceId: ctx.workspace.id, userId: id, type: "mention", text: `${ctx.user.name ?? ctx.user.email ?? "Someone"} mentioned you: ${b.body.slice(0, 140)}`, href });
   await audit(ctx.workspace.id, ctx.user.id, b.kind === "highlight" ? "meeting.highlighted" : "comment.added", b.meetingId ? "meeting" : "task", b.meetingId ?? b.taskId);
   return { ok: true, id: c.id, mentioned: mentions.length };
