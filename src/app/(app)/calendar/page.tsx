@@ -11,6 +11,7 @@ import { IntegrationIcon } from "@/components/integration-icons";
 import { BotToggle } from "../meetings/bot-toggle";
 import { SyncButton } from "./sync-button";
 import { AddMeetingButton, AddMeetingDrawer, AddOnDay } from "./add-meeting";
+import { CalendarDays as HeaderIcon } from "lucide-react";
 
 const tone = { SCHEDULED: "gray", RECORDING: "blue", PROCESSING: "amber", REVIEW: "violet", DONE: "green", FAILED: "red" } as const;
 
@@ -54,7 +55,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: { m
   return (
     <>
       {canEdit && <AddMeetingDrawer initialTab={(["schedule", "join", "past"] as const).find((t) => t === searchParams.add)} />}
-      <PageHeader title="Calendar" sub="Every meeting, and what the bot will do for it.">
+      <PageHeader icon={HeaderIcon} eyebrow="Meetings" title="Calendar" sub="Every meeting, and what the bot will do for it.">
         {connected && canEdit && <SyncButton url="/api/calendar/sync" />}
         {canEdit && <AddMeetingButton />}
       </PageHeader>

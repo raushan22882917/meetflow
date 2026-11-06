@@ -6,6 +6,7 @@ import { captureOrder, decodeCustom, paypalApi, paypalConfigured } from "@/lib/p
 import { PLANS } from "@/lib/plans";
 import { aiQuestionsUsed, recordingMinutesUsed, seatsUsed } from "@/lib/usage";
 import { BillingView } from "./billing-view";
+import { CreditCard as HeaderIcon } from "lucide-react";
 
 export default async function Billing({ searchParams }: { searchParams: { success?: string; subscription_id?: string; token?: string; PayerID?: string } }) {
   const ctx = await requireCtx();
@@ -30,7 +31,7 @@ export default async function Billing({ searchParams }: { searchParams: { succes
   const lim = PLANS[plan];
   return (
     <>
-      <PageHeader title="Billing" sub="Your plan and what you've used this month. Limits reset on the 1st." />
+      <PageHeader icon={HeaderIcon} eyebrow="Workspace" title="Billing" sub="Your plan and what you've used this month. Limits reset on the 1st." />
       {searchParams.success && <p className="mb-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-400">Thanks! Your plan updates as soon as the payment confirms.</p>}
       <BillingView plan={plan} usage={{ minutes, minutesLimit: lim.recordingMinutes, questions, questionsLimit: lim.aiQuestions, seats, seatsLimit: lim.seats }} provider={sub?.provider ?? null} periodEnd={sub?.currentPeriodEnd?.toISOString().slice(0, 10) ?? null} isAdmin={ctx.role === "ADMIN"} configured={billingConfigured()} />
     </>

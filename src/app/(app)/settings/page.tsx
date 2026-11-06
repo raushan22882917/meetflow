@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { botEmailFor } from "@/lib/bot-account";
 import { SettingsNav } from "./settings-nav";
 import { SettingsForm } from "./settings-form";
+import { Settings as HeaderIcon } from "lucide-react";
 
 export default async function Settings() {
   const ctx = await requireCtx();
@@ -21,7 +22,7 @@ export default async function Settings() {
   const me = await db.user.findUniqueOrThrow({ where: { id: ctx.user.id } });
   return (
     <>
-      <PageHeader title="Settings" sub="Reminders, languages, auto-approve and data retention." />
+      <PageHeader icon={HeaderIcon} eyebrow="Workspace" title="Settings" sub="Reminders, languages, auto-approve and data retention." />
       <div className="flex gap-8">
         <SettingsNav />
         <SettingsForm botAccess={botAccess} ai={{ provider: aiProvider(), model: aiProvider() === "sarvam" ? process.env.SARVAM_MODEL || "sarvam-105b" : claudeModel(), stt: sttProvider(), bot: botProvider(), email: emailTransport(), tokens: used._sum.aiTokens ?? 0, meetings: used._count }} me={{ timezone: me.timezone, phone: me.phone ?? "" }} initial={parseSettings(ctx.workspace.settings)} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} />

@@ -4,6 +4,7 @@ import { hasRole } from "@/lib/rbac";
 import { PageHeader } from "@/components/page-header";
 import { workspaceMembers } from "@/components/members";
 import { ReviewList } from "./review-list";
+import { ClipboardCheck as HeaderIcon } from "lucide-react";
 
 export default async function Review() {
   const ctx = await requireCtx();
@@ -13,7 +14,7 @@ export default async function Review() {
   ]);
   return (
     <>
-      <PageHeader title="Review tasks" sub="Approve, edit, reassign or delete. Approved tasks sync to your project tool and owners get notified." />
+      <PageHeader icon={HeaderIcon} eyebrow="Tasks" title="Review tasks" sub="Approve, edit, reassign or delete. Approved tasks sync to your project tool and owners get notified." />
       <ReviewList
         canEdit={hasRole(ctx.role, "MEMBER")}
         members={members.map((m) => ({ id: m.id, name: m.name }))}

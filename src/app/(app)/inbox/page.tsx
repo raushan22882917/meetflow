@@ -6,6 +6,7 @@ import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { MarkRead } from "./mark-read";
+import { Bell as HeaderIcon } from "lucide-react";
 
 export default async function Inbox() {
   const ctx = await requireCtx();
@@ -14,7 +15,7 @@ export default async function Inbox() {
   const unread = rows.filter((r) => !r.readAt).length;
   return (
     <>
-      <PageHeader title="Inbox" sub="Mentions, assignments and other things for you.">{unread > 0 && <MarkRead />}</PageHeader>
+      <PageHeader icon={HeaderIcon} title="Inbox" sub="Mentions, assignments and other things for you.">{unread > 0 && <MarkRead />}</PageHeader>
       <Card className="max-w-3xl divide-y divide-border">
         {rows.map((n) => {
           const body = (

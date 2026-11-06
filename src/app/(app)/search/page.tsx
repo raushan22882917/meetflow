@@ -7,6 +7,7 @@ import { clock } from "@/lib/transcript-export";
 import { PLANS } from "@/lib/plans";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
+import { Search as HeaderIcon } from "lucide-react";
 
 function highlight(text: string, terms: string[]) {
   if (!terms.length) return text;
@@ -24,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: { q?:
   for (const h of hits) byMeeting.set(h.meetingId, [...(byMeeting.get(h.meetingId) ?? []), h]);
   return (
     <>
-      <PageHeader title="Search" sub="Find what was said across every meeting." />
+      <PageHeader icon={HeaderIcon} eyebrow="Knowledge" title="Search" sub="Find what was said across every meeting." />
       <form className="mb-5 flex gap-2">
         <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden /><input name="q" defaultValue={q} autoFocus placeholder='Try: pricing, "launch date", or speaker:Priya' className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm" /></div>
         <button className="h-10 rounded-md bg-primary px-4 text-sm text-primary-foreground">Search</button>

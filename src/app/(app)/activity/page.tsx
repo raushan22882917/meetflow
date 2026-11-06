@@ -4,6 +4,7 @@ import { requireCtx } from "@/lib/session";
 import { fmtDateTime, viewerTz } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
+import { Activity as HeaderIcon } from "lucide-react";
 
 const SAY: Record<string, string> = {
   "task.approved": "approved a task", "task.rejected": "rejected a task", "task.reassigned": "reassigned a task", "task.status": "changed a task's status", "task.edited": "edited a task", "task.created_api": "created a task", "task.pushed": "sent a task to a project tool",
@@ -21,7 +22,7 @@ export default async function Activity() {
   const meetings = await db.meeting.findMany({ where: { id: { in: rows.filter((r) => r.entity === "meeting" && r.entityId).map((r) => r.entityId!) } }, select: { id: true, title: true } });
   return (
     <>
-      <PageHeader title="Activity" sub="What your team and the bot did recently." />
+      <PageHeader icon={HeaderIcon} title="Activity" sub="What your team and the bot did recently." />
       <Card className="max-w-3xl divide-y divide-border">
         {rows.map((r) => {
           const who = r.actorId ? people.find((p) => p.id === r.actorId)?.name ?? people.find((p) => p.id === r.actorId)?.email ?? "Someone" : "Notemaker";

@@ -6,6 +6,7 @@ import { hasRole } from "@/lib/rbac";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { ProjectActions, NewProject } from "./project-actions";
+import { FolderKanban as HeaderIcon } from "lucide-react";
 
 export default async function Projects() {
   const ctx = await requireCtx();
@@ -23,7 +24,7 @@ export default async function Projects() {
   const canEdit = hasRole(ctx.role, "MEMBER");
   return (
     <>
-      <PageHeader title="Projects" sub="Group tasks from many meetings and see how each is going.">{canEdit && <NewProject />}</PageHeader>
+      <PageHeader icon={HeaderIcon} eyebrow="Tasks" title="Projects" sub="Group tasks from many meetings and see how each is going.">{canEdit && <NewProject />}</PageHeader>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {projects.map((p) => {
           const s = stat(p.name);

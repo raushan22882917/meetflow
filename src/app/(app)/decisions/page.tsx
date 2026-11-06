@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
+import { BookMarked as HeaderIcon } from "lucide-react";
 
 export default async function Decisions({ searchParams }: { searchParams: { q?: string; meeting?: string; when?: string } }) {
   const ctx = await requireCtx();
@@ -19,7 +20,7 @@ export default async function Decisions({ searchParams }: { searchParams: { q?: 
   });
   return (
     <>
-      <PageHeader title="Decision log" sub="Every decision made across meetings." />
+      <PageHeader icon={HeaderIcon} eyebrow="Tasks" title="Decision log" sub="Every decision made across meetings." />
       <FilterBar fields={[
         { name: "q", type: "search", placeholder: "Search decisions or who decided…" },
         { name: "meeting", type: "select", label: "All meetings", options: meetings.map((m) => ({ value: m.id, label: m.title })) },

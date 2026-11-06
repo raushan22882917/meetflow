@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/filter-bar";
 import { pastRange, pick } from "@/lib/filters";
 import { BotToggle } from "./bot-toggle";
+import { Video as HeaderIcon } from "lucide-react";
 
 const tone = { SCHEDULED: "gray", RECORDING: "blue", PROCESSING: "amber", REVIEW: "violet", DONE: "green", FAILED: "red" } as const;
 
@@ -43,7 +44,7 @@ export default async function Meetings({ searchParams }: { searchParams: { q?: s
   const link = (n: number) => { const p = new URLSearchParams(Object.entries(searchParams).filter(([, v]) => v) as [string, string][]); p.set("page", String(n)); return `/meetings?${p}`; };
   return (
     <>
-      <PageHeader title="Meetings" sub="Transcripts, summaries and the tasks they produced.">
+      <PageHeader icon={HeaderIcon} eyebrow="Meetings" title="Meetings" sub="Transcripts, summaries and the tasks they produced.">
         {hasRole(ctx.role, "MEMBER") && <Button asChild><Link href="/calendar?add=schedule">Add meeting</Link></Button>}
       </PageHeader>
       {scheduled.length > 0 && (

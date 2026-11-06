@@ -12,6 +12,7 @@ import { viewerTz } from "@/lib/tz";
 import { IntegrationIcon } from "@/components/integration-icons";
 import { SyncButton } from "../calendar/sync-button";
 import { enabledCatalog } from "@/lib/integrations/enabled";
+import { ListTodo as HeaderIcon } from "lucide-react";
 
 export default async function Tasks({ searchParams }: { searchParams: { owner?: string; status?: string; meeting?: string; project?: string; filter?: string; view?: string; m?: string; q?: string; priority?: string; due?: string } }) {
   const ctx = await requireCtx();
@@ -49,7 +50,7 @@ export default async function Tasks({ searchParams }: { searchParams: { owner?: 
   const projects = [...new Set([...projRows.map((p) => p.project as string), ...projectRows.map((p) => p.name)])].sort((a, b) => a.localeCompare(b));
   return (
     <>
-      <PageHeader title="Tasks" sub="Everything that was promised, in one place." />
+      <PageHeader icon={HeaderIcon} eyebrow="Tasks" title="Tasks" sub="Everything that was promised, in one place." />
       {toolStats.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/50 p-3 text-sm">
           {toolStats.map((t) => (

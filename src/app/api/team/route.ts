@@ -49,7 +49,16 @@ export const PATCH = handler(async (req: Request) => {
 
 export const DELETE = handler(async (req: Request) => {
   const ctx = await apiCtx("ADMIN");
-  const id = new URL(req.url).searchParams.get("membershipId");
+  const url = new URL(req.url);
+  const inviteId = url.searchParams.get("inviteId");
+  if (inviteId) {
+    const inv = await db.invite.findFirst({ where: { id: inviteId, workspaceId: ctx.workspace.id } });
+    if (!inv) throw new HttpError(404, "Not found");
+    await db.invite.delete({ where: { id: inv.id } });
+    await audit(ctx.workspace.id, ctx.user.id, "member.invite_revoked", "user", inv.email);
+    return { ok: true };
+  }
+  const id = url.searchParams.get("membershipId");
   const m = id && (await db.membership.findFirst({ where: { id, workspaceId: ctx.workspace.id } }));
   if (!m) throw new HttpError(404, "Not found");
   if (m.userId === ctx.user.id) throw new HttpError(400, "You can't remove yourself");

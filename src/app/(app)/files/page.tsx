@@ -6,6 +6,7 @@ import { PLANS } from "@/lib/plans";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardBody } from "@/components/ui/card";
 import { FilesView } from "./files-view";
+import { FileUp as HeaderIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function Files() {
   ]);
   return (
     <>
-      <PageHeader title="Shared files" sub="Give the bot your decks, PDFs and documents. When someone asks a question in the meeting chat, it answers from these files so you don't have to stop and type." />
+      <PageHeader icon={HeaderIcon} eyebrow="Knowledge" title="Shared files" sub="Give the bot your decks, PDFs and documents. When someone asks a question in the meeting chat, it answers from these files so you don't have to stop and type." />
       {!limit ? (
         <Card><CardBody>Sharing files with the bot is part of the Pro plan. <Link className="text-brand hover:underline" href="/billing">Upgrade</Link></CardBody></Card>
       ) : (

@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { DevelopersView } from "./developers-view";
+import { Code2 as HeaderIcon } from "lucide-react";
 
 export default async function Developers() {
   const ctx = await requireCtx();
@@ -15,7 +16,7 @@ export default async function Developers() {
   const base = process.env.APP_URL ?? "http://localhost:3000";
   return (
     <>
-      <PageHeader title="Developers" sub="Use Notemaker from your own software: REST API, webhooks, and an MCP server for AI assistants." />
+      <PageHeader icon={HeaderIcon} eyebrow="Connect" title="Developers" sub="Use Notemaker from your own software: REST API, webhooks, and an MCP server for AI assistants." />
       <DevelopersView
         admin={admin} base={base}
         keys={keys.map((k) => ({ id: k.id, name: k.name, prefix: k.prefix, scopes: k.scopes, lastUsedAt: k.lastUsedAt?.toISOString() ?? null, createdAt: k.createdAt.toISOString() }))}
