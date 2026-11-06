@@ -14,11 +14,11 @@ const NODES = [
 export function SystemFlow() {
   return (
     <section id="system" className="mx-auto max-w-5xl px-6 py-16" aria-labelledby="sys-h">
-      <p className="eyebrow">Inside the system</p>
+      <p className="eyebrow section-eyebrow">Inside the system</p>
       <h2 id="sys-h" className="font-display mt-3 max-w-2xl text-4xl sm:text-5xl">Watch a meeting turn into finished work</h2>
       <p className="mt-4 max-w-2xl text-muted-foreground">One pipeline, six stages. Each one is automatic until it needs a human decision.</p>
-      <div className="card-glass bg-grid mt-10 p-6 sm:p-8">
-        <ol className="grid gap-x-2 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="hero-frame mt-10"><div className="bg-grid rounded-[15px] bg-card p-6 sm:p-8">
+        <ol className="grid grid-cols-2 gap-x-2 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
           {NODES.map((n, i) => (
             <li key={n.label} className="relative flex flex-col items-center text-center">
               <div className="m-stage relative grid h-14 w-14 place-items-center rounded-2xl border border-border bg-card" style={{ animationDelay: `${i * 1.1}s` }}>
@@ -35,7 +35,7 @@ export function SystemFlow() {
             </li>
           ))}
         </ol>
-      </div>
+      </div></div>
     </section>
   );
 }
@@ -50,7 +50,7 @@ const STAGES = ["Joining", "Recording", "Transcribing", "Extracting", "Done"];
 export function BotDemo() {
   return (
     <section id="bot" className="mx-auto max-w-5xl px-6 py-16" aria-labelledby="bot-h">
-      <p className="eyebrow">The bot</p>
+      <p className="eyebrow section-eyebrow">The bot</p>
       <h2 id="bot-h" className="font-display mt-3 max-w-2xl text-4xl sm:text-5xl">A visible notetaker, not a hidden recorder</h2>
       <p className="mt-4 max-w-2xl text-muted-foreground">{BRAND.name} joins under its own name, posts a recording notice, and leaves when the meeting ends. It never records silently.</p>
       <div className="mt-10 grid gap-5 md:grid-cols-5">

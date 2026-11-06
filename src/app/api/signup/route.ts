@@ -4,8 +4,6 @@ import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
 import { hashPassword } from "@/lib/password";
 import { rateLimit } from "@/lib/ratelimit";
-import { sendVerifyEmail } from "@/lib/authtokens";
-import { emailTransport } from "@/lib/comms/email";
 
 const body = z.object({
   name: z.string().trim().min(1).max(80),
@@ -20,11 +18,10 @@ export const POST = handler(async (req: Request) => {
   const existing = await db.user.findUnique({ where: { email: b.email } });
   if (existing?.passwordHash) throw new HttpError(409, "An account with this email already exists. Sign in instead.");
   const passwordHash = await hashPassword(b.password);
-  // Without an email provider nobody can receive a verification link, so don't lock people out; configure SMTP or Resend to enforce it.
-  const verifiedNow = emailTransport() ? undefined : new Date();
+  // Email verification isn't required: accounts are usable (invites, reminders) straight after sign-up.
+  const now = new Date();
   // Existing OAuth-only user adding a password, or a brand-new user.
-  if (existing) await db.user.update({ where: { id: existing.id }, data: { passwordHash, name: existing.name ?? b.name, ...(verifiedNow ? { emailVerified: existing.emailVerified ?? verifiedNow } : {}) } });
-  else await db.user.create({ data: { name: b.name, email: b.email, passwordHash, emailVerified: verifiedNow } });
-  if (emailTransport()) await sendVerifyEmail(b.email).catch((e) => console.error("[signup] verify email failed", e.message));
+  if (existing) await db.user.update({ where: { id: existing.id }, data: { passwordHash, name: existing.name ?? b.name, emailVerified: existing.emailVerified ?? now } });
+  else await db.user.create({ data: { name: b.name, email: b.email, passwordHash, emailVerified: now } });
   return { ok: true };
 });

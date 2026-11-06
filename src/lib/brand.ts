@@ -18,4 +18,10 @@ export const BRAND = {
 } as const;
 
 export const siteUrl = () => (process.env.APP_URL ?? "https://notemaker.autobot360.com").replace(/\/$/, "");
+export const PRODUCTION_URL = "https://notemaker.autobot360.com";
+/** URL to show in public docs and copy-paste snippets: the deployed site, never a localhost dev address. */
+export const publicSiteUrl = () => {
+  const u = siteUrl();
+  return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(u) ? PRODUCTION_URL : u;
+};
 export const abs = (path = "") => `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;

@@ -1,40 +1,59 @@
 import Link from "next/link";
 import { Logo } from "../logo";
 import { ctaClass } from "../ui/button";
+import { ArrowRight } from "lucide-react";
 import { MobileMenu } from "./mobile-menu";
+import { HeaderShell, NavLinks } from "./header-shell";
 
 const LINKS: [string, string][] = [["/#features", "Features"], ["/connect", "Integrations"], ["/pricing", "Pricing"], ["/guides", "Guides"], ["/docs", "Docs"]];
 
-/** Floating, bordered, blurred bar — the page's only chrome on marketing screens. */
+/** Floating bar: transparent over the hero, a blurred surface once the page scrolls. */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 px-4 pt-4">
-      <div className="relative mx-auto flex max-w-5xl items-center justify-between rounded-2xl border border-border bg-background/70 px-4 py-2.5 backdrop-blur-xl">
-        <Link href="/" aria-label="Notemaker home" className="px-1"><Logo size={26} /></Link>
-        <nav className="hidden items-center gap-1 text-sm md:flex">
-          {LINKS.map(([href, label]) => <Link key={href} href={href} className="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">{label}</Link>)}
-        </nav>
-        <div className="hidden items-center gap-2 md:flex">
-          <Link href="/login" className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">Log in</Link>
-          <Link href="/signup" className={ctaClass("primary")}>Sign up free</Link>
-        </div>
-        <MobileMenu links={LINKS} />
+    <HeaderShell>
+      <Link href="/" aria-label="Notemaker home" className="rounded-lg px-1 py-1"><Logo size={26} /></Link>
+      <NavLinks links={LINKS} />
+      <div className="hidden items-center gap-1.5 md:flex">
+        <Link href="/login" className="rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">Log in</Link>
+        <Link href="/signup" className={`${ctaClass("primary")} group gap-1.5 rounded-full`}>Sign up free <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
       </div>
-    </header>
+      <MobileMenu links={LINKS} />
+    </HeaderShell>
   );
 }
 
+const FOOTER: [string, [string, string][]][] = [
+  ["Product", [["/#features", "Features"], ["/#how", "How it works"], ["/connect", "Integrations"], ["/pricing", "Pricing"]]],
+  ["Resources", [["/guides", "Guides"], ["/docs", "Docs & API"], ["/docs#mcp", "MCP server"], ["/status", "Status"]]],
+  ["Company", [["/privacy", "Privacy"], ["/terms", "Terms"], ["/login", "Log in"], ["/signup", "Sign up"]]],
+];
+
 export function SiteFooter() {
-  const col = "space-y-2 text-sm text-muted-foreground";
   return (
-    <footer className="border-t border-border py-14">
-      <div className="mx-auto grid max-w-5xl gap-10 px-6 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div><Logo size={24} /><p className="mt-3 max-w-xs text-sm text-muted-foreground">Meetings that finish their own work. Encrypted at rest, consent notices built in, GDPR &amp; DPDP friendly.</p></div>
-        <div className={col}><div className="eyebrow mb-3">Product</div><Link className="block hover:text-foreground" href="/#features">Features</Link><Link className="block hover:text-foreground" href="/connect">Integrations</Link><Link className="block hover:text-foreground" href="/pricing">Pricing</Link><Link className="block hover:text-foreground" href="/guides">Guides</Link><Link className="block hover:text-foreground" href="/docs">Docs &amp; API</Link></div>
-        <div className={col}><div className="eyebrow mb-3">Legal</div><Link className="block hover:text-foreground" href="/privacy">Privacy</Link><Link className="block hover:text-foreground" href="/terms">Terms</Link></div>
-        <div className={col}><div className="eyebrow mb-3">Account</div><Link className="block hover:text-foreground" href="/login">Log in</Link><Link className="block hover:text-foreground" href="/signup">Sign up</Link></div>
+    <footer className="relative mt-8 border-t border-border">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" aria-hidden />
+      <div className="mx-auto grid max-w-5xl grid-cols-3 gap-x-6 gap-y-10 px-6 py-14 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div className="col-span-3 lg:col-span-1">
+          <Logo size={26} />
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">Meetings that finish their own work. Encrypted at rest, consent notices built in, GDPR &amp; DPDP friendly.</p>
+          <Link href="/status" className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
+            System status
+          </Link>
+        </div>
+        {FOOTER.map(([title, items]) => (
+          <div key={title}>
+            <div className="eyebrow mb-4">{title}</div>
+            <ul className="space-y-2.5 text-sm">{items.map(([href, label]) => <li key={href}><Link className="text-muted-foreground transition-colors hover:text-foreground" href={href}>{label}</Link></li>)}</ul>
+          </div>
+        ))}
       </div>
-      <p className="mt-12 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} Notemaker</p>
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground sm:flex-row">
+          <p>© {new Date().getFullYear()} Notemaker. All rights reserved.</p>
+          <p>English · हिन्दी · Hinglish</p>
+        </div>
+      </div>
     </footer>
   );
 }

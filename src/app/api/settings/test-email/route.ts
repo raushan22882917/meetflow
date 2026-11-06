@@ -11,7 +11,7 @@ export const POST = handler(async () => {
   if (!emailTransport()) throw new HttpError(501, "Email isn't configured. Set SMTP_HOST (or RESEND_API_KEY).");
   if (!rateLimit(`testmail:${ctx.user.id}`, 5, 3600_000)) throw new HttpError(429, "Too many test emails");
   try {
-    await sendEmail(ctx.user.email, "Notemaker test email", "<p>✅ Email delivery works. You'll receive verification, reset, invite and reminder emails here.</p>");
+    await sendEmail(ctx.user.email, "Notemaker test email", "<p>✅ Email delivery works. You'll receive password-reset, invite and reminder emails here.</p>");
   } catch (e) {
     throw new HttpError(502, `Sending failed: ${(e as Error).message.slice(0, 200)}`);
   }

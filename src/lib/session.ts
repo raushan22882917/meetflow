@@ -9,7 +9,7 @@ import { hasRole, HttpError } from "./rbac";
 export const WS_COOKIE = "af_ws";
 
 export type Ctx = {
-  user: { id: string; name: string | null; email: string | null; timezone: string; emailVerified: boolean };
+  user: { id: string; name: string | null; email: string | null; timezone: string };
   workspace: { id: string; name: string; plan: "FREE" | "PRO" | "BUSINESS"; settings: unknown };
   role: Role;
 };
@@ -37,14 +37,14 @@ export async function getCtx(): Promise<Ctx | null> {
   if (!user) return null;
   let memberships = await db.membership.findMany({ where: { userId: uid }, include: { workspace: true } });
   if (memberships.length === 0) {
-    if (user.emailVerified) await acceptInvites(uid, user.email); // unverified signups must not inherit invites sent to someone else's address
+    await acceptInvites(uid, user.email); // email verification isn't required, so invites are accepted on first sign-in
     memberships = await db.membership.findMany({ where: { userId: uid }, include: { workspace: true } });
   }
   if (memberships.length === 0) return null;
   const wanted = cookies().get(WS_COOKIE)?.value;
   const m = memberships.find((x) => x.workspaceId === wanted) ?? memberships[0];
   return {
-    user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone, emailVerified: !!user.emailVerified },
+    user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone },
     workspace: { id: m.workspace.id, name: m.workspace.name, plan: m.workspace.plan, settings: m.workspace.settings },
     role: m.role,
   };

@@ -26,12 +26,6 @@ export async function consumeToken(kind: TokenKind, email: string, token: string
 const shell = (body: string) => `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;padding:24px"><div style="font-size:20px;font-weight:700;color:#171717;margin-bottom:16px">Notemaker</div>${body}<p style="color:#6b7280;font-size:12px;margin-top:24px">If you didn't request this, you can ignore this email.</p></div>`;
 const button = (href: string, label: string) => `<p><a href="${href}" style="display:inline-block;background:#171717;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${label}</a></p><p style="color:#6b7280;font-size:12px;word-break:break-all">Or paste this link: ${href}</p>`;
 
-export async function sendVerifyEmail(email: string) {
-  const t = await createToken("verify", email);
-  const url = `${process.env.APP_URL}/api/account/verify?email=${encodeURIComponent(email)}&token=${t}`;
-  await sendEmail(email, "Verify your Notemaker email", shell(`<h2>Confirm your email</h2><p>Confirm this address to accept workspace invites and receive reminders.</p>${button(url, "Verify email")}`));
-}
-
 export async function sendResetEmail(email: string) {
   const t = await createToken("reset", email);
   const url = `${process.env.APP_URL}/reset?email=${encodeURIComponent(email)}&token=${t}`;
