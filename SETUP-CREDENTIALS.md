@@ -46,11 +46,28 @@ Basic sign-in (email + profile) needs no Google review. Calendar and Sheets scop
 |---|---|---|
 | AI extraction (**Sarvam**, already set) | dashboard.sarvam.ai | `SARVAM_API_KEY` |
 | Email (**SMTP**, already set) | your mailbox / Google App Password | `SMTP_*`, `EMAIL_FROM` |
-| Payments (USD) | dashboard.stripe.com (live mode needs business verification) | `STRIPE_*` |
+| Payments (USD) | developer.paypal.com (business account; see **PayPal** below) | `PAYPAL_*` |
+| Payments (USD, alternative) | dashboard.stripe.com (live mode needs business verification) | `STRIPE_*` |
 | Payments (INR) | dashboard.razorpay.com (KYC needed for live) | `RAZORPAY_*` |
+
+### PayPal (USD payments)
+The Billing page sends USD buyers to PayPal. By default each payment buys one month or one year of Pro / Team Pro (no auto-renew; admins are reminded 3 days before the end and the workspace drops to Free when it lapses). This works for India-based PayPal business accounts, which can't use PayPal subscriptions.
+
+1. **App:** developer.paypal.com → Apps & Credentials → pick **Sandbox** or **Live** → Create App (type: Merchant). Copy the Client ID and Secret.
+2. **Webhook:** open that app → Webhooks → Add Webhook. URL: `https://<your app domain>/api/webhooks/paypal`. Events:
+   - `PAYMENT.CAPTURE.COMPLETED` (required: applies the plan if the buyer closes the tab before returning)
+   - `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED` (logged in the workspace audit log; the plan is not changed automatically)
+   - only with `PAYPAL_MODE=subscription`: `BILLING.SUBSCRIPTION.ACTIVATED`, `BILLING.SUBSCRIPTION.RE-ACTIVATED`, `BILLING.SUBSCRIPTION.CANCELLED`, `BILLING.SUBSCRIPTION.SUSPENDED`, `BILLING.SUBSCRIPTION.EXPIRED`, `PAYMENT.SALE.COMPLETED`
+
+   Copy the **Webhook ID** it shows.
+3. **Env (Railway / Vercel):** `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENV=sandbox` or `live` (`PAYPAL_MODE=sandbox|live` also accepted), and `APP_URL` must be the public https URL (PayPal returns buyers to `$APP_URL/billing`). Sandbox keys only work with `sandbox`, live keys only with `live`.
+4. **Plan expiry:** Vercel runs `/api/cron/planExpiry` hourly from `vercel.json` (needs `CRON_SECRET`). On Railway set `ENABLE_INTERNAL_CRON=true` (or call `/api/cron/planExpiry` with `Authorization: Bearer $CRON_SECRET` from any scheduler).
+5. **Test (sandbox):** developer.paypal.com → Sandbox accounts gives a personal buyer login. On Billing switch to **$ USD**, pick a plan, pay with that buyer, and you land back on Billing with the plan changed. Webhooks → "Webhook events" shows deliveries; a 200 means it was applied.
+
+Optional recurring billing: set `PAYPAL_MODE=subscription` and create a product + 4 billing plans (Pro/Team Pro × monthly/yearly) in PayPal, then set `PAYPAL_PLAN_PRO`, `PAYPAL_PLAN_PRO_ANNUAL`, `PAYPAL_PLAN_BUSINESS`, `PAYPAL_PLAN_BUSINESS_ANNUAL`.
 
 ## Suggested order
 1. GitHub sign-in (2 min) and Google sign-in (10 min).
 2. Whichever task tool your team uses: Linear, Todoist, GitHub, Notion are the quickest.
 3. Slack for reminders.
-4. Stripe/Razorpay only when you're ready to charge (needs KYC).
+4. PayPal/Razorpay only when you're ready to charge (needs a verified business account / KYC).

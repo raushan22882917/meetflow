@@ -6,6 +6,7 @@
     { "path": "/api/cron/calendar", "schedule": "*/10 * * * *" },
     { "path": "/api/cron/poll", "schedule": "0 * * * *" },
     { "path": "/api/cron/weekly", "schedule": "0 4 * * 1" },
-    { "path": "/api/cron/retention", "schedule": "0 2 * * *" }
+    { "path": "/api/cron/retention", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/planExpiry", "schedule": "15 * * * *" }
   ]
 }

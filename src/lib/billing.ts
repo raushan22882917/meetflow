@@ -53,13 +53,25 @@ export function verifyRazorpay(raw: string, sig: string | null, secret = process
 }
 
 
-/** A paid PayPal period (one-time payment): idempotent per order id, extends from the current end if the plan is still running. */
+/**
+ * A paid PayPal period (one-time payment): applied once per order id, even when the return page and the webhook arrive together.
+ * Extends from the current end if the same plan is still running.
+ */
 export async function applyPaypalPayment(workspaceId: string, plan: Exclude<Plan, "FREE">, interval: "month" | "year", orderId: string) {
-  const sub = await db.subscription.findUnique({ where: { workspaceId } });
-  if (sub?.subscriptionId === orderId && sub.status === "active") return false; // already applied (return page and webhook both arrive)
-  const end = extendPeriod(sub && sub.plan === plan ? sub.currentPeriodEnd : null, interval);
-  await applyPlan(workspaceId, plan, { provider: "paypal", subscriptionId: orderId, status: "active", currentPeriodEnd: end });
-  return true;
+  const key = `paypal-order:${orderId}`;
+  try { await db.paymentEvent.create({ data: { id: key, type: "order.applied" } }); }
+  catch (e) { if ((e as { code?: string }).code === "P2002") return false; throw e; }
+  try {
+    const sub = await db.subscription.findUnique({ where: { workspaceId } });
+    if (sub?.subscriptionId === orderId && sub.status === "active") return false; // applied before this ledger existed
+    const end = extendPeriod(sub && sub.plan === plan && sub.status === "active" ? sub.currentPeriodEnd : null, interval);
+    await applyPlan(workspaceId, plan, { provider: "paypal", subscriptionId: orderId, status: "active", currentPeriodEnd: end });
+    await audit(workspaceId, null, "billing.paypal_paid", "workspace", workspaceId, { orderId, plan, interval });
+    return true;
+  } catch (e) {
+    await db.paymentEvent.delete({ where: { id: key } }).catch(() => {});
+    throw e;
+  }
 }
 
 /**

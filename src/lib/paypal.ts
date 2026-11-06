@@ -1,11 +1,18 @@
 import type { Plan } from "@prisma/client";
 import { PLANS } from "./plans";
 
-/** PayPal Subscriptions (USD). Live by default; set PAYPAL_ENV=sandbox to test. Plan ids: PAYPAL_PLAN_PRO[_ANNUAL], PAYPAL_PLAN_BUSINESS[_ANNUAL]. */
-export const paypalBase = () => (process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
+/**
+ * PayPal (USD). Live by default; set PAYPAL_ENV=sandbox (or PAYPAL_MODE=sandbox) to test against the sandbox.
+ * Subscription plan ids (only for PAYPAL_MODE=subscription): PAYPAL_PLAN_PRO[_ANNUAL], PAYPAL_PLAN_BUSINESS[_ANNUAL].
+ */
+export const paypalSandbox = () => process.env.PAYPAL_ENV === "sandbox" || process.env.PAYPAL_MODE === "sandbox";
+export const paypalBase = () => (paypalSandbox() ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
 export const paypalConfigured = () => !!process.env.PAYPAL_CLIENT_ID && !!process.env.PAYPAL_CLIENT_SECRET;
 export const paypalPlanId = (p: Exclude<Plan, "FREE">, interval: "month" | "year" = "month") => process.env[`PAYPAL_PLAN_${p}${interval === "year" ? "_ANNUAL" : ""}`];
-/** "order" (default): one payment per month or year, no auto-renew. It works for every merchant, including India-based accounts, which can't run PayPal subscriptions. "subscription": recurring billing plans. */
+/**
+ * "order" (default): one payment per month or year, no auto-renew. It works for every merchant, including India-based accounts, which can't run PayPal subscriptions. "subscription": recurring billing plans.
+ * PAYPAL_MODE=sandbox|live is also accepted (it picks the environment and keeps order mode).
+ */
 export const paypalMode = (): "order" | "subscription" => (process.env.PAYPAL_MODE === "subscription" ? "subscription" : "order");
 export const paypalReady = () => paypalConfigured() && (paypalMode() === "order" || (!!paypalPlanId("PRO") && !!paypalPlanId("BUSINESS")));
 
@@ -48,15 +55,16 @@ export async function captureOrder(orderId: string, f: F = fetch) {
   const unit = order.purchase_units?.[0];
   const cap = unit?.payments?.captures?.[0];
   const custom = decodeCustom(unit?.custom_id);
-  const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED";
+  const paid = order.status === "COMPLETED" && cap?.status === "COMPLETED" && !!custom && amountMatches(cap.amount, custom.plan, custom.interval);
   return { paid, custom, orderId: order.id, amount: cap?.amount };
 }
 
 type F = typeof fetch;
-let cached: { token: string; exp: number } | null = null;
+let cached: { token: string; exp: number; key: string } | null = null;
 
 export async function paypalToken(f: F = fetch): Promise<string> {
-  if (cached && cached.exp > Date.now() + 60_000) return cached.token;
+  const key = `${paypalBase()}|${process.env.PAYPAL_CLIENT_ID}`; // a sandbox token is useless against live, and vice versa
+  if (cached && cached.key === key && cached.exp > Date.now() + 60_000) return cached.token;
   const r = await f(`${paypalBase()}/v1/oauth2/token`, {
     method: "POST",
     headers: { Authorization: `Basic ${Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
@@ -64,7 +72,7 @@ export async function paypalToken(f: F = fetch): Promise<string> {
   });
   if (!r.ok) throw new Error(`PayPal sign-in failed (${r.status}). Check the client id and secret.`);
   const j = (await r.json()) as { access_token: string; expires_in: number };
-  cached = { token: j.access_token, exp: Date.now() + j.expires_in * 1000 };
+  cached = { token: j.access_token, exp: Date.now() + j.expires_in * 1000, key };
   return j.access_token;
 }
 
@@ -87,14 +95,29 @@ export function decodeCustom(v?: string | null): { workspaceId: string; plan: Pl
   return { workspaceId, plan, interval: interval === "year" ? "year" : "month" };
 }
 
-/** What a PayPal webhook means for the workspace's plan. null = nothing to do. */
-/** Webhook for a captured order payment (the return page normally handles it first; this covers a buyer who closes the tab). */
-export function captureEvent(eventType: string, resource: { custom_id?: string; supplementary_data?: { related_ids?: { order_id?: string } } }) {
-  const c = decodeCustom(resource.custom_id);
-  const orderId = resource.supplementary_data?.related_ids?.order_id;
-  return eventType === "PAYMENT.CAPTURE.COMPLETED" && c && orderId ? { ...c, orderId } : null;
+/** The money that arrived is the plan's USD price (we set it when creating the order; this guards against a tampered or mismatched order). */
+export function amountMatches(amount: { value?: string; currency_code?: string } | undefined, plan: Plan, interval: "month" | "year") {
+  if (plan === "FREE" || !amount || amount.currency_code !== "USD") return false;
+  return Math.abs(Number(amount.value) - usdPrice(plan, interval)) < 0.005;
 }
 
+/** Webhook for a captured order payment (the return page normally handles it first; this covers a buyer who closes the tab). */
+export function captureEvent(eventType: string, resource: { custom_id?: string; amount?: { value?: string; currency_code?: string }; supplementary_data?: { related_ids?: { order_id?: string } } }) {
+  const c = decodeCustom(resource.custom_id);
+  const orderId = resource.supplementary_data?.related_ids?.order_id;
+  if (eventType !== "PAYMENT.CAPTURE.COMPLETED" || !c || !orderId) return null;
+  if (resource.amount && !amountMatches(resource.amount, c.plan, c.interval)) return null;
+  return { ...c, orderId };
+}
+
+/** Money going back (refund or chargeback) for one of our orders: the workspace to flag. Plans are not changed automatically; an admin decides. */
+export function refundEvent(eventType: string, resource: { custom_id?: string; amount?: { value?: string; currency_code?: string } }) {
+  if (eventType !== "PAYMENT.CAPTURE.REFUNDED" && eventType !== "PAYMENT.CAPTURE.REVERSED") return null;
+  const c = decodeCustom(resource.custom_id);
+  return c ? { ...c, kind: eventType === "PAYMENT.CAPTURE.REVERSED" ? "reversed" : "refunded", amount: resource.amount ?? null } : null;
+}
+
+/** What a PayPal subscription webhook means for the workspace's plan. null = nothing to do. */
 export function planChangeFor(eventType: string, resource: { custom_id?: string; status?: string }): { workspaceId: string; plan: Plan; status: string } | null {
   const c = decodeCustom(resource.custom_id);
   if (!c) return null;
