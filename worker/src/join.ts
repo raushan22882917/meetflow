@@ -78,10 +78,13 @@ async function joinMeet(page: Page, o: Opts) {
 export const meetEnded = async (page: Page) => {
   // Redirected away from the call (landing page / home / feedback screen)?
   if (!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i.test(page.url())) return true;
-  const t = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
-  if (/you left the meeting|you've left the meeting|the meeting has ended|meeting ended|you were removed|you've been removed|return to home screen|rejoin/.test(t)) return true;
-  return !(await page.locator(MEET_IN[0]).count().catch(() => 0));
+  // Never read the whole page: the chat panel is open, and a message like "rejoin karo" or "meeting ended?" used to make
+  // the bot leave mid-call and cut the transcript short. Still in the call = the Leave-call button is there.
+  if (await page.locator(MEET_IN[0]).count().catch(() => 0)) return /you were removed|you've been removed/i.test(await dialogText(page));
+  return true;
 };
+/** Text of open dialogs only (end-of-meeting / removed notices), never the chat or captions. */
+const dialogText = (page: Page) => page.locator('[role="dialog"], [role="alertdialog"], .zm-modal').allInnerTexts().then((a) => a.join("\n")).catch(() => "");
 export const meetAlone = async (page: Page) => page.getByText(/(you're|you’re) the only one here|everyone else (has )?left/i).first().isVisible().catch(() => false);
 
 /* ---------------- Zoom (web client) ---------------- */
@@ -98,8 +101,9 @@ async function joinZoom(page: Page, o: Opts) {
   await sendChat(page, CHAT.zoom.open, CHAT.zoom.input, o.consent);
 }
 export const zoomEnded = async (page: Page) => {
-  const t = await page.locator("body").innerText().catch(() => "");
-  return /meeting has been ended|host has ended|removed you from|You have left the meeting/i.test(t);
+  // Dialogs only: the open chat panel can contain the same words ("has the host ended it?") and must not end the recording.
+  if (/meeting has been ended|host has ended|removed you from|You have left the meeting/i.test(await dialogText(page))) return true;
+  return !(await waitFor(page, ZOOM_IN, 1000)); // the call controls are gone
 };
 
 /* ---------------- Microsoft Teams (web) ---------------- */
@@ -261,7 +265,8 @@ export async function participantCount(platform: Platform, page: Page): Promise<
         if (/^(show everyone|people|participants)\b/i.test(l)) { const m = `${l} ${(el as HTMLElement).innerText ?? ""}`.match(/\d+(?!.*\d)/); if (m) return Number(m[0]); }
       }
       const ids = new Set(Array.from(document.querySelectorAll("[data-participant-id]")).map((e) => e.getAttribute("data-participant-id")));
-      return ids.size || null;
+      // Tiles undercount (a screen share or spotlight hides people), so they can prove others are here but never that the bot is alone.
+      return ids.size >= 2 ? ids.size : null;
     }).catch(() => null);
     return viaDom;
   }

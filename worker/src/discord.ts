@@ -152,10 +152,14 @@ async function onCommand(i: ChatInputCommandInteraction) {
 async function main() {
   const token = process.env.DISCORD_BOT_TOKEN, appId = process.env.DISCORD_CLIENT_ID;
   if (!token || !appId || !process.env.WORKER_SECRET) { log("DISCORD_BOT_TOKEN / DISCORD_CLIENT_ID not set: the Discord bot is idle. Set them in worker.env and restart."); return void setInterval(() => {}, 1 << 30); }
-  await new REST({ version: "10" }).setToken(token).put(Routes.applicationCommands(appId), { body: commands });
+  const rest = new REST({ version: "10" }).setToken(token);
+  // Per-server commands show up instantly (global ones can take up to an hour), so register per server and clear the global set.
+  await rest.put(Routes.applicationCommands(appId), { body: [] });
+  const register = (guildId: string) => rest.put(Routes.applicationGuildCommands(appId, guildId), { body: commands }).then(() => log(`commands ready in server ${guildId}`)).catch((e) => log(`could not register commands in ${guildId}: ${(e as Error).message}`));
   const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
   client.on("interactionCreate", (i) => { if (i.isChatInputCommand() && i.commandName === "notemaker") void onCommand(i); });
-  client.once("ready", (c) => log(`signed in as ${c.user.tag} in ${c.guilds.cache.size} server(s)`));
+  client.on("guildCreate", (g) => void register(g.id));
+  client.once("ready", (c) => { log(`signed in as ${c.user.tag} in ${c.guilds.cache.size} server(s)`); c.guilds.cache.forEach((g) => void register(g.id)); });
   const shutdown = async () => { await Promise.all([...sessions.values()].map((s) => finish(s, "bot restarting"))); process.exit(0); };
   process.on("SIGTERM", () => void shutdown()); process.on("SIGINT", () => void shutdown());
   await client.login(token);

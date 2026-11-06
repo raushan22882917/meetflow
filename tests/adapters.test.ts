@@ -63,10 +63,11 @@ describe("jira adapter", () => {
 describe("notion adapter", () => {
   const config = { defaultProject: "db1" };
   it("creates a database row with mapped properties", async () => {
-    const { f, calls } = mockFetch([{ id: "page1", url: "https://notion.so/page1" }]);
+    const schema = { properties: { Name: { type: "title" }, Status: { type: "status" }, Owner: { type: "people" }, Deadline: { type: "date" }, Priority: { type: "select" } } };
+    const { f, calls } = mockFetch([schema, { id: "page1", url: "https://notion.so/page1" }]);
     const r = await notion.createTask(ctx(f, { ...config, fieldMapping: { due: "Deadline" } }), { title: "Write docs", priority: "MEDIUM", ownerExternalId: "nu1", due: new Date("2026-10-16T00:00:00Z") });
     expect(r.externalId).toBe("page1");
-    const b = body(calls[0]);
+    const b = body(calls[1]);
     expect(b.parent).toEqual({ database_id: "db1" });
     expect(b.properties.Name.title[0].text.content).toBe("Write docs");
     expect(b.properties.Deadline.date.start).toBe("2026-10-16");
@@ -74,6 +75,29 @@ describe("notion adapter", () => {
     expect(b.properties.Status.status.name).toBe("Not started");
     expect(b.properties.Priority.select.name).toBe("Medium");
     expect((calls[0].init.headers as Record<string, string>)["Notion-Version"]).toBeTruthy();
+  });
+  it("only sends columns the database has and keeps the rest in the page body", async () => {
+    const { f, calls } = mockFetch([{ properties: { Task: { type: "title" } } }, { id: "p2", url: "u" }]);
+    await notion.createTask(ctx(f, config), { title: "Call Rajesh", priority: "HIGH", ownerExternalId: "nu1", ownerEmail: "r@x.com", due: new Date("2026-10-16T00:00:00Z"), description: "details" });
+    const b = body(calls[1]);
+    expect(Object.keys(b.properties)).toEqual(["Task"]);
+    expect(b.properties.Task.title[0].text.content).toBe("Call Rajesh");
+    const text = b.children[0].paragraph.rich_text[0].text.content;
+    expect(text).toContain("Owner: r@x.com");
+    expect(text).toContain("Due: 2026-10-16");
+    expect(text).toContain("Priority: High");
+    expect(text).toContain("details");
+  });
+  it("falls back to sending every field when the schema cannot be read", async () => {
+    const calls: string[] = [];
+    const f = vi.fn(async (url: string) => { calls.push(url); return url.includes("/databases/") ? new Response("nope", { status: 404 }) : new Response(JSON.stringify({ id: "p3", url: "u" }), { status: 200 }); }) as unknown as typeof fetch;
+    await notion.createTask(ctx(f, config), { title: "x", priority: "LOW" });
+    expect(calls.some((u) => u.includes("/pages"))).toBe(true);
+  });
+  it("skips status updates when the page has no status column", async () => {
+    const { f, calls } = mockFetch([{ properties: { Name: { type: "title" } } }]);
+    await notion.updateTask(ctx(f, config), "pg", { status: "DONE" });
+    expect(calls.length).toBe(1);
   });
   it("reads status from status or select properties", async () => {
     expect(await notion.getTaskStatus(ctx(mockFetch([{ properties: { Status: { status: { name: "Done" } } } }]).f), "p")).toBe("DONE");

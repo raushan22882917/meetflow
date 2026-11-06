@@ -11,11 +11,12 @@ import { IntegrationIcon } from "@/components/integration-icons";
 type Item = { stat?: string | null; provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
 type Opt = { id: string; name: string };
 
-export function IntegrationsView({ items, members, isAdmin, plan }: { items: Item[]; members: Opt[]; isAdmin: boolean; plan: string }) {
+export function IntegrationsView({ items, members, isAdmin, plan, voice }: { items: Item[]; members: Opt[]; isAdmin: boolean; plan: string; voice?: { node: React.ReactNode; connected: boolean } }) {
   const [filter, setFilter] = useState<"all" | "connected" | "PM" | "COMMS" | "CALENDAR">("all");
   const [q, setQ] = useState("");
   const sections: [string, string][] = [["CALENDAR", "Calendar"], ["PM", "Project tools"], ["COMMS", "Chat and reminders"]];
-  const connected = items.filter((i) => i.connected).length;
+  const showVoice = !!voice && (!needleOf(q) || "discord voice calls record bot".includes(needleOf(q))) && (filter === "all" || filter === "COMMS" || (filter === "connected" && voice.connected));
+  const connected = items.filter((i) => i.connected).length + (voice?.connected ? 1 : 0);
   const needle = q.trim().toLowerCase();
   const match = (i: Item) => (!needle || i.label.toLowerCase().includes(needle) || i.blurb.toLowerCase().includes(needle)) && (filter === "all" || (filter === "connected" ? i.connected : i.kind === filter));
   const shown = items.filter(match);
@@ -31,18 +32,21 @@ export function IntegrationsView({ items, members, isAdmin, plan }: { items: Ite
       <p className="-mt-3 text-sm text-muted-foreground">Integrations are optional. Notemaker has its own task board, calendar and reminders, and these connect the tools you already use.</p>
       {sections.map(([kind, title]) => {
         const rows = shown.filter((i) => i.kind === kind);
-        if (!rows.length) return null;
+        const withVoice = kind === "COMMS" && showVoice;
+        if (!rows.length && !withVoice) return null;
         return (
           <section key={kind}>
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-medium">{title}<span className="text-xs font-normal text-muted-foreground">{rows.length}</span></h2>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map((i) => <Row key={i.provider} item={i} members={members} isAdmin={isAdmin} plan={plan} />)}</div>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-medium">{title}<span className="text-xs font-normal text-muted-foreground">{rows.length + (withVoice ? 1 : 0)}</span></h2>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{withVoice && voice!.node}{rows.map((i) => <Row key={i.provider} item={i} members={members} isAdmin={isAdmin} plan={plan} />)}</div>
           </section>
         );
       })}
-      {!shown.length && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nothing matches. Try another word or filter.</p>}
+      {!shown.length && !showVoice && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nothing matches. Try another word or filter.</p>}
     </div>
   );
 }
+
+const needleOf = (s: string) => s.trim().toLowerCase();
 
 function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isAdmin: boolean; plan: string }) {
   const router = useRouter();

@@ -67,7 +67,8 @@ async function runJob(job: Job) {
       const state = await peopleState(platform, page);
       if (state === "others") { othersSeen = true; aloneSince = 0; }
       const waiting = state === "alone" && !othersSeen; // nobody has come yet: wait, don't give up
-      if (!waiting && quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
+      // A quiet stretch with people still on the call (screen share, reading a doc) is not the end: only leave on silence when nobody is visible.
+      if (!waiting && state !== "others" && quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
       if (!waiting) await answerer.tick().catch((e) => log("chat answer error:", (e as Error).message));
       if (platform === "meet" && Date.now() - lastMuteCheck > 60_000) { lastMuteCheck = Date.now(); await muteMic(page).catch(() => false); }
       if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")} ${waiting ? "(waiting for people)" : ""}`); }

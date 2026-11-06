@@ -37,8 +37,7 @@ export default async function Integrations({ searchParams }: { searchParams: { c
       <PageHeader title="Integrations" sub="Connect where tasks live and where your team talks." />
       {searchParams.connected && <p className="mb-3 rounded-md border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-400">Connected {searchParams.connected}.</p>}
       {searchParams.error && <p className="mb-3 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Connection failed: {searchParams.error}</p>}
-      <DiscordVoice links={discord} configured={discordConfigured()} inviteUrl={discordInviteUrl()} isAdmin={ctx.role === "ADMIN"} />
-      <IntegrationsView items={items} members={members.map((m) => ({ id: m.id, name: m.name }))} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} />
+      <IntegrationsView items={items} members={members.map((m) => ({ id: m.id, name: m.name }))} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} voice={{ connected: discord.length > 0, node: <DiscordVoice links={discord} configured={discordConfigured()} inviteUrl={discordInviteUrl()} isAdmin={ctx.role === "ADMIN"} /> }} />
     </>
   );
 }

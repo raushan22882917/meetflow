@@ -78,5 +78,19 @@ async function sarvam(audio: Buffer): Promise<Segment[]> {
   const j: any = await res.json();
   const entries: any[] = j.diarized_transcript?.entries ?? [];
   if (entries.length) return entries.map((e) => ({ speaker: `Speaker ${Number(e.speaker_id) + 1 || e.speaker_id}`, text: String(e.transcript).trim(), start: e.start_time_seconds ?? 0, end: e.end_time_seconds ?? 0 })).filter((s) => s.text);
-  return j.transcript ? [{ speaker: "Speaker", text: String(j.transcript).trim(), start: 0, end: 0 }] : [];
+  return j.transcript ? splitLong(String(j.transcript).trim()).map((text) => ({ speaker: "Speaker", text, start: 0, end: 0 })) : [];
+}
+
+/** The app accepts at most 20,000 characters per segment; one over that made it reject the whole transcript. Split at sentence ends. */
+export function splitLong(text: string, max = 4000): string[] {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    const cut = Math.max(rest.lastIndexOf(". ", max), rest.lastIndexOf("? ", max), rest.lastIndexOf("। ", max), rest.lastIndexOf(" ", max));
+    const at = cut > max / 2 ? cut + 1 : max;
+    out.push(rest.slice(0, at).trim());
+    rest = rest.slice(at).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
 }
