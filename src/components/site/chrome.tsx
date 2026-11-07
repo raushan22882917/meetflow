@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { Logo } from "../logo";
-import { ctaClass } from "../ui/button";
-import { ArrowRight } from "lucide-react";
 import { MobileMenu } from "./mobile-menu";
 import { HeaderShell, NavLinks } from "./header-shell";
 
@@ -11,11 +9,11 @@ const LINKS: [string, string][] = [["/#features", "Features"], ["/connect", "Int
 export function SiteHeader() {
   return (
     <HeaderShell>
-      <Link href="/" aria-label="Notemaker home" className="rounded-lg px-1 py-1"><Logo size={26} /></Link>
+      <Link href="/" aria-label="Notemaker home" className="rounded-lg px-1 py-1"><Logo size={24} /></Link>
       <NavLinks links={LINKS} />
       <div className="hidden items-center gap-1.5 md:flex">
         <Link href="/login" className="rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">Log in</Link>
-        <Link href="/signup" className={`${ctaClass("primary")} group gap-1.5 rounded-full`}>Sign up free <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></Link>
+        <Link href="/signup" className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-black transition-colors hover:bg-white/90">Start free</Link>
       </div>
       <MobileMenu links={LINKS} />
     </HeaderShell>

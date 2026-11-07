@@ -83,6 +83,18 @@ body { @apply bg-background font-sans text-foreground antialiased; font-feature-
 .m-ring { transform-origin: center; animation: pulse-ring 2.4s ease-out infinite; }
 .m-caret { animation: blink 1s steps(1) infinite; }
 
+/* Landing (product-window style) */
+.font-hero { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; font-weight: 500; letter-spacing: -0.045em; }
+.lp-card { border-radius: 1.25rem; border: 1px solid hsl(0 0% 100% / 0.06); background: #151515; }
+@keyframes lp-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.lp-fade { animation: lp-fade .35s ease-out; }
+@keyframes lp-progress { from { width: 0; } to { width: 100%; } }
+.lp-progress { animation: lp-progress 4s linear; }
+@keyframes lp-marquee { to { transform: translateX(-50%); } }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+.lp-spin { animation: lp-spin 60s linear infinite; }
+.lp-spin-rev { display: grid; animation: lp-spin 60s linear infinite reverse; }
+
 /* Block editor (Full notes): Notion-style placeholder on the focused empty block, inline code and links. */
 .block-editable:empty:focus::before { content: attr(data-placeholder); color: hsl(var(--muted-foreground)); pointer-events: none; }
 .block-editable code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: hsl(var(--muted)); border-radius: 4px; padding: 0.1em 0.35em; color: hsl(0 70% 72%); }
