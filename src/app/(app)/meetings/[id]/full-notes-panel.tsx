@@ -52,6 +52,8 @@ export function FullNotesPanel({ meetingId, title, notes, canGenerate, canEdit, 
 
   async function generate() {
     if (!isBlank && !window.confirm("Write the notes again? This replaces the page. The current version stays in History.")) return;
+    // Drop any pending autosave of the old page so it can't overwrite the new draft.
+    clearTimeout(timer.current); latest.current = null; setState("saved");
     setBusy(true);
     const r = await fetch(`/api/meetings/${meetingId}/full-notes`, { method: "POST" });
     setBusy(false);
@@ -97,7 +99,7 @@ export function FullNotesPanel({ meetingId, title, notes, canGenerate, canEdit, 
       {isBlank && hasTranscript && canGenerate && <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-4 py-2.5 text-sm text-muted-foreground"><Sparkles className="h-4 w-4 text-brand" />Start typing, or let the AI write a first draft from the transcript (about 20 seconds).</div>}
       <div className="mx-auto max-w-[760px] px-4 pb-10 pt-8 sm:pl-16 sm:pr-8">
         <h2 className="mb-4 text-[34px] font-bold leading-[1.2]">{title}</h2>
-        <BlockEditor key={gen} initial={initial} readOnly={!canEdit} onChange={onChange} saveState={status} />
+        <BlockEditor key={`${gen}-${notes?.generatedAt ?? ""}`} initial={initial} readOnly={!canEdit} onChange={onChange} saveState={status} />
         {!!notes?.generatedAt && !notes.editedAt && <p className="mt-2 text-xs text-muted-foreground">Written by AI from the transcript on {new Date(notes.generatedAt).toLocaleString()}. Check anything important against the transcript.</p>}
       </div>
     </Card>
