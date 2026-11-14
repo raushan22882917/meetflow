@@ -238,6 +238,7 @@ model Meeting {
   aiTokens      Int?
   openQuestions Json          @default("[]")
   risks         Json          @default("[]")
+  chapters      Json          @default("[]") // [{ title, start }] topic sections of the transcript
   error         String?
   createdAt     DateTime      @default(now())
 

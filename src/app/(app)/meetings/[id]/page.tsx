@@ -22,6 +22,8 @@ import { NotesPanel } from "./notes-panel";
 import { RecapActions } from "./recap-actions";
 import { TemplatePicker } from "./template-picker";
 import { TranscriptPanel } from "./transcript-panel";
+import { normalizeChapters } from "@/lib/chapters";
+import { aiProvider } from "@/lib/ai/extract";
 import { MeetingTabs, type TabKey } from "./meeting-tabs";
 import { FullNotesPanel, type Notes } from "./full-notes-panel";
 import { CalendarDays, Link2 } from "lucide-react";
@@ -123,7 +125,7 @@ export default async function MeetingPage({ params, searchParams }: { params: { 
               {risksAndQuestions}
             </div>
           ),
-          transcript: <TranscriptPanel meetingId={m.id} segs={segs.map((x, idx) => ({ idx, speaker: x.speaker, text: x.text, start: x.start }))} canEdit={hasRole(ctx.role, "MEMBER") && m.status !== "RECORDING"} query={searchParams.q} />,
+          transcript: <TranscriptPanel meetingId={m.id} segs={segs.map((x, idx) => ({ idx, speaker: x.speaker, text: x.text, start: x.start }))} canEdit={hasRole(ctx.role, "MEMBER") && m.status !== "RECORDING"} query={searchParams.q} chapters={normalizeChapters(m.chapters, segs)} canMakeChapters={hasRole(ctx.role, "MEMBER") && !!aiProvider() && m.status !== "RECORDING"} />,
         }}
       />
     </>

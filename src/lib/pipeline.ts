@@ -32,7 +32,7 @@ export async function processMeeting(meetingId: string) {
       await tx.decision.deleteMany({ where: { meetingId } });
       await tx.meeting.update({
         where: { id: meetingId },
-        data: { summary: extraction.summary, executiveSummary: extraction.executive_summary || null, keyPoints: extraction.key_points, openQuestions: extraction.open_questions, risks: extraction.risks_or_blockers, error: null, transcriptHash: hash, extractionJson: extraction as never, ...(tokens ? { aiTokens: tokens } : {}) },
+        data: { summary: extraction.summary, executiveSummary: extraction.executive_summary || null, keyPoints: extraction.key_points, openQuestions: extraction.open_questions, risks: extraction.risks_or_blockers, chapters: extraction.chapters as never, error: null, transcriptHash: hash, extractionJson: extraction as never, ...(tokens ? { aiTokens: tokens } : {}) },
       });
       if (extraction.decisions.length)
         await tx.decision.createMany({

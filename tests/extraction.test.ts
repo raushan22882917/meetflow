@@ -128,7 +128,7 @@ describe("compactTranscript (token saving)", () => {
     expect(out).toContain("I will ship the fix tomorrow");
   });
   it("keeps the prompt short", () => {
-    expect(buildPrompt({ meetingTitle: "x", meetingDate: meetingDate, members }).length).toBeLessThan(900);
+    expect(buildPrompt({ meetingTitle: "x", meetingDate: meetingDate, members }).length).toBeLessThan(1000); // raised from 900 when chapters were added (~20 tokens)
   });
 });
 

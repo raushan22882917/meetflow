@@ -24,6 +24,7 @@ export const extractionSchema = z.object({
     .default([]),
   open_questions: z.array(z.string()).default([]),
   risks_or_blockers: z.array(z.string()).default([]),
+  chapters: z.array(z.object({ title: z.string().min(1).max(120), start: z.number().catch(0) })).catch([]).default([]),
 });
 
 export type Extraction = z.infer<typeof extractionSchema>;
@@ -38,7 +39,7 @@ export const extractionJsonSchema = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["executive_summary", "summary", "key_points", "decisions", "action_items", "open_questions", "risks_or_blockers"],
+    required: ["executive_summary", "summary", "key_points", "decisions", "action_items", "open_questions", "risks_or_blockers", "chapters"],
     properties: {
       executive_summary: { type: "string", description: "One or two plain sentences: what the meeting was about and its outcome" },
       summary: { type: "string", description: "At most 5 bullet points, one per line" },
@@ -73,6 +74,11 @@ export const extractionJsonSchema = {
       },
       open_questions: { type: "array", items: { type: "string" } },
       risks_or_blockers: { type: "array", items: { type: "string" } },
+      chapters: {
+        type: "array",
+        description: "Topic sections in order: a short title and the start (seconds) of its first line",
+        items: { type: "object", additionalProperties: false, required: ["title", "start"], properties: { title: { type: "string" }, start: { type: "number" } } },
+      },
     },
   },
 } as const;

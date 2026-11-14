@@ -12,7 +12,7 @@ export function buildPrompt(opts: { meetingTitle: string; meetingDate: Date; mem
   const d = opts.meetingDate;
   return `Extract commitments from a meeting transcript (English/Hindi/Hinglish). Write fields in English; source_quote stays verbatim.
 Meeting "${opts.meetingTitle}" on ${d.toISOString().slice(0, 10)} (${d.toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}). Members: ${roster}.
-Rules: summary ≤5 lines starting "• ". action_items only for real commitments/assignments, merged, never discussion. due_date ISO, resolved from the meeting date ("Friday","kal"); null if none stated, never invent. Owner = committer/assignee matched to a member (use their email); null if unclear, never guess. priority high only if urgency/blocker stated. confidence 0-1. source_quote = exact sentence; timestamp = its start in seconds (lines are "m:ss Speaker: text"). decisions: group agreements. open_questions, risks_or_blockers: brief. executive_summary: 1-2 plain sentences (topic and outcome). key_points: 3-6 short lines.${templateFocus(opts.template) ? `\nMeeting type focus: ${templateFocus(opts.template)}` : ""}`;
+Rules: summary ≤5 lines starting "• ". action_items only for real commitments/assignments, merged, never discussion. due_date ISO, resolved from the meeting date ("Friday","kal"); null if none stated, never invent. Owner = committer/assignee matched to a member (use their email); null if unclear, never guess. priority high only if urgency/blocker stated. confidence 0-1. source_quote = exact sentence; timestamp = its start in seconds (lines are "m:ss Speaker: text"). decisions: group agreements. open_questions, risks_or_blockers: brief. executive_summary: 1-2 plain sentences (topic and outcome). key_points: 3-6 short lines. chapters: 1-8 topics in order (2-6 word title, start = first line's seconds).${templateFocus(opts.template) ? `\nMeeting type focus: ${templateFocus(opts.template)}` : ""}`;
 }
 
 const FILLER = /^(ok(ay)?|yeah|yes|no|hmm+|uh+|um+|right|sure|haan|hn+|theek hai|achha|thanks?|thank you|cool|great|got it|alright|bye|hello|hi)[.!?, ]*$/i;
@@ -125,6 +125,7 @@ export function heuristicExtract(segments: Segment[]): Extraction {
     action_items: items,
     open_questions: [],
     risks_or_blockers: [],
+    chapters: [],
   };
 }
 
@@ -140,7 +141,7 @@ export function aiProvider(): AiProvider | null {
 }
 
 /** Both providers are asked for a JSON object whose shape is described in the prompt, then validated with zod (one retry on a bad reply). */
-const SHAPE = `Return ONLY a JSON object: {"executive_summary": str, "summary": "• bullet\\n• bullet", "key_points": [str], "decisions": [{"text": str, "decided_by": str|null, "timestamp": number|null}], "action_items": [{"title": str, "description": str|null, "owner_name": str|null, "owner_email": str|null, "due_date": "YYYY-MM-DD"|null, "priority": "low"|"medium"|"high", "confidence": 0-1, "source_quote": str|null, "timestamp": number|null}], "open_questions": [str], "risks_or_blockers": [str]}`;
+const SHAPE = `Return ONLY a JSON object: {"executive_summary": str, "summary": "• bullet\\n• bullet", "key_points": [str], "decisions": [{"text": str, "decided_by": str|null, "timestamp": number|null}], "action_items": [{"title": str, "description": str|null, "owner_name": str|null, "owner_email": str|null, "due_date": "YYYY-MM-DD"|null, "priority": "low"|"medium"|"high", "confidence": 0-1, "source_quote": str|null, "timestamp": number|null}], "open_questions": [str], "risks_or_blockers": [str], "chapters": [{"title": str, "start": number}]}`;
 
 type ExtractOpts = { meetingTitle: string; meetingDate: Date; members: Member[]; segments: Segment[]; template?: string | null };
 type Chat = (messages: { role: "system" | "user" | "assistant"; content: string }[]) => Promise<{ text: string; tokens: number; finish: string | null }>;
