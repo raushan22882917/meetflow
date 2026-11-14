@@ -144,7 +144,7 @@ export default function Docs() {
             <li><b className="text-foreground">Errors</b> use one shape: <code className={code}>{`{"error":{"code":"not_found","message":"Task not found"}}`}</code>. Codes: invalid_request (400), unauthorized (401), plan_limit (402), forbidden (403), not_found (404), unprocessable (422), rate_limited (429), internal (500). Every response has an <code className={code}>x-request-id</code> header; quote it in support requests.</li>
             <li><b className="text-foreground">Pagination</b>: list endpoints take <code className={code}>limit</code> (1-100, default 25) and <code className={code}>cursor</code>; responses contain <code className={code}>data</code>, <code className={code}>has_more</code>, <code className={code}>next_cursor</code>.</li>
             <li><b className="text-foreground">Rate limit</b>: 120 requests/minute per key (429 when exceeded). Dates are <code className={code}>YYYY-MM-DD</code>; timestamps are ISO 8601 UTC.</li>
-            <li><b className="text-foreground">Plan limits</b>: the Free plan's 5 meetings/month applies to <code className={code}>POST /meetings</code> too (402).</li>
+            <li><b className="text-foreground">Plan limits</b>: the Free plan's monthly recording limit (1 hour) applies to <code className={code}>POST /meetings</code> too (402).</li>
           </ul>
           <H3>Endpoints</H3>
           <div className="mt-4 overflow-hidden rounded-xl border border-border">

@@ -65,7 +65,7 @@ export function AuthForm({ mode, google, microsoft, github, demo }: { mode: "log
       <p className="text-center text-sm text-muted-foreground">
         {mode === "login" ? <>New here? <Link className="text-primary" href="/signup">Create an account</Link></> : <>Already have an account? <Link className="text-primary" href="/login">Log in</Link></>}
       </p>
-      {mode === "signup" && <p className="text-center text-xs text-muted-foreground">Free plan: 5 meetings a month, no card needed. By creating an account you agree to the <Link className="underline" href="/terms">Terms</Link> and <Link className="underline" href="/privacy">Privacy Policy</Link>.</p>}
+      {mode === "signup" && <p className="text-center text-xs text-muted-foreground">Free plan: 1 hour of recording a month, no card needed. By creating an account you agree to the <Link className="underline" href="/terms">Terms</Link> and <Link className="underline" href="/privacy">Privacy Policy</Link>.</p>}
     </div>
   );
 }

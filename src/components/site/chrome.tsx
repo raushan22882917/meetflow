@@ -22,7 +22,7 @@ export function SiteHeader() {
 
 const FOOTER: [string, [string, string][]][] = [
   ["Product", [["/#features", "Features"], ["/#how", "How it works"], ["/connect", "Integrations"], ["/pricing", "Pricing"]]],
-  ["Resources", [["/guides", "Guides"], ["/docs", "Docs & API"], ["/docs#mcp", "MCP server"], ["/status", "Status"]]],
+  ["Resources", [["/guides", "Guides"], ["/compare", "Compare"], ["/docs", "Docs & API"], ["/docs#mcp", "MCP server"], ["/status", "Status"]]],
   ["Company", [["/privacy", "Privacy"], ["/terms", "Terms"], ["/login", "Log in"], ["/signup", "Sign up"]]],
 ];
 

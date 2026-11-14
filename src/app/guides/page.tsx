@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { JsonLd } from "@/components/seo/json-ld";
-import { GUIDES } from "@/lib/content/guides";
+import { GUIDES, readingMinutes } from "@/lib/content/guides";
 import { breadcrumbLd, pageMeta } from "@/lib/seo";
 import { BRAND } from "@/lib/brand";
 
@@ -22,7 +22,7 @@ export default function Guides() {
               <Link href={`/guides/${g.slug}`} className="block rounded-2xl border border-border bg-card/50 p-6 transition-colors hover:bg-card">
                 <h2 className="font-display text-2xl">{g.h1}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">{g.description}</p>
-                <p className="eyebrow mt-4">{g.minutes} min read</p>
+                <p className="eyebrow mt-4">{readingMinutes(g)} min read</p>
               </Link>
             </li>
           ))}

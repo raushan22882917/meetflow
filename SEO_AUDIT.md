@@ -37,11 +37,16 @@ No Google Search Console, PageSpeed, CrUX or backlink data was available, so tra
 12. llms.txt "Free free" typo. → Fixed.
 13. FAQPage markup on several pages: Google no longer shows FAQ rich results (May 2026). Informational only; kept, no change.
 
-### Not fixed in code (content work, recommended next)
-- **Thin integration pages (~260 words):** add a real setup walkthrough with screenshots, field mapping table and troubleshooting per tool. Target 600+ unique words each.
-- **Thin guides (~400 words):** expand to 1,200+ words with examples, templates and an author byline (real person, role) for E-E-A-T.
-- **Comparison pages:** "Notemaker vs Otter / Fireflies / Read.ai" and "best AI meeting notes for Hinglish" are high-intent searches with no page today.
-- **Connect Google Search Console and Bing Webmaster Tools**, submit the sitemap, and watch indexing for the 23 URLs.
+### Content gaps (fixed in the follow-up)
+- **Integration pages** went from ~260 to ~470-580 words each: what it does, prerequisites, a field-by-field table of what's sent, what comes back and how fast, setup steps, and an honest "Good to know" list of limits. Every claim was checked against the integration code. While doing that, five wrong claims were corrected (Jira webhooks aren't registered automatically; Notion rows carry no meeting link; Trello members need manual mapping; Asana/Trello priority is text only; the Sheets owner column isn't updated on reassign).
+- **Guides** went from ~400 to ~580-970 words each, with a short-answer box, table of contents, tables, checklists, more FAQs, "updated" dates, a "Notemaker team" byline and related-guide links. They stop short of the 1,200-word target rather than adding filler.
+- **Comparison pages** added: /compare plus Notemaker vs Otter.ai, vs Fireflies.ai and vs Fathom. Competitor facts come only from each vendor's own pages (linked on the page), dated 2026-11-14, with "Not documented" instead of "No" and a fair "Choose them if" section.
+- **Free-plan claim corrected** in 5 places: the site said "5 meetings a month"; the code enforces 1 hour of recording a month.
+
+### Still open
+- **Search Console and Bing Webmaster Tools** need your login: add the site and submit the sitemap.
+- **A named author** (real person, role) on guides would strengthen E-E-A-T; they currently say "By the Notemaker team".
+- **Re-check competitor facts every few months** (prices especially) and bump `CHECKED` in `src/lib/content/compare.ts`.
 - **Measure Core Web Vitals** (PageSpeed / CrUX) once traffic exists.
 
 ## How we'll know it worked (check in 2-4 weeks)

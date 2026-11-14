@@ -36,7 +36,7 @@ export function Landing() {
               <Link href="/signup" className={cn(pill, "bg-white text-black hover:bg-white/90")}>Start free <ArrowRight className="h-3.5 w-3.5" /></Link>
               <Link href="/#how" className={cn(pill, "border border-white/10 text-foreground hover:bg-white/[0.05]")}>How it works</Link>
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">Free for 5 meetings a month · No card needed</p>
+            <p className="mt-4 text-xs text-muted-foreground">Free plan with 1 hour of recording a month · No card needed</p>
           </div>
           <HeroDemo />
         </section>
