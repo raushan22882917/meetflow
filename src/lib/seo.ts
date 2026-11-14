@@ -3,31 +3,40 @@ import { BRAND, abs } from "./brand";
 import { PLAN_CARDS } from "@/components/plan-cards";
 import { chatList, pmList } from "./integrations/enabled";
 
-type Meta = { title: string; description: string; path: string; type?: "website" | "article"; noindex?: boolean; published?: string };
+type Meta = { title: string; description: string; path: string; type?: "website" | "article"; noindex?: boolean; published?: string; eyebrow?: string };
+
+/** Generated 1200×630 social image for a page title. */
+export const ogImage = (title: string, eyebrow?: string) => abs(`/og?${new URLSearchParams({ title, ...(eyebrow ? { eyebrow } : {}) })}`);
 
 /** Per-page metadata with canonical URL, Open Graph and Twitter cards. Title gets the "| Brand" suffix from the root template. */
-export function pageMeta({ title, description, path, type = "website", noindex, published }: Meta): Metadata {
+export function pageMeta({ title, description, path, type = "website", noindex, published, eyebrow }: Meta): Metadata {
+  const image = { url: ogImage(title, eyebrow), width: 1200, height: 630, alt: `${title} | ${BRAND.name}` };
   return {
     title,
     description,
     alternates: { canonical: abs(path) },
     robots: noindex ? { index: false, follow: false } : { index: true, follow: true },
-    openGraph: { type, url: abs(path), title: `${title} | ${BRAND.name}`, description, siteName: BRAND.name, ...(published ? { publishedTime: published } : {}) },
-    twitter: { card: "summary_large_image", title: `${title} | ${BRAND.name}`, description },
+    openGraph: { type, url: abs(path), title: `${title} | ${BRAND.name}`, description, siteName: BRAND.name, locale: "en_US", images: [image], ...(published ? { publishedTime: published } : {}) },
+    twitter: { card: "summary_large_image", title: `${title} | ${BRAND.name}`, description, images: [image.url] },
   };
 }
 
 /* ---------- JSON-LD builders (schema.org) ---------- */
+/** Stable @ids so search engines read Organization, WebSite and the product as one connected entity. */
+export const ids = { org: () => abs("/#organization"), site: () => abs("/#website"), app: () => abs("/#software") };
+const logo = () => ({ "@type": "ImageObject", url: abs("/apple-icon"), width: 512, height: 512 });
+
 export const organizationLd = () => ({
-  "@context": "https://schema.org", "@type": "Organization", name: BRAND.name, url: abs("/"), logo: abs("/icon.svg"),
-  description: BRAND.description,
+  "@context": "https://schema.org", "@type": "Organization", "@id": ids.org(), name: BRAND.name, url: abs("/"), logo: logo(),
+  description: BRAND.description, email: process.env.SUPPORT_EMAIL || undefined,
 });
 
-export const websiteLd = () => ({ "@context": "https://schema.org", "@type": "WebSite", name: BRAND.name, url: abs("/"), description: BRAND.description, inLanguage: "en" });
+export const websiteLd = () => ({ "@context": "https://schema.org", "@type": "WebSite", "@id": ids.site(), name: BRAND.name, url: abs("/"), description: BRAND.description, inLanguage: "en", publisher: { "@id": ids.org() } });
 
 export const softwareLd = () => ({
-  "@context": "https://schema.org", "@type": "SoftwareApplication", name: BRAND.name, url: abs("/"),
-  applicationCategory: "BusinessApplication", operatingSystem: "Web", description: BRAND.definition,
+  "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": ids.app(), name: BRAND.name, url: abs("/"),
+  applicationCategory: "BusinessApplication", applicationSubCategory: "AI meeting assistant", operatingSystem: "Web", description: BRAND.definition,
+  inLanguage: ["en", "hi"], image: ogImage("Every meeting, followed through."), publisher: { "@id": ids.org() }, isPartOf: { "@id": ids.site() },
   featureList: [
     "AI extraction of action items, owners, deadlines and decisions from meeting transcripts",
     "English, Hindi and Hinglish support",
@@ -56,9 +65,6 @@ export const breadcrumbLd = (items: [string, string][]) => ({
 
 export const articleLd = (a: { title: string; description: string; path: string; published: string; updated?: string }) => ({
   "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.description, mainEntityOfPage: abs(a.path),
-  datePublished: a.published, dateModified: a.updated ?? a.published, author: { "@type": "Organization", name: BRAND.name }, publisher: { "@type": "Organization", name: BRAND.name, logo: { "@type": "ImageObject", url: abs("/icon.svg") } },
-});
-
-export const howToLd = (name: string, description: string, steps: string[]) => ({
-  "@context": "https://schema.org", "@type": "HowTo", name, description, step: steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text })),
+  datePublished: a.published, dateModified: a.updated ?? a.published, image: ogImage(a.title, "Guide"), inLanguage: "en",
+  author: { "@type": "Organization", "@id": ids.org(), name: BRAND.name, url: abs("/") }, publisher: { "@id": ids.org() }, isPartOf: { "@id": ids.site() },
 });

@@ -4,7 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FaqList } from "@/components/seo/faq-list";
 import { CONNECT_PAGES, connectBySlug } from "@/lib/content/connect";
-import { breadcrumbLd, faqLd, howToLd, pageMeta } from "@/lib/seo";
+import { breadcrumbLd, faqLd, pageMeta } from "@/lib/seo";
 import { ctaClass } from "@/components/ui/button";
 import { IntegrationIcon } from "@/components/integration-icons";
 import { BRAND } from "@/lib/brand";
@@ -22,7 +22,7 @@ export default function ConnectPage({ params }: { params: { slug: string } }) {
   return (
     <div>
       <SiteHeader />
-      <JsonLd data={[howToLd(`Connect ${p.name} to ${BRAND.name}`, p.description, p.steps), faqLd(p.faqs), breadcrumbLd([["Home", "/"], ["Integrations", "/connect"], [p.name, path]])]} />
+      <JsonLd data={[faqLd(p.faqs), breadcrumbLd([["Home", "/"], ["Integrations", "/connect"], [p.name, path]])]} />
       <main className="mx-auto max-w-3xl px-6 py-16">
         <nav aria-label="Breadcrumb" className="eyebrow mb-6"><Link href="/connect" className="hover:text-foreground">Integrations</Link></nav>
         <IntegrationIcon provider={p.slug} size={56} className="mb-5" />

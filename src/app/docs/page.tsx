@@ -11,7 +11,7 @@ import { toolList } from "@/lib/mcp";
 import { pageMeta } from "@/lib/seo";
 import { publicSiteUrl } from "@/lib/brand";
 
-export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "Developer documentation for Notemaker: REST API with OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and step-by-step setup for every integration.", path: "/docs" });
+export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "Notemaker developer docs: REST API with an OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and setup steps for every integration.", path: "/docs" });
 
 const base = publicSiteUrl;
 const Code = CodeBlock;

@@ -15,7 +15,7 @@ ${BRAND.name} is a web app (${abs("/")}). Key facts: extracts action items, owne
 
 ## Product
 - [Home](${abs("/")}): what ${BRAND.name} does and how it works
-- [Pricing](${abs("/pricing")}): ${PLAN_CARDS.map((p) => `${p.name} ${p.inr ? `₹${p.inr}/month` : "free"}`).join(", ")}
+- [Pricing](${abs("/pricing")}): ${PLAN_CARDS.map((p) => `${p.name} ${p.inr ? `₹${p.inr}/month` : "(₹0)"}`).join(", ")}
 - [Integrations](${abs("/connect")}): every supported tool and how it syncs
 
 ## Developers

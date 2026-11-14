@@ -29,6 +29,7 @@ export function Landing() {
         <section className="relative overflow-hidden pb-16 pt-16 sm:pt-24">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(50%_100%_at_50%_0%,hsl(0_0%_100%/0.07),transparent)]" aria-hidden />
           <div className="relative mx-auto max-w-4xl px-6 text-center">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-orange-400" aria-hidden />AI meeting notes &amp; follow-up for Meet, Zoom and Teams</p>
             <h1 className="font-hero text-[2.6rem] leading-[1.02] [text-wrap:balance] sm:text-6xl lg:text-[5rem]">Every meeting, followed through.</h1>
             <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-[17px]">{BRAND.name} listens to your calls, pulls out every promise with an owner and a due date, puts it in your task tool, and reminds people until it&apos;s done. In English, Hindi and Hinglish.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -38,6 +39,21 @@ export function Landing() {
             <p className="mt-4 text-xs text-muted-foreground">Free for 5 meetings a month · No card needed</p>
           </div>
           <HeroDemo />
+        </section>
+
+        {/* WHAT IS IT: the plain definition search and AI answer engines quote */}
+        <section className="mx-auto max-w-4xl px-6 pt-16" aria-labelledby="what-h">
+          <div className="grid gap-8 rounded-[24px] border border-white/[0.06] bg-[#121212] p-6 sm:p-10 md:grid-cols-[1fr_1.4fr]">
+            <h2 id="what-h" className="font-hero text-[1.75rem] leading-[1.1] sm:text-4xl">What is {BRAND.name}?</h2>
+            <div>
+              <p className="leading-7 text-foreground/90">{BRAND.definition}</p>
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                {([["Joins", "Google Meet, Zoom, Microsoft Teams"], ["Languages", "English, Hindi, Hinglish"], ["Sends tasks to", tools.slice(2, 6).map((t) => t.label).join(", ")], ["Reminds on", "Slack, Teams, WhatsApp, email"]] as const).map(([k, v]) => (
+                  <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-0.5">{v}</dd></div>
+                ))}
+              </dl>
+            </div>
+          </div>
         </section>
 
         {/* FEATURES BENTO */}

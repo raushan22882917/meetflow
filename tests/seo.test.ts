@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BRAND, abs } from "@/lib/brand";
-import { articleLd, breadcrumbLd, faqLd, howToLd, organizationLd, pageMeta, softwareLd } from "@/lib/seo";
+import { articleLd, breadcrumbLd, faqLd, ids, ogImage, organizationLd, pageMeta, softwareLd, websiteLd } from "@/lib/seo";
 import { FAQS } from "@/lib/content/faq";
 import { GUIDES } from "@/lib/content/guides";
 import { CONNECT_PAGES } from "@/lib/content/connect";
@@ -39,11 +39,25 @@ describe("structured data", () => {
     expect(b.itemListElement[1].item).toBe(abs("/guides"));
     const a: any = articleLd({ title: "t", description: "d", path: "/guides/x", published: "2026-10-16" });
     expect(a.datePublished).toBe("2026-10-16");
-    expect((howToLd("n", "d", ["a", "b"]) as any).step[1].position).toBe(2);
+    expect(a.image).toContain("/og?");
     expect((organizationLd() as any).url).toBe(abs("/"));
+    // One connected graph: the site and the product point at the organization by @id; the logo is a raster image.
+    expect((organizationLd() as any)["@id"]).toBe(ids.org());
+    expect((websiteLd() as any).publisher["@id"]).toBe(ids.org());
+    expect((softwareLd() as any).publisher["@id"]).toBe(ids.org());
+    expect((organizationLd() as any).logo.url).toBe(abs("/apple-icon"));
   });
   it("every FAQ and guide answer stands alone (no dangling references)", () => {
     for (const f of [...FAQS, ...GUIDES.flatMap((g) => g.faqs)]) { expect(f.q.endsWith("?")).toBe(true); expect(f.a.length).toBeGreaterThan(40); expect(f.a).not.toMatch(/\bsee above\b|\bas mentioned\b/i); }
+  });
+});
+
+describe("social images", () => {
+  it("every page gets its own Open Graph and Twitter image", () => {
+    const m: any = pageMeta({ title: "Pricing", description: "d", path: "/pricing" });
+    expect(m.openGraph.images[0].url).toBe(ogImage("Pricing"));
+    expect(m.openGraph.images[0].width).toBe(1200);
+    expect(m.twitter.images[0]).toBe(ogImage("Pricing"));
   });
 });
 
@@ -83,13 +97,17 @@ describe("llms.txt, sitemap, robots", () => {
     expect(urls).toContain(abs(`/guides/${GUIDES[0].slug}`));
     expect(urls.some((u) => /\/(dashboard|api|settings)/.test(u))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
+    expect(sitemap().every((s) => s.lastModified)).toBe(true);
   });
   it("robots welcomes search + AI crawlers on public pages and blocks the app", () => {
     const r: any = robots();
-    const agents = r.rules.map((x: any) => x.userAgent);
+    const agents = r.rules.flatMap((x: any) => x.userAgent);
     for (const a of ["*", "GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]) expect(agents).toContain(a);
     expect(r.rules[0].disallow).toEqual(expect.arrayContaining(["/api/", "/dashboard"]));
     expect(r.sitemap).toBe(abs("/sitemap.xml"));
+    expect(r.host).toBeUndefined(); // non-standard directive
+    expect(r.rules).toHaveLength(2); // one group for everyone, one combined AI-crawler group (no 13x repetition)
+    expect(r.rules[0].disallow).toEqual(expect.arrayContaining(["/inbox", "/integrations", "/ask"]));
   });
 });
 

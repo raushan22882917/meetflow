@@ -15,13 +15,13 @@ const fullTitle = `${BRAND.name}: ${BRAND.tagline}`;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: fullTitle, template: `%s | ${BRAND.name}` },
-  description: BRAND.description,
+  description: BRAND.metaDescription,
   applicationName: BRAND.name,
   keywords: [...BRAND.keywords],
   authors: [{ name: BRAND.name }],
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: BRAND.name, title: fullTitle, description: BRAND.description, url: "/", locale: "en_US" },
-  twitter: { card: "summary_large_image", title: fullTitle, description: BRAND.description },
+  openGraph: { type: "website", siteName: BRAND.name, title: fullTitle, description: BRAND.metaDescription, url: "/", locale: "en_US" },
+  twitter: { card: "summary_large_image", title: fullTitle, description: BRAND.metaDescription },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   category: "business",
 };
