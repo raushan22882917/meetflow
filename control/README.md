@@ -22,18 +22,15 @@ It reads each database's structure live, so it works for any Postgres database w
 
 ## First-time setup on the VPS
 
-1. On your Mac, make your admin password hash (use a long password):
-   ```bash
-   cd control && npm install && npm run hash-password -- 'your long password'
-   ```
-2. Copy the app to the server:
+1. Copy the app to the server:
    ```bash
    cd /Volumes/RaushanSSD/Autobot360/meeting-ai-handle && git archive --format=tar HEAD:control | ssh root@142.93.221.187 'mkdir -p /opt/control && cd /opt/control && tar xf -'
    ```
-3. On the server, create the config (it reads the three database logins from the running containers, so passwords never leave the server), then start it:
+2. On the server, run setup and start it. It asks for your admin email and a password (hidden, typed twice), hashes the password on the server, and reads the three database logins from the running containers, so no secret ever leaves the server:
    ```bash
    ssh -t root@142.93.221.187 'cd /opt/control && bash setup-env.sh && docker compose up -d --build'
    ```
+   Run `bash setup-env.sh` again any time to change the admin login.
 
 ## Opening it
 

@@ -5,9 +5,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 read -rp "Admin email: " ADMIN_EMAIL
-echo "Paste the password hash from: npm run hash-password -- 'your password'  (run that on your Mac, in control/)"
-read -rp "ADMIN_PASSWORD_HASH: " ADMIN_PASSWORD_HASH
-case "$ADMIN_PASSWORD_HASH" in scrypt:*) ;; *) echo "That doesn't look like a hash from npm run hash-password."; exit 1 ;; esac
+while true; do
+  read -rsp "Choose an admin password (12+ characters, hidden as you type): " PW1; echo
+  read -rsp "Type it again: " PW2; echo
+  if [ "$PW1" != "$PW2" ]; then echo "They don't match. Try again."; continue; fi
+  if [ "${#PW1}" -lt 12 ]; then echo "Use at least 12 characters."; continue; fi
+  case "$PW1" in *your*password*|*YOUR*PASSWORD*|*real-password*) echo "That's the example text. Make up your own password."; continue ;; esac
+  break
+done
+# Hash it here (same scrypt settings as the app). The password is passed through the environment, not the command line.
+ADMIN_PASSWORD_HASH=$(PW="$PW1" python3 -c 'import os,base64,hashlib; s=os.urandom(16); h=hashlib.scrypt(os.environ["PW"].encode(), salt=s, n=16384, r=8, p=1, dklen=64); print("scrypt:"+base64.b64encode(s).decode()+":"+base64.b64encode(h).decode())')
+unset PW1 PW2
 
 envof() { docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" | sed -n "s/^$2=//p" | head -1; }
 
