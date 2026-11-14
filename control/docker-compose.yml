@@ -1,0 +1,24 @@
+# Autobot360 control panel. Listens on the server only (127.0.0.1:3030): open it through an SSH tunnel.
+# It joins each product's database network so it can reach every Postgres by container name.
+services:
+  control:
+    build: .
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      AUDIT_LOG_PATH: /data/audit.log
+      # The panel is only reachable through the SSH tunnel (plain http://localhost), so the session cookie
+      # can't require HTTPS. Remove this line if you ever put it behind a domain with HTTPS.
+      INSECURE_COOKIE: "1"
+    ports: ["127.0.0.1:3030:3030"]
+    volumes: [control-data:/data]
+    mem_limit: 384m
+    networks: [deploy_default, digitalocean_internal, webtoapp_default]
+
+volumes:
+  control-data: {}
+
+networks:
+  deploy_default: { external: true }        # Notemaker
+  digitalocean_internal: { external: true } # CallPlus
+  webtoapp_default: { external: true }      # Web2App

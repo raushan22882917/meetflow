@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+body { @apply bg-[#0b0b0c] text-neutral-100 antialiased; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; }
+.card { @apply rounded-xl border border-white/[0.07] bg-[#131315]; }
+.btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-sm transition-colors hover:bg-white/[0.06] disabled:opacity-50; }
+.btn-primary { @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-black transition-colors hover:bg-white/90 disabled:opacity-50; }
+.btn-danger { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-sm text-red-300 transition-colors hover:bg-red-500/20; }
+.input { @apply w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none placeholder:text-neutral-500 focus:border-white/30; }
+.label { @apply text-xs font-medium uppercase tracking-wider text-neutral-400; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
