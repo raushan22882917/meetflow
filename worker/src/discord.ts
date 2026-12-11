@@ -18,7 +18,7 @@ const MIN_SPEECH_SEC = 1;
 async function api<T>(path: string, body: unknown): Promise<T & { error?: string }> {
   const r = await fetch(`${base()}${path}`, { method: "POST", headers: hdr(), body: JSON.stringify(body) });
   const j = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw new Error(j.error ?? `Notemaker said ${r.status}`);
+  if (!r.ok) throw new Error(j.error ?? `MeetFlow said ${r.status}`);
   return j;
 }
 
@@ -30,12 +30,12 @@ type Session = {
 const sessions = new Map<string, Session>();
 
 const commands = [
-  new SlashCommandBuilder().setName("notemaker").setDescription("Notemaker meeting notes")
+  new SlashCommandBuilder().setName("meetflow").setDescription("MeetFlow meeting notes")
     .addSubcommand((s) => s.setName("join").setDescription("Record the voice channel you are in and write the notes and tasks"))
     .addSubcommand((s) => s.setName("leave").setDescription("Stop recording and write the notes"))
     .addSubcommand((s) => s.setName("status").setDescription("Is a recording running?"))
     .addSubcommand((s) => s.setName("ask").setDescription("Ask a question about your past meetings").addStringOption((o) => o.setName("question").setDescription("What do you want to know?").setRequired(true).setMaxLength(500)))
-    .addSubcommand((s) => s.setName("link").setDescription("Connect this server to your Notemaker workspace").addStringOption((o) => o.setName("code").setDescription("The code from Notemaker → Integrations → Discord").setRequired(true).setMaxLength(12)))
+    .addSubcommand((s) => s.setName("link").setDescription("Connect this server to your MeetFlow workspace").addStringOption((o) => o.setName("code").setDescription("The code from MeetFlow → Integrations → Discord").setRequired(true).setMaxLength(12)))
     .toJSON(),
 ];
 
@@ -109,7 +109,7 @@ async function tick(s: Session) {
   const n = humans(s.channel);
   if (n === 0) s.aloneSince ||= Date.now(); else s.aloneSince = 0;
   if (humansLeft(n, s.aloneSince, Date.now(), ALONE_MS)) return finish(s, "everyone left");
-  if (Date.now() - s.lastPing > 10_000) { s.lastPing = Date.now(); if (await shouldStop(s.meetingId)) return finish(s, "stopped from Notemaker"); }
+  if (Date.now() - s.lastPing > 10_000) { s.lastPing = Date.now(); if (await shouldStop(s.meetingId)) return finish(s, "stopped from MeetFlow"); }
 }
 
 async function join(i: ChatInputCommandInteraction) {

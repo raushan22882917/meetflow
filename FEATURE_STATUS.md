@@ -1,4 +1,4 @@
-# Notemaker: real feature status (checked against the code, 2026-11-14)
+# MeetFlow: real feature status (checked against the code, 2026-11-14)
 
 Status of every item in the 94-item spec, verified by reading the code, not taken from the spec's own "Existing" labels.
 

@@ -70,7 +70,7 @@ export function VoiceAssistant() {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [muted, setMuted] = useState(false);
-  const [caption, setCaption] = useState<string>("Tap Start to talk with MeetMind via Gemini Live.");
+  const [caption, setCaption] = useState<string>("Tap Start to talk with MeetFlow via Gemini Live.");
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [heard, setHeard] = useState<{ you: string; agent: string }>({ you: "", agent: "" });
@@ -334,7 +334,7 @@ export function VoiceAssistant() {
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold">MeetMind Gemini Live</span>
+          <span className="text-sm font-semibold">MeetFlow Gemini Live</span>
         </div>
         <button type="button" onClick={() => { void stopSession("ended"); setOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">
           Close

@@ -1,6 +1,6 @@
 # Architecture
 
-MeetFlow (Notemaker) joins meetings, records and transcribes them, extracts tasks and decisions, and pushes them into the tools a team already uses. A voice assistant built on Gemini Live lets people schedule, search and act on meetings by speaking.
+MeetFlow joins meetings, records and transcribes them, extracts tasks and decisions, and pushes them into the tools a team already uses. A voice assistant built on Gemini Live lets people schedule, search and act on meetings by speaking.
 
 ## System overview
 

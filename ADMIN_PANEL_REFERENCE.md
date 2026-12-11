@@ -1,6 +1,6 @@
-# Notemaker: reference for a central admin panel
+# MeetFlow: reference for a central admin panel
 
-Everything an admin panel needs to read and manage Notemaker in production. **No secret values are in this file**: passwords and keys live in env files on the server, and you copy them yourself.
+Everything an admin panel needs to read and manage MeetFlow in production. **No secret values are in this file**: passwords and keys live in env files on the server, and you copy them yourself.
 
 ---
 
@@ -64,7 +64,7 @@ Postgres is **not** exposed to the internet (good). Pick one:
 
 **B. Run the panel on the same VPS** as another compose service on the same network; use host `postgres:5432` and put it behind Caddy with its own subdomain + auth (e.g. `admin.autobot360.com`).
 
-**C. Add a super-admin API to Notemaker** (`/api/admin/*`, guarded by an `ADMIN_API_KEY` env var). Best if the panel must *change* things (plans, suspend users) and you want the app's own validation and audit log to apply. Not built yet.
+**C. Add a super-admin API to MeetFlow** (`/api/admin/*`, guarded by an `ADMIN_API_KEY` env var). Best if the panel must *change* things (plans, suspend users) and you want the app's own validation and audit log to apply. Not built yet.
 
 Note: the public REST API (`/api/v1/*`) is **per workspace** (key `af_…`, header `Authorization: Bearer af_…`, scopes `read`/`write`). It can't see across workspaces, so it's not enough for a central panel on its own.
 

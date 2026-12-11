@@ -1,6 +1,6 @@
 # Autobot360 Control
 
-One admin panel for every product on the VPS: **CallPlus** and **Web2App**. (Notemaker was retired in Nov 2026.)
+One admin panel for every product on the VPS: **CallPlus** and **Web2App**. (MeetFlow was retired in Nov 2026.)
 
 - **Sidebar:** every product, with a live online/offline dot and its table count.
 - **All products:** users, new users in the last 30 days and growth for each product side by side.

@@ -1,6 +1,6 @@
 # Third-party licenses
 
-MeetFlow (Notemaker) is released under the [MIT License](LICENSE). It depends on the open-source packages below, each under its own license. This list covers the **production** dependency tree (`npm ls --omit=dev --all`) and was generated from the `license` field in each installed package's `package.json`.
+MeetFlow is released under the [MIT License](LICENSE). It depends on the open-source packages below, each under its own license. This list covers the **production** dependency tree (`npm ls --omit=dev --all`) and was generated from the `license` field in each installed package's `package.json`.
 
 **373 packages.** Every one is under a permissive license, so none of them limits releasing this project under MIT.
 

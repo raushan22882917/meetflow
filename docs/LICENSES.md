@@ -1,7 +1,7 @@
 # Licensing
 
 ## This project
-MeetFlow (Notemaker) is released under the **MIT License**. See [LICENSE](../LICENSE). Copyright (c) 2026 Raushan Kumar. You may use, copy, modify, merge, publish, distribute, sublicense and sell it, provided the copyright notice and licence text stay with all copies.
+MeetFlow is released under the **MIT License**. See [LICENSE](../LICENSE). Copyright (c) 2026 Raushan Kumar. You may use, copy, modify, merge, publish, distribute, sublicense and sell it, provided the copyright notice and licence text stay with all copies.
 
 ## Dependencies
 All 373 production packages are under permissive licences (MIT, Apache-2.0, ISC, BSD, and a few others). The full list is in [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md). Notes:

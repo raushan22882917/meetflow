@@ -1,6 +1,6 @@
 # Security policy
 
-MeetFlow (Notemaker) records meetings, stores transcripts and connects to calendars, mail and project tools, so it handles sensitive data. This page explains how to report a vulnerability, what the application does to protect that data, and what is known to be incomplete.
+MeetFlow records meetings, stores transcripts and connects to calendars, mail and project tools, so it handles sensitive data. This page explains how to report a vulnerability, what the application does to protect that data, and what is known to be incomplete.
 
 For the detailed findings of the latest review, see [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
 

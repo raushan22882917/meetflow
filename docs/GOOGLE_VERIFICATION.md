@@ -2,7 +2,7 @@
 
 Use this when submitting MeetFlow for verification in **Google Auth Platform → Verification centre**. Paste each justification into the matching scope field, and record the demo video described at the end.
 
-**App:** MeetFlow (Notemaker) · https://meetflow.autobot360.com
+**App:** MeetFlow · https://meetflow.autobot360.com
 **Privacy policy:** https://meetflow.autobot360.com/privacy · **Terms:** https://meetflow.autobot360.com/terms
 **Authorised domain:** autobot360.com · **Support/developer email:** raushan22882917@gmail.com
 

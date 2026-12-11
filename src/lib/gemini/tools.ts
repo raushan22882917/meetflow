@@ -32,7 +32,7 @@ export type ToolCtx = {
   plan: Plan;
 };
 
-export const GEMINI_LIVE_SYSTEM_INSTRUCTION = `You are MeetMind, a real-time voice AI meeting & workspace assistant powered by Gemini Live.
+export const GEMINI_LIVE_SYSTEM_INSTRUCTION = `You are MeetFlow, a real-time voice AI meeting & workspace assistant powered by Gemini Live.
 You speak concisely, naturally, and directly (1-3 short sentences per turn unless reading back details).
 Always use your tools to look up real meetings, tasks, knowledge docs, and Google Calendar availability—never guess or fabricate.
 CRITICAL SAFETY RULE: Before executing any mutating action (create_meeting, reschedule_meeting, cancel_meeting, create_tasks, create_meeting_bot, send_notification, undo_last_action), first call the tool WITHOUT confirmed. It returns a summary and a confirmationToken. Read the summary aloud and ask for verbal confirmation. Only after the user clearly says yes, call the tool again with the same arguments plus confirmed=true and that confirmationToken. If the user corrects any detail, start over with a fresh call. The server rejects any write that lacks a valid token. If the user says "undo", "take that back" or "cancel that", call undo_last_action.
@@ -103,7 +103,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "create_meeting",
-    description: "Create a Google Calendar event with an auto-generated Google Meet link and save it in MeetMind. Requires confirmed=true after spoken read-back.",
+    description: "Create a Google Calendar event with an auto-generated Google Meet link and save it in MeetFlow. Requires confirmed=true after spoken read-back.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -112,7 +112,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
         durationMin: { type: Type.NUMBER, description: "Duration in minutes (default 30)" },
         attendees: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Attendee email addresses" },
         description: { type: Type.STRING, description: "Optional agenda/description" },
-        enableBot: { type: Type.BOOLEAN, description: "Whether to schedule the MeetMind bot to join" },
+        enableBot: { type: Type.BOOLEAN, description: "Whether to schedule the MeetFlow bot to join" },
         confirmed: { type: Type.BOOLEAN, description: "Must be true only after user confirms the read-back" },
       },
       required: ["title", "startIso"],
@@ -120,7 +120,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "create_meeting_bot",
-    description: "Send a MeetMind recording bot to join a live or scheduled meeting URL. Requires confirmed=true.",
+    description: "Send a MeetFlow recording bot to join a live or scheduled meeting URL. Requires confirmed=true.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -133,11 +133,11 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "reschedule_meeting",
-    description: "Reschedule an existing meeting on Google Calendar and MeetMind. Requires confirmed=true.",
+    description: "Reschedule an existing meeting on Google Calendar and MeetFlow. Requires confirmed=true.",
     parameters: {
       type: Type.OBJECT,
       properties: {
-        meetingId: { type: Type.STRING, description: "MeetMind meeting ID" },
+        meetingId: { type: Type.STRING, description: "MeetFlow meeting ID" },
         newStartIso: { type: Type.STRING, description: "New ISO 8601 start time" },
         durationMin: { type: Type.NUMBER, description: "Duration in minutes (default 30)" },
         confirmed: { type: Type.BOOLEAN, description: "Must be true only after user confirms" },
@@ -147,11 +147,11 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "cancel_meeting",
-    description: "Cancel a scheduled meeting on Google Calendar and MeetMind. Requires confirmed=true.",
+    description: "Cancel a scheduled meeting on Google Calendar and MeetFlow. Requires confirmed=true.",
     parameters: {
       type: Type.OBJECT,
       properties: {
-        meetingId: { type: Type.STRING, description: "MeetMind meeting ID" },
+        meetingId: { type: Type.STRING, description: "MeetFlow meeting ID" },
         confirmed: { type: Type.BOOLEAN, description: "Must be true only after user confirms" },
       },
       required: ["meetingId"],
@@ -159,7 +159,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
   {
     name: "create_tasks",
-    description: "Create one or more action items/tasks in MeetMind (and sync to connected PM tools). Requires confirmed=true.",
+    description: "Create one or more action items/tasks in MeetFlow (and sync to connected PM tools). Requires confirmed=true.",
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -187,7 +187,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
     parameters: {
       type: Type.OBJECT,
       properties: {
-        meetingId: { type: Type.STRING, description: "MeetMind meeting ID" },
+        meetingId: { type: Type.STRING, description: "MeetFlow meeting ID" },
       },
       required: ["meetingId"],
     },
@@ -424,13 +424,13 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       return {
         ok: true, meetingId: m.id, title: m.title, start: start.toISOString(), meetUrl: cal?.meetUrl ?? null, calendarLink: cal?.htmlLink ?? null,
         calendarSynced: !!cal,
-        ...(cal ? {} : { warning: "Saved in MeetMind but the Google Calendar invite could NOT be created. Tell the user." }),
+        ...(cal ? {} : { warning: "Saved in MeetFlow but the Google Calendar invite could NOT be created. Tell the user." }),
       };
     }
 
     case "create_meeting_bot": {
       needWrite(ctx);
-      const gate = await confirmGate(ctx, name, args, `Send MeetMind recording bot to ${args.meetingUrl}.`);
+      const gate = await confirmGate(ctx, name, args, `Send MeetFlow recording bot to ${args.meetingUrl}.`);
       if (gate) return gate;
       const id = crypto.randomUUID();
       const started = await startBot({ meetingId: id, meetingUrl: String(args.meetingUrl), workspaceId: ctx.workspaceId });
@@ -540,7 +540,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       if (channel === "email") {
         const to = String(args.toEmail ?? ctx.userEmail ?? "");
         if (!to) throw new HttpError(400, "Recipient email required");
-        await sendWorkspaceEmail(ctx.workspaceId, to, String(args.subject || "MeetMind Notification"), `<p>${escapeHtml(String(args.message))}</p>`);
+        await sendWorkspaceEmail(ctx.workspaceId, to, String(args.subject || "MeetFlow Notification"), `<p>${escapeHtml(String(args.message))}</p>`);
         return { ok: true, channel: "email", to };
       }
       if (channel === "slack" && args.meetingId) {

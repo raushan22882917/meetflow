@@ -133,7 +133,7 @@ async function admitted(page: Page, inMeeting: string[], fatalText: string[], ti
     const txt = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
     for (const f of fatalText) if (txt.includes(f.toLowerCase())) throw new JoinError(`Join blocked: "${f}"`);
   }
-  throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “Notemaker Bot”.");
+  throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “MeetFlow Bot”.");
 }
 
 /**

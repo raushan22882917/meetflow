@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nightly Postgres backup for the Notemaker stack. Keeps 14 days. Install: see README "Backups".
+# Nightly Postgres backup for the MeetFlow stack. Keeps 14 days. Install: see README "Backups".
 set -eu
 DIR=${BACKUP_DIR:-/opt/backups/notemaker}
 mkdir -p "$DIR"

@@ -112,7 +112,7 @@ model VerificationToken {
 }
 
 // ---------- Tenancy ----------
-/// A Discord server linked to a workspace: its voice calls can be recorded by the Notemaker Discord bot.
+/// A Discord server linked to a workspace: its voice calls can be recorded by the MeetFlow Discord bot.
 model DiscordLink {
   guildId     String   @id
   workspaceId String

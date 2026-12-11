@@ -3,7 +3,7 @@ import type { OAuthProvider } from "../integrations/oauth";
 
 const googleCal: OAuthProvider = {
   kind: "CALENDAR",
-  // Full calendar + Meet + FreeBusy access so MeetMind can check availability and create/reschedule/cancel meetings.
+  // Full calendar + Meet + FreeBusy access so MeetFlow can check availability and create/reschedule/cancel meetings.
   authUrl: (state, redirectUri) =>
     `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
       client_id: env("GOOGLE_CLIENT_ID"),
