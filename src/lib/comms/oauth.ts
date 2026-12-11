@@ -27,7 +27,7 @@ const googleWorkspace: OAuthProvider = {
       client_id: env("GOOGLE_CLIENT_ID"),
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/gmail.send",
+      scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/gmail.send",
       access_type: "offline",
       prompt: "consent",
       state,
