@@ -34,7 +34,7 @@ export default async function Integrations(props: { searchParams: Promise<{ conn
       envConfigured: c.envKeys.every((k) => !!process.env[k]),
       implemented: c.kind !== "PM" || !!pmAdapters[c.provider],
       stat: !r ? null : c.kind === "CALENDAR" ? `${upcoming.length} upcoming meetings · bot on for ${upcoming.filter((m) => m.botEnabled).length}` : c.kind === "PM" ? `${links.find((l) => l.provider === c.provider)?._count ?? 0} tasks synced${r.isDefault && waiting ? ` · ${waiting} waiting` : ""}` : null,
-      connected: !!r, isDefault: !!r?.isDefault, config: cfg,
+      connected: !!r, personal: c.provider === "google-calendar" && !r && connectedCals.has(ctx.user.id), isDefault: !!r?.isDefault, config: cfg,
       webhookUrl: r && c.kind === "PM" ? `${process.env.APP_URL}/api/webhooks/${c.provider}/${r.id}?s=${(r.config as any).webhookSecret}` : null,
     };
   });
@@ -44,7 +44,7 @@ export default async function Integrations(props: { searchParams: Promise<{ conn
       {searchParams.connected && <p className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.07] px-4 py-3 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4 shrink-0" />{searchParams.connected === "my-calendar" ? "Your calendar is connected. The AI can now include your availability." : `Connected ${searchParams.connected}.`}</p>}
       {searchParams.error && <p className="mb-4 flex items-center gap-2 rounded-xl border border-red-400/20 bg-red-400/[0.07] px-4 py-3 text-sm text-red-300"><AlertTriangle className="h-4 w-4 shrink-0" />Connection failed: {searchParams.error}</p>}
       <div className="mb-6 grid grid-cols-3 gap-2.5 sm:gap-3">
-        <StatCard label="Connected" value={<>{items.filter((i) => i.connected).length}<span className="text-base text-muted-foreground"> / {items.length}</span></>} icon={Plug} hint="Tools linked to this workspace" />
+        <StatCard label="Connected" value={<>{items.filter((i) => i.connected || i.personal).length}<span className="text-base text-muted-foreground"> / {items.length}</span></>} icon={Plug} hint="Tools linked to this workspace" />
         <StatCard label="Synced" value={links.reduce((a, l) => a + l._count, 0)} icon={RefreshCw} hint="Tasks pushed to your tools" />
         <StatCard label="Waiting" value={waiting} icon={Clock} tone={waiting ? "amber" : "default"} hint={waiting ? "Open tasks not in any tool yet" : "Everything is synced"} />
       </div>

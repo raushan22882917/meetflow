@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 import { IntegrationIcon } from "@/components/integration-icons";
 
-type Item = { stat?: string | null; provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
+type Item = { stat?: string | null; provider: string; label: string; kind: string; blurb: string; fields?: string[]; envConfigured: boolean; implemented: boolean; connected: boolean; personal?: boolean; isDefault: boolean; config: Record<string, any>; webhookUrl: string | null };
 type Opt = { id: string; name: string };
 
 export function IntegrationsView({ items, members, isAdmin, plan, voice }: { items: Item[]; members: Opt[]; isAdmin: boolean; plan: string; voice?: { node: React.ReactNode; connected: boolean } }) {
@@ -16,9 +16,9 @@ export function IntegrationsView({ items, members, isAdmin, plan, voice }: { ite
   const [q, setQ] = useState("");
   const sections: [string, string][] = [["CALENDAR", "Calendar"], ["PM", "Project tools"], ["COMMS", "Chat and reminders"]];
   const showVoice = !!voice && (!needleOf(q) || "discord voice calls record bot".includes(needleOf(q))) && (filter === "all" || filter === "COMMS" || (filter === "connected" && voice.connected));
-  const connected = items.filter((i) => i.connected).length + (voice?.connected ? 1 : 0);
+  const connected = items.filter((i) => i.connected || i.personal).length + (voice?.connected ? 1 : 0);
   const needle = q.trim().toLowerCase();
-  const match = (i: Item) => (!needle || i.label.toLowerCase().includes(needle) || i.blurb.toLowerCase().includes(needle)) && (filter === "all" || (filter === "connected" ? i.connected : i.kind === filter));
+  const match = (i: Item) => (!needle || i.label.toLowerCase().includes(needle) || i.blurb.toLowerCase().includes(needle)) && (filter === "all" || (filter === "connected" ? i.connected || !!i.personal : i.kind === filter));
   const shown = items.filter(match);
   const chips: ["all" | "connected" | "PM" | "COMMS" | "CALENDAR", string][] = [["all", "All"], ["connected", `Connected (${connected})`], ["CALENDAR", "Calendar"], ["PM", "Project tools"], ["COMMS", "Chat"]];
   return (
@@ -75,7 +75,9 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
   const enable = async () => { const r = await fetch("/api/integrations/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider: item.provider }) }); if (!r.ok) setMsg((await r.json()).error); router.refresh(); };
   const needsAttention = item.connected && item.kind === "PM" && !cfg.defaultProject;
 
-  const action = item.connected ? (
+  const action = !item.connected && item.personal ? (
+    <div className="flex gap-2"><Button size="sm" variant="outline" onClick={async () => { const r = await fetch("/api/calendar/disconnect", { method: "POST" }).catch(() => null); if (r?.ok) location.reload(); }}>Disconnect mine</Button><Button size="sm" variant="ghost" asChild><a href="/calendar">Open calendar</a></Button></div>
+  ) : item.connected ? (
     <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setOpen(true)}>Manage</Button>{item.kind === "CALENDAR" && <Button size="sm" variant="ghost" asChild><a href="/calendar">Open calendar</a></Button>}</div>
   ) : needsSetup ? <Button size="sm" variant="outline" disabled>Coming soon</Button>
   : locked ? <Button size="sm" variant="outline" asChild><a href="/billing">Upgrade to Pro</a></Button>
@@ -89,13 +91,14 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
         <CardBody className="flex h-full flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <IntegrationIcon provider={item.provider} size={40} />
-            {item.connected ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Connected</span>
+            {item.connected || item.personal ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Connected</span>
               : locked ? <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[11px] text-amber-300">Pro</span> : null}
           </div>
           <div className="min-h-[3.25rem]">
             <div className="flex items-center gap-1.5 font-medium">{item.label}{item.isDefault && <Badge tone="brand">default</Badge>}</div>
             <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.blurb}</p>
           </div>
+          {!item.connected && item.personal && <p className="text-xs text-emerald-400">Your own calendar is connected. Availability is read with your permission.</p>}
           {item.connected && item.stat && <p className="text-xs text-emerald-400">{item.stat}</p>}
           {needsAttention && <p className="rounded-md bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-300">Choose a default {item.provider === "notion" ? "database" : "project"} so tasks sync. Until then they stay in MeetFlow.</p>}
           {msg && !item.connected && <p className="text-xs text-red-400">{msg}</p>}
