@@ -19,12 +19,9 @@ async function acceptInvites(userId: string, email: string | null) {
   if (!email) return;
   const invites = await db.invite.findMany({ where: { email: email.toLowerCase() } });
   for (const inv of invites) {
-    await db.membership.upsert({
-      where: { workspaceId_userId: { workspaceId: inv.workspaceId, userId } },
-      update: {},
-      create: { workspaceId: inv.workspaceId, userId, role: inv.role },
-    });
-    await db.invite.delete({ where: { id: inv.id } });
+    // The first page load fires several requests at once; skipDuplicates keeps the losers from failing.
+    await db.membership.createMany({ data: [{ workspaceId: inv.workspaceId, userId, role: inv.role }], skipDuplicates: true });
+    await db.invite.deleteMany({ where: { id: inv.id } });
   }
 }
 
