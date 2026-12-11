@@ -54,10 +54,10 @@ export function TeamManager({ members, invites, me, isAdmin, seats }: { members:
   };
 
   const stats: [string, React.ReactNode, React.ReactNode][] = [
-    ["Seats", <>{seats.used}<span className="text-base text-muted-foreground"> / {seats.limit}</span></>, (
+    ["Seats", <>{seats.used}<span className="text-base text-muted-foreground"> / {seats.limit >= 1000 ? "Unlimited" : seats.limit}</span></>, (
       <div key="bar">
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><div className={cn("h-full rounded-full transition-all", full ? "bg-amber-400" : "bg-foreground")} style={{ width: `${pct}%` }} /></div>
-        <p className="mt-2 text-xs text-muted-foreground">{full ? <>All seats on {seats.plan} are used. {isAdmin && <Link href="/billing" className="text-foreground underline underline-offset-2">Upgrade</Link>}</> : `${seats.limit - seats.used} left on ${seats.plan}`}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{full ? <>All seats on {seats.plan} are used. {isAdmin && <Link href="/billing" className="text-foreground underline underline-offset-2">Upgrade</Link>}</> : (seats.limit >= 1000 ? `Unlimited teammates on ${seats.plan} during launch` : `${seats.limit - seats.used} left on ${seats.plan}`)}</p>
       </div>
     )],
     ["Members", members.length, <p key="m" className="mt-3 text-xs text-muted-foreground">{admins} admin{admins === 1 ? "" : "s"} · {members.length - admins} other{members.length - admins === 1 ? "" : "s"}</p>],

@@ -1,4 +1,4 @@
-import { PLANS } from "@/lib/plans";
+import { PLANS, launchUnlimited } from "@/lib/plans";
 
 const hrs = (min: number) => `${min / 60} hour${min === 60 ? "" : "s"}`;
 export const inr = (n: number) => (n === 0 ? "₹0" : `₹${n.toLocaleString("en-IN")}`);
@@ -11,7 +11,7 @@ export const defaultCurrency = (tz?: string): Currency => (tz?.startsWith("Asia/
 /** Marketing copy for plans. Numbers come from lib/plans.ts so what we advertise is what the product enforces. */
 export const PLAN_CARDS = [
   {
-    key: "free", name: PLANS.FREE.name, inr: PLANS.FREE.inr, inrYear: PLANS.FREE.inrYear, usd: PLANS.FREE.usd, usdYear: PLANS.FREE.usdYear, blurb: "Try MeetFlow on your own meetings", popular: false,
+    key: "free", name: PLANS.FREE.name, inr: PLANS.FREE.inr, inrYear: PLANS.FREE.inrYear, usd: PLANS.FREE.usd, usdYear: PLANS.FREE.usdYear, blurb: launchUnlimited() ? "Free during launch: unlimited teammates and integrations" : "Try MeetFlow on your own meetings", popular: false,
     features: [`${PLANS.FREE.seats} user`, `${hrs(PLANS.FREE.recordingMinutes)} of recording a month`, "Sarvam AI transcription for Hindi, Hinglish and English", "AI summary, action items and decisions", `${PLANS.FREE.aiQuestions} AI questions a month`, `Search your last ${PLANS.FREE.historyDays} days of meetings`, "Plain-text transcript export"],
   },
   {

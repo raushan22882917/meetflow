@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { PLANS, type PlanKey } from "./plans";
+import { PLANS, effectiveSeats, type PlanKey } from "./plans";
 import { HttpError } from "./rbac";
 
 /** Limits reset on the 1st of each month (UTC). */
@@ -35,7 +35,7 @@ export async function assertAiQuota(workspaceId: string, plan: PlanKey) {
 }
 
 export async function assertSeatAvailable(workspaceId: string, plan: PlanKey) {
-  const limit = PLANS[plan].seats;
+  const limit = effectiveSeats(plan);
   if ((await seatsUsed(workspaceId)) >= limit) throw new HttpError(402, `The ${PLANS[plan].name} plan includes ${limit} user${limit === 1 ? "" : "s"}. Upgrade to add more teammates.`);
 }
 

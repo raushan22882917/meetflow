@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireCtx } from "@/lib/session";
 import { PageHeader } from "@/components/page-header";
 import { workspaceMembers } from "@/components/members";
-import { PLANS } from "@/lib/plans";
+import { PLANS, effectiveSeats } from "@/lib/plans";
 import { TeamManager } from "./team-manager";
 
 export default async function Team() {
@@ -21,7 +21,7 @@ export default async function Team() {
         invites={invites.map((i) => ({ id: i.id, email: i.email, role: i.role }))}
         me={ctx.user.id}
         isAdmin={ctx.role === "ADMIN"}
-        seats={{ used: members.length + invites.length, limit: plan.seats, plan: plan.name }}
+        seats={{ used: members.length + invites.length, limit: effectiveSeats(ctx.workspace.plan), plan: plan.name }}
       />
     </>
   );

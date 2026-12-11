@@ -27,3 +27,12 @@ export const PLANS = {
 
 export type PlanKey = keyof typeof PLANS;
 export const planName = (p: PlanKey) => PLANS[p].name;
+
+/**
+ * Launch promotion: while on (the default), the Free plan has unlimited teammates and integrations.
+ * Recording hours and AI questions keep their normal limits. End it by setting LAUNCH_PROMO_UNLIMITED=0.
+ */
+export const launchUnlimited = () => process.env.LAUNCH_PROMO_UNLIMITED !== "0";
+export const UNLIMITED_SEATS = 1000;
+export const effectiveSeats = (plan: PlanKey): number => (plan === "FREE" && launchUnlimited() ? UNLIMITED_SEATS : PLANS[plan].seats);
+export const effectiveIntegrations = (plan: PlanKey): number => (plan === "FREE" && launchUnlimited() ? Infinity : PLANS[plan].integrations);

@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import Razorpay from "razorpay";
 import type { Plan } from "@prisma/client";
 import { db } from "./db";
-import { PLANS } from "./plans";
+import { PLANS, effectiveIntegrations } from "./plans";
 import { HttpError } from "./rbac";
 import { audit } from "./audit";
 import { extendPeriod, paypalReady } from "./paypal";
@@ -35,7 +35,7 @@ export async function workspaceIdBySubscription(subscriptionId: string) {
 
 /** Project-tool and chat integrations are limited by plan (Free 0, Pro 3, Team Pro unlimited). Calendars never count. */
 export async function assertIntegrationQuota(workspaceId: string, plan: Plan, provider: string) {
-  const limit = PLANS[plan].integrations;
+  const limit = effectiveIntegrations(plan);
   if (limit === Infinity || provider.endsWith("-calendar")) return;
   const rows = await db.integration.findMany({ where: { workspaceId, NOT: { provider: { endsWith: "-calendar" } } } });
   if (!rows.some((r) => r.provider === provider) && rows.length >= limit)
