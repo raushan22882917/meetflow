@@ -1,16 +1,19 @@
 import { z } from "zod";
 import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
-import { listGoogleDriveFiles, syncGoogleDocToKnowledge } from "@/lib/google-workspace";
+import { rateLimit } from "@/lib/ratelimit";
+import { HttpError } from "@/lib/rbac";
+import { getDrivePickerConfig, syncGoogleDocToKnowledge } from "@/lib/google-workspace";
 
-export const GET = handler(async (req: Request) => {
-  const ctx = await apiCtx("VIEWER");
-  const q = new URL(req.url).searchParams.get("q") ?? undefined;
-  const files = await listGoogleDriveFiles(ctx.workspace.id, q);
-  return { files };
+/** Short-lived, Drive-only credentials for Google's file picker. Never cached. */
+export const GET = handler(async () => {
+  const ctx = await apiCtx("MEMBER");
+  if (!rateLimit(`picker:${ctx.user.id}`, 30, 60_000)) throw new HttpError(429, "Too many requests. Try again in a minute.");
+  const cfg = await getDrivePickerConfig(ctx.workspace.id);
+  return new Response(JSON.stringify(cfg), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 });
 
-const syncBody = z.object({ fileId: z.string().min(1) });
+const syncBody = z.object({ fileId: z.string().min(1).max(200) });
 
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("MEMBER");

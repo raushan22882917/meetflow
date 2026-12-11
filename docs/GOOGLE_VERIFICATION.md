@@ -27,10 +27,10 @@ Each is requested separately, on a screen that names what it is for. We use the 
 **What we do not do:** we do not copy calendar contents into other products, share them, or use them for advertising.
 **Why a narrower scope is not enough:** free/busy and the event list are needed to avoid double-booking and to suggest free slots; there is no narrower scope that reads availability.
 
-### 3. `https://www.googleapis.com/auth/drive.readonly`
-**Why we need it:** Users choose Google Docs, PDFs, Word and text files from their Drive and sync them into the workspace knowledge base. The voice assistant and search then use those documents to prepare briefings and answer questions about past decisions.
-**What we do not do:** we only read files the user picks in MeetFlow's file list; we never write, delete or share files, and we do not scan the rest of the Drive in the background.
-**Why a narrower scope is not enough:** `drive.file` only covers files created by the app or chosen through Google's file picker. MeetFlow shows its own searchable list of the user's documents, which needs read access to file metadata and content.
+### 3. `https://www.googleapis.com/auth/drive.file`
+**Why we need it:** Users open Google's file picker, choose Google Docs, PDFs, Word and text files, and MeetFlow adds only those files to the workspace knowledge base. The voice assistant and search then use those documents to prepare briefings and answer questions about past decisions.
+**What we do not do:** `drive.file` gives access only to files the user selects in the picker. We cannot list, search or scan the rest of the Drive, and we never write, delete or share files.
+**Why a narrower scope is not enough:** `drive.file` is already the narrowest Drive scope that lets the app read a user-selected file.
 
 ### 4. `https://www.googleapis.com/auth/gmail.send`
 **Why we need it:** To send meeting recaps, task reminders and approved notifications from the user's own address, so recipients recognise the sender. An email is only sent after the user confirms the recipient and message (by voice read-back or on screen), or when they turn on automatic recap emails for a meeting.
@@ -42,16 +42,11 @@ Each is requested separately, on a screen that names what it is for. We use the 
 **What we do not do:** we only write to the spreadsheet the user selects; we do not read or modify other spreadsheets.
 **Why a narrower scope is not enough:** `drive.file` does not cover a sheet the user already owns and picks inside MeetFlow. If you prefer the narrower option, we can switch to `drive.file` with the Google file picker; tell us if reviewers ask for it.
 
-## Important: `drive.readonly` is a *restricted* scope
+## Drive uses the file picker (`drive.file`), so no security assessment
 
-Google classes `drive.readonly` as **restricted**, not just sensitive. Restricted scopes need the normal verification **plus an annual third-party security assessment (CASA)**, which is paid and slow. The other four scopes (Calendar events, Calendar read-only, Gmail send, Sheets) are *sensitive* and need verification only.
+MeetFlow no longer requests `drive.readonly` (a *restricted* scope that would need a paid annual CASA assessment). Drive is now a separate connection that asks only for `drive.file`, and users choose files with Google's own picker. `drive.file` is not restricted. Gmail send stays its own send-only connection, so the browser never holds a token that can send mail.
 
-Options before you submit:
-1. **Keep `drive.readonly`** and plan for the CASA assessment (weeks, paid).
-2. **Switch Drive to `drive.file`** with the Google Picker, so users choose the files to share. It is not restricted, so no CASA. This is a code change in `src/lib/google-workspace.ts` and `src/lib/comms/oauth.ts`.
-3. **Drop Drive from this submission** and ship Calendar, Gmail send and Sheets first.
-
-Until one is chosen, submit only after deciding, because the scopes are reviewed together.
+In the Google Auth Platform → Data access, the declared scopes should be exactly: `calendar.events`, `calendar.readonly`, `gmail.send`, `spreadsheets`, `drive.file`, plus `openid`, `userinfo.email`, `userinfo.profile`. Remove `drive.readonly` if it is still listed.
 
 ## Limited Use disclosure (paste where Google asks about data handling)
 
@@ -71,7 +66,7 @@ Record one video (screen and voice, unlisted on YouTube, 3 to 5 minutes, English
 2. Settings → Integrations → **Connect Google Calendar**: the full consent screen, then approval.
 3. Booking a meeting by voice: spoken request, read-back and confirmation, then the event appearing in Google Calendar with a Meet link. Then reschedule and cancel it.
 4. A free/busy conflict being found and alternative times offered (`calendar.readonly`).
-5. **Connect Google Workspace**: consent screen, then the Drive document list, picking one, and using it in an answer in the voice assistant or search (`drive.readonly`).
+5. **Files → Choose from Google Drive**: consent screen (Drive connection), Google's picker, choosing a document, and using it in an answer in the voice assistant or search (`drive.file`).
 6. Sending a recap or notification email after confirmation, and the email arriving (`gmail.send`).
 7. Exporting action items to a chosen Google Sheet (`spreadsheets`).
 8. Disconnecting an integration to show tokens are removed.

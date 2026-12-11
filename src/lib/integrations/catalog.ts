@@ -19,5 +19,6 @@ export const CATALOG: CatalogItem[] = [
   { provider: "telegram", label: "Telegram", kind: "COMMS", envKeys: [], blurb: "Bot messages to a group or channel" },
   { provider: "whatsapp", label: "WhatsApp", kind: "COMMS", envKeys: ["TWILIO_ACCOUNT_SID"], blurb: "Reminders with quick replies (Pro)" },
   { provider: "google-calendar", label: "Google Calendar", kind: "CALENDAR", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Meet links, FreeBusy availability & auto-join bot" },
-  { provider: "google-workspace", label: "Google Drive, Docs & Gmail", kind: "COMMS", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Sync Drive/Docs knowledge & send Gmail notifications" },
+  { provider: "google-workspace", label: "Gmail (send only)", kind: "COMMS", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Send meeting recaps and notifications from your address" },
+  { provider: "google-drive", label: "Google Drive (pick files)", kind: "COMMS", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Choose Drive files and Docs to add to your knowledge base" },
 ];
