@@ -316,3 +316,16 @@ describe("meeting policy", () => {
     expect(evaluateMeetingPolicy(new Date("2030-01-01T05:00:00Z"), 180).join(" ")).toMatch(/120-minute/);
   });
 });
+
+describe("calendar not connected", () => {
+  it("returns a spoken-friendly exception instead of throwing", async () => {
+    cal.checkCalendarAvailability.mockRejectedValueOnce(new Error("Google Calendar is not connected for this workspace. Connect it in Integrations."));
+    const r: any = await executeGeminiTool(ctx, "check_calendar_availability", { emails: ["a@example.com"], timeMin: "2026-12-12T09:00:00Z", timeMax: "2026-12-12T10:00:00Z" });
+    expect(r.ok).toBe(false);
+    expect(r.exception).toBe("calendar_not_connected");
+  });
+  it("still throws for unrelated errors", async () => {
+    cal.checkCalendarAvailability.mockRejectedValueOnce(new Error("boom"));
+    await expect(executeGeminiTool(ctx, "check_calendar_availability", { emails: [], timeMin: "2026-12-12T09:00:00Z", timeMax: "2026-12-12T10:00:00Z" })).rejects.toThrow("boom");
+  });
+});

@@ -313,7 +313,24 @@ function needWrite(ctx: ToolCtx) {
   if (!hasRole(ctx.role, "MEMBER")) throw new HttpError(403, "Member role required for this action");
 }
 
+/** Runs a voice tool. A missing Google connection becomes a spoken-friendly exception instead of a 500. */
 export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record<string, any> = {}): Promise<unknown> {
+  try {
+    return await runGeminiTool(ctx, name, args);
+  } catch (e) {
+    if (e instanceof Error && /is not connected for this workspace/i.test(e.message)) {
+      return {
+        ok: false,
+        exception: "calendar_not_connected",
+        detail: "Google Calendar is not connected for this workspace.",
+        instruction: "Tell the user in one short sentence that Google Calendar is not connected yet and they can connect it in Integrations. Do not retry.",
+      };
+    }
+    throw e;
+  }
+}
+
+async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, any> = {}): Promise<unknown> {
   switch (name) {
     case "search_meetings": {
       const ans = await askMeetings({
