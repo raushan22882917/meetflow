@@ -1,4 +1,4 @@
-import { claudeModel } from "@/lib/ai/claude";
+import { geminiModel } from "@/lib/ai/gemini";
 import { db } from "@/lib/db";
 import { botProvider } from "@/lib/bot";
 import { aiProvider } from "@/lib/ai/extract";
@@ -25,7 +25,7 @@ export default async function Settings() {
       <PageHeader icon={HeaderIcon} eyebrow="Workspace" title="Settings" sub="Reminders, languages, auto-approve and data retention." />
       <div className="flex gap-8">
         <SettingsNav />
-        <SettingsForm botAccess={botAccess} ai={{ provider: aiProvider(), model: aiProvider() === "sarvam" ? process.env.SARVAM_MODEL || "sarvam-105b" : claudeModel(), stt: sttProvider(), bot: botProvider(), email: emailTransport(), tokens: used._sum.aiTokens ?? 0, meetings: used._count }} me={{ timezone: me.timezone, phone: me.phone ?? "" }} initial={parseSettings(ctx.workspace.settings)} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} />
+        <SettingsForm botAccess={botAccess} ai={{ provider: aiProvider(), model: geminiModel(), stt: sttProvider(), bot: botProvider(), email: emailTransport(), tokens: used._sum.aiTokens ?? 0, meetings: used._count }} me={{ timezone: me.timezone, phone: me.phone ?? "" }} initial={parseSettings(ctx.workspace.settings)} isAdmin={ctx.role === "ADMIN"} plan={ctx.workspace.plan} />
       </div>
     </>
   );

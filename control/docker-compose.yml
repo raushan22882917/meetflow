@@ -13,12 +13,11 @@ services:
     ports: ["127.0.0.1:3030:3030"]
     volumes: [control-data:/data]
     mem_limit: 384m
-    networks: [deploy_default, digitalocean_internal, webtoapp_default]
+    networks: [digitalocean_internal, webtoapp_default]
 
 volumes:
   control-data: {}
 
 networks:
-  deploy_default: { external: true }        # Notemaker
   digitalocean_internal: { external: true } # CallPlus
   webtoapp_default: { external: true }      # Web2App

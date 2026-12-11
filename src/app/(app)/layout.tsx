@@ -4,6 +4,7 @@ import { Nav } from "@/components/nav";
 import { TzSync } from "@/components/tz-sync";
 import { Topbar } from "@/components/topbar";
 import { AiDrawer } from "@/components/ai-drawer";
+import { VoiceAssistant } from "@/components/voice-assistant";
 import { ToastHost } from "@/components/toast-host";
 import { Shortcuts } from "@/components/shortcuts";
 
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
       <AiDrawer />
+      <VoiceAssistant />
       <ToastHost />
     </div>
   );

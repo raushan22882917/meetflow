@@ -74,19 +74,13 @@ describe("sarvam chat", () => {
 
 describe("provider selection", () => {
   const env = process.env as Record<string, string | undefined>;
-  const set = (o: Record<string, string | undefined>) => { for (const k of ["ANTHROPIC_API_KEY", "SARVAM_API_KEY", "AI_PROVIDER"]) { if (o[k] === undefined) delete env[k]; else env[k] = o[k]; } };
-  it("AI: Claude preferred, Sarvam when alone or forced; nothing else is ever used", () => {
+  const set = (o: Record<string, string | undefined>) => { for (const k of ["GEMINI_API_KEY"]) { if (o[k] === undefined) delete env[k]; else env[k] = o[k]; } };
+  it("AI: Gemini when GEMINI_API_KEY is set, null otherwise", () => {
     set({}); expect(aiProvider()).toBeNull();
-    set({ SARVAM_API_KEY: "s" }); expect(aiProvider()).toBe("sarvam");
-    set({ ANTHROPIC_API_KEY: "a" }); expect(aiProvider()).toBe("claude");
-    set({ SARVAM_API_KEY: "s", ANTHROPIC_API_KEY: "a" }); expect(aiProvider()).toBe("claude");
-    set({ SARVAM_API_KEY: "s", ANTHROPIC_API_KEY: "a", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("sarvam");
-    set({ ANTHROPIC_API_KEY: "a", AI_PROVIDER: "sarvam" }); expect(aiProvider()).toBe("claude"); // forced provider has no key: use the one that does
-    set({ SARVAM_API_KEY: "s", AI_PROVIDER: "openai" }); expect(aiProvider()).toBe("sarvam"); // unknown providers are ignored
+    set({ GEMINI_API_KEY: "g" }); expect(aiProvider()).toBe("gemini");
   });
-  it("STT: Sarvam only", () => {
+  it("STT: Gemini when GEMINI_API_KEY is set, null otherwise", () => {
     set({}); expect(sttProvider()).toBeNull();
-    set({ SARVAM_API_KEY: "s" }); expect(sttProvider()).toBe("sarvam");
-    set({ SARVAM_API_KEY: "test-key" });
+    set({ GEMINI_API_KEY: "g" }); expect(sttProvider()).toBe("gemini");
   });
 });

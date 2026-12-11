@@ -38,6 +38,9 @@ export function Landing() {
             </div>
             <p className="mt-4 text-xs text-muted-foreground">Free plan with 1 hour of recording a month · No card needed</p>
           </div>
+          <div className="mx-auto mt-10 max-w-4xl px-6">
+            <img src="/images/meetmind-gemini-live.svg" alt="MeetMind Gemini Live Voice Assistant, Google Calendar & Task Extraction" className="w-full rounded-2xl border border-white/10 shadow-2xl" />
+          </div>
           <HeroDemo />
         </section>
 

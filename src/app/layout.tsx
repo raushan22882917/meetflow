@@ -1,10 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Newsreader } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-// Free serif standing in for a licensed display face: headings only.
-const serif = Newsreader({ subsets: ["latin"], variable: "--font-serif", weight: ["500", "600", "700"], display: "swap" });
 
 import type { Viewport } from "next";
 import { BRAND, siteUrl } from "@/lib/brand";
@@ -29,7 +26,7 @@ export const viewport: Viewport = { themeColor: "#121212", colorScheme: "dark", 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}>
+    <html lang="en" className={`dark ${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <JsonLd data={[organizationLd(), websiteLd()]} />
         {children}

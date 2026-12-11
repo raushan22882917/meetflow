@@ -105,3 +105,120 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
   }
   return { upserted, bots, invited };
 }
+
+async function googleCalCtx(workspaceId: string) {
+  const row = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId, provider: "google-calendar" } } });
+  if (!row) throw new Error("Google Calendar is not connected for this workspace. Connect it in Integrations.");
+  return adapterCtx(row, { refresh: calendarRefresh["google-calendar"] } as PMAdapter);
+}
+
+export type BusyWindow = { start: string; end: string };
+
+/** Query Google Calendar FreeBusy API for one or more participant emails. */
+export async function checkCalendarAvailability(
+  workspaceId: string,
+  emails: string[],
+  timeMin: Date,
+  timeMax: Date,
+): Promise<Record<string, BusyWindow[]>> {
+  const ctx = await googleCalCtx(workspaceId);
+  const items = (emails.length ? emails : ["primary"]).map((id) => ({ id }));
+  const r = await api<any>(ctx.fetch, "https://www.googleapis.com/calendar/v3/freeBusy", {
+    method: "POST",
+    token: ctx.tokens.accessToken,
+    json: { timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString(), items },
+  });
+  const out: Record<string, BusyWindow[]> = {};
+  for (const [k, v] of Object.entries<any>(r.calendars ?? {})) {
+    out[k] = (v?.busy ?? []).map((b: any) => ({ start: String(b.start), end: String(b.end) }));
+  }
+  return out;
+}
+
+/** Find common free slots across all specified participants within [timeMin, timeMax]. */
+export async function findCommonSlots(
+  workspaceId: string,
+  emails: string[],
+  durationMin: number,
+  timeMin: Date,
+  timeMax: Date,
+  maxSlots = 5,
+): Promise<{ start: string; end: string }[]> {
+  const busyMap = await checkCalendarAvailability(workspaceId, emails, timeMin, timeMax);
+  const allBusy = Object.values(busyMap)
+    .flat()
+    .map((b) => ({ s: new Date(b.start).getTime(), e: new Date(b.end).getTime() }))
+    .sort((a, b) => a.s - b.s);
+
+  const durMs = Math.max(15, durationMin) * 60_000;
+  const stepMs = 30 * 60_000;
+  const slots: { start: string; end: string }[] = [];
+  // Align cursor to next 30-min boundary
+  let cur = Math.ceil(timeMin.getTime() / stepMs) * stepMs;
+  const endLimit = timeMax.getTime();
+
+  while (cur + durMs <= endLimit && slots.length < maxSlots) {
+    const d = new Date(cur);
+    const utcHour = d.getUTCHours();
+    // Skip obvious midnight hours (0-3 UTC) if searching multi-day, otherwise allow
+    const slotEnd = cur + durMs;
+    const conflict = allBusy.some((b) => cur < b.e && slotEnd > b.s);
+    if (!conflict && (endLimit - timeMin.getTime() < 24 * 3600_000 || utcHour >= 4)) {
+      slots.push({ start: new Date(cur).toISOString(), end: new Date(slotEnd).toISOString() });
+      cur += durMs;
+    } else {
+      cur += stepMs;
+    }
+  }
+  return slots;
+}
+
+/** Create a Google Calendar event with an auto-generated Google Meet link. */
+export async function createCalendarEvent(
+  workspaceId: string,
+  opts: { title: string; start: Date; end: Date; attendees?: string[]; description?: string; addMeet?: boolean },
+) {
+  const ctx = await googleCalCtx(workspaceId);
+  const body: Record<string, unknown> = {
+    summary: opts.title,
+    description: opts.description ?? undefined,
+    start: { dateTime: opts.start.toISOString() },
+    end: { dateTime: opts.end.toISOString() },
+    ...(opts.attendees?.length ? { attendees: opts.attendees.map((email) => ({ email })) } : {}),
+    ...(opts.addMeet !== false
+      ? { conferenceData: { createRequest: { requestId: crypto.randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } } }
+      : {}),
+  };
+  const r = await api<any>(
+    ctx.fetch,
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all",
+    { method: "POST", token: ctx.tokens.accessToken, json: body },
+  );
+  const meetUrl: string | null =
+    r.hangoutLink ?? r.conferenceData?.entryPoints?.find((p: any) => p.entryPointType === "video")?.uri ?? null;
+  return { eventId: String(r.id), htmlLink: r.htmlLink ? String(r.htmlLink) : null, meetUrl };
+}
+
+/** Reschedule an existing Google Calendar event. */
+export async function rescheduleCalendarEvent(workspaceId: string, eventId: string, start: Date, end: Date) {
+  const ctx = await googleCalCtx(workspaceId);
+  const r = await api<any>(
+    ctx.fetch,
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
+    { method: "PATCH", token: ctx.tokens.accessToken, json: { start: { dateTime: start.toISOString() }, end: { dateTime: end.toISOString() } } },
+  );
+  return { eventId: String(r.id), htmlLink: r.htmlLink ? String(r.htmlLink) : null };
+}
+
+/** Cancel/delete an existing Google Calendar event. */
+export async function cancelCalendarEvent(workspaceId: string, eventId: string) {
+  const ctx = await googleCalCtx(workspaceId);
+  const res = await ctx.fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
+    { method: "DELETE", headers: { Authorization: `Bearer ${ctx.tokens.accessToken}` } },
+  );
+  if (!res.ok && res.status !== 410 && res.status !== 404) {
+    throw new Error(`Google Calendar cancel failed: ${res.status}`);
+  }
+  return { ok: true };
+}

@@ -2,6 +2,7 @@ import { db } from "./db";
 import { loadSegments } from "./meetings";
 import { createHash } from "crypto";
 import { extractFromTranscript, normalizeTasks, parseExtraction } from "./ai/extract";
+import { geminiModel, recordGeminiUsage } from "./ai/gemini";
 import { parseSettings } from "./settings";
 import { dispatch } from "./jobs";
 import { audit } from "./audit";
@@ -16,12 +17,13 @@ export async function processMeeting(meetingId: string) {
     const memberships = await db.membership.findMany({ where: { workspaceId: meeting.workspaceId }, include: { user: true } });
     const members = memberships.map((m) => ({ userId: m.userId, name: m.user.name, email: m.user.email }));
     // Same transcript + model + roster → reuse the stored extraction (re-runs cost zero tokens).
-    const hash = createHash("sha256").update(JSON.stringify([segments.map((s) => [s.speaker, s.text]), (process.env.AI_PROVIDER ?? "") + (process.env.OPENAI_MODEL ?? "") + (process.env.SARVAM_MODEL ?? "") + "|" + meeting.type + "|v2", members.map((m) => m.email).sort()])).digest("hex");
+    const hash = createHash("sha256").update(JSON.stringify([segments.map((s) => [s.speaker, s.text]), geminiModel() + "|" + meeting.type + "|v3", members.map((m) => m.email).sort()])).digest("hex");
     let extraction;
     let tokens = 0;
     if (meeting.transcriptHash === hash && meeting.extractionJson) extraction = parseExtraction(meeting.extractionJson);
     else {
       ({ extraction, tokens } = await extractFromTranscript({ template: meeting.type, meetingTitle: meeting.title, meetingDate: meeting.startedAt, members, segments }));
+      if (tokens > 0) await recordGeminiUsage({ workspaceId: meeting.workspaceId, meetingId, kind: "extract", outputTokens: tokens });
     }
     const tasks = normalizeTasks(extraction, meeting.startedAt, members);
     const settings = parseSettings(meeting.workspace.settings);

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Products come from one env var so adding a fourth product is a config change, not a code change:
- * PRODUCTS='[{"id":"notemaker","name":"Notemaker","url":"https://notemaker.autobot360.com","db":"postgres://…"}]'
+ * PRODUCTS='[{"id":"callplus","name":"CallPlus","url":"https://callplus.autobot360.com","db":"postgres://…"}]'
  */
 const productSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{2,40}$/),

@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { FileText, Presentation, FileType, Trash2, UploadCloud, MessageSquareText } from "lucide-react";
+import { FileText, Presentation, FileType, Trash2, UploadCloud, MessageSquareText, CloudDownload } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
@@ -15,7 +15,29 @@ export function FilesView({ initial, limit, answerOn, answers, canEdit, isAdmin 
   const [busy, setBusy] = useState(false);
   const [on, setOn] = useState(answerOn);
   const [drag, setDrag] = useState(false);
+  const [driveFiles, setDriveFiles] = useState<{ id: string; name: string; mimeType: string }[]>([]);
+  const [loadingDrive, setLoadingDrive] = useState(false);
+  const [syncingId, setSyncingId] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+
+  async function loadDrive() {
+    setLoadingDrive(true);
+    const r = await fetch("/api/google-workspace/files").catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    if (r?.ok) setDriveFiles(j.files ?? []);
+    else toast(j?.error ?? "Connect Google Drive, Docs & Gmail in Integrations first", "error");
+    setLoadingDrive(false);
+  }
+  async function syncDriveFile(fileId: string, name: string) {
+    setSyncingId(fileId);
+    const r = await fetch("/api/google-workspace/files", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fileId }) }).catch(() => null);
+    const j = await r?.json().catch(() => ({}));
+    if (r?.ok && j.doc) {
+      setDocs((d) => [{ ...j.doc, sizeBytes: j.doc.chars ?? 0, createdAt: new Date().toISOString() }, ...d.filter((x) => x.id !== j.doc.id)]);
+      toast(`${name} synced from Google Drive`);
+    } else toast(j?.error ?? `Could not sync ${name}`, "error");
+    setSyncingId(null);
+  }
 
   async function upload(files: FileList | File[]) {
     setBusy(true);
@@ -58,6 +80,27 @@ export function FilesView({ initial, limit, answerOn, answers, canEdit, isAdmin 
           <input ref={input} type="file" multiple hidden accept=".pdf,.pptx,.docx,.txt,.md,.csv,.json,.html" onChange={(e) => e.target.files && upload(e.target.files)} />
           <Button type="button" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Reading files…" : "Choose files"}</Button>
         </div>
+      )}
+
+      {canEdit && (
+        <Card><CardBody className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-medium"><CloudDownload className="h-4 w-4 text-primary" /> Sync from Google Drive &amp; Docs</div>
+            <Button type="button" size="sm" variant="outline" disabled={loadingDrive} onClick={loadDrive}>{loadingDrive ? "Loading Drive…" : "Browse Google Drive"}</Button>
+          </div>
+          {driveFiles.length > 0 && (
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {driveFiles.map((f) => (
+                <div key={f.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <span className="truncate font-medium">{f.name}</span>
+                  <Button type="button" size="sm" variant="outline" disabled={syncingId === f.id} onClick={() => syncDriveFile(f.id, f.name)}>
+                    {syncingId === f.id ? "Syncing…" : "Sync"}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardBody></Card>
       )}
 
       <Card className="divide-y divide-border">

@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
 import { chatComplete } from "./ai/chat";
+import { cosineSimilarity, geminiEmbed } from "./ai/gemini";
 import { rank } from "./ask";
 import { HttpError } from "./rbac";
 import { PLANS, type PlanKey } from "./plans";
@@ -73,9 +74,50 @@ export async function assertKnowledgeRoom(workspaceId: string, plan: PlanKey) {
   if ((await db.knowledgeDoc.count({ where: { workspaceId } })) >= limit) throw new HttpError(402, `The ${PLANS[plan].name} plan holds ${limit} files. Remove one or upgrade.`);
 }
 
-export async function addDoc(workspaceId: string, userId: string | null, name: string, buf: Buffer) {
+export async function addDoc(workspaceId: string, userId: string | null, name: string, buf: Buffer, opts: { source?: string; externalId?: string } = {}) {
   const { kind, text } = await extractText(name, buf);
-  return db.knowledgeDoc.create({ data: { workspaceId, uploadedById: userId, name: name.slice(0, 200), kind, sizeBytes: buf.length, chars: text.length, text: encrypt(text) }, select: { id: true, name: true, kind: true, chars: true } });
+  const chunks = chunkText(text).slice(0, 40);
+  const embeddings = await Promise.all(chunks.map((c) => geminiEmbed(c).catch(() => null)));
+  const embeddingJson = chunks.map((c, i) => ({ text: c, vector: embeddings[i] })).filter((x) => x.vector);
+  if (opts.externalId) {
+    const existing = await db.knowledgeDoc.findFirst({ where: { workspaceId, externalId: opts.externalId } });
+    if (existing) {
+      forgetKnowledge(workspaceId);
+      return db.knowledgeDoc.update({
+        where: { id: existing.id },
+        data: { name: name.slice(0, 200), kind, sizeBytes: buf.length, chars: text.length, text: encrypt(text), embeddingJson: embeddingJson as never },
+        select: { id: true, name: true, kind: true, chars: true },
+      });
+    }
+  }
+  forgetKnowledge(workspaceId);
+  return db.knowledgeDoc.create({
+    data: { workspaceId, uploadedById: userId, name: name.slice(0, 200), kind, source: opts.source ?? "upload", externalId: opts.externalId ?? null, sizeBytes: buf.length, chars: text.length, text: encrypt(text), embeddingJson: embeddingJson as never },
+    select: { id: true, name: true, kind: true, chars: true },
+  });
+}
+
+/** Hybrid semantic (Gemini embeddings) + lexical (BM25) search across workspace knowledge docs. */
+export async function searchKnowledgeSemantic(workspaceId: string, query: string, k = 5): Promise<{ doc: string; text: string; score: number }[]> {
+  const qVec = await geminiEmbed(query).catch(() => null);
+  const docs = await db.knowledgeDoc.findMany({ where: { workspaceId }, select: { name: true, text: true, embeddingJson: true } });
+  const results: { doc: string; text: string; score: number }[] = [];
+
+  if (qVec) {
+    for (const d of docs) {
+      const emb = Array.isArray(d.embeddingJson) ? (d.embeddingJson as { text: string; vector: number[] }[]) : [];
+      for (const item of emb) {
+        if (Array.isArray(item.vector)) {
+          const sim = cosineSimilarity(qVec, item.vector);
+          if (sim > 0.35) results.push({ doc: d.name, text: item.text, score: sim * 10 });
+        }
+      }
+    }
+  }
+  if (results.length >= k) return results.sort((a, b) => b.score - a.score).slice(0, k);
+  const chunks = await chunksFor(workspaceId);
+  const bm25 = rank(chunks, query, k).map((c) => ({ doc: c.doc, text: c.text, score: c.score }));
+  return [...results, ...bm25].sort((a, b) => b.score - a.score).slice(0, k);
 }
 
 /** Overlapping ~700-character windows, split on blank lines/sentences so a fact stays with its context. */

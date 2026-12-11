@@ -141,18 +141,22 @@ model BotAccount {
 
 /// Files the workspace shares with the bot so it can answer questions in the meeting chat. Text is encrypted at rest.
 model KnowledgeDoc {
-  id           String   @id @default(cuid())
-  workspaceId  String
-  name         String
-  kind         String // pdf | pptx | docx | text
-  sizeBytes    Int
-  chars        Int
-  text         String   @db.Text // encrypted extracted text
-  uploadedById String?
-  createdAt    DateTime @default(now())
-  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  workspaceId   String
+  name          String
+  kind          String // pdf | pptx | docx | text | gdoc
+  source        String   @default("upload") // upload | gdrive | gdocs
+  externalId    String?  // Google Drive fileId when synced from Drive/Docs
+  sizeBytes     Int
+  chars         Int
+  text          String   @db.Text // encrypted extracted text
+  embeddingJson Json?    // chunk embeddings for semantic search
+  uploadedById  String?
+  createdAt     DateTime @default(now())
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId])
+  @@index([workspaceId, externalId])
 }
 
 model Workspace {
@@ -175,7 +179,9 @@ model Workspace {
   auditLogs     AuditLog[]
   apiKeys       ApiKey[]
   webhookEndpoints WebhookEndpoint[]
-  subscription  Subscription?
+  subscription     Subscription?
+  geminiSessions   GeminiSession[]
+  geminiUsages     GeminiUsageEvent[]
 }
 
 model Membership {
@@ -582,4 +588,45 @@ model AutomationRun {
   automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
 
   @@index([automationId, createdAt])
+}
+
+/// Tracks Gemini Live native audio-to-audio sessions and unit economics.
+model GeminiSession {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  userId         String?
+  model          String
+  status         String    @default("active") // active | ended | error
+  startedAt      DateTime  @default(now())
+  endedAt        DateTime?
+  durationSec    Int       @default(0)
+  audioInputSec  Float     @default(0)
+  audioOutputSec Float     @default(0)
+  inputTokens    Int       @default(0)
+  outputTokens   Int       @default(0)
+  toolCalls      Int       @default(0)
+  costUsd        Float     @default(0)
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, startedAt])
+}
+
+/// Per-call Gemini API usage ledger (live, extract, stt, chat, embed, grounding).
+model GeminiUsageEvent {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  userId       String?
+  meetingId    String?
+  kind         String // live | extract | stt | chat | embed | grounding
+  model        String
+  inputTokens  Int       @default(0)
+  outputTokens Int       @default(0)
+  audioSec     Float     @default(0)
+  toolCalls    Int       @default(0)
+  costUsd      Float     @default(0)
+  createdAt    DateTime  @default(now())
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, kind, createdAt])
 }

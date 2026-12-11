@@ -32,6 +32,14 @@ npm run build
 
 > **Credentials:** see [SETUP-CREDENTIALS.md](./SETUP-CREDENTIALS.md) for exactly which sign-in and integration keys you need, how long each takes and where to get them.
 
+### Voice assistant on Vertex AI (Google Cloud)
+
+The voice assistant uses Gemini Live on Vertex AI when `GOOGLE_CLOUD_PROJECT` and `VERTEX_LIVE_RELAY_URL` are set (see `.env.example`). A small relay holds the Google Cloud credentials; the browser only gets a signed 2-minute ticket.
+
+- **Local:** `npm run live-relay` (needs `GOOGLE_APPLICATION_CREDENTIALS` pointing at a service-account key with `roles/aiplatform.user`), then `VERTEX_LIVE_RELAY_URL=ws://localhost:8787`.
+- **Cloud Run:** `PROJECT=my-project APP_ORIGIN=https://your-app.example.com deploy/relay/deploy.sh`. It enables the APIs, creates a Vertex-only service account, stores the ticket secret in Secret Manager, deploys, and prints the `VERTEX_LIVE_RELAY_URL` to add to the app.
+- Set `GEMINI_LIVE_BACKEND="studio"` to go back to the AI Studio key.
+
 ## SEO / AEO
 The product name and positioning live in `src/lib/brand.ts` (change `BRAND.name` to rebrand everything). Marketing pages ship per-page metadata, canonical URLs, Open Graph, and JSON-LD (Organization, WebSite, SoftwareApplication with offers, FAQPage, Article, HowTo, BreadcrumbList). `/llms.txt` and `/llms-full.txt` give AI assistants a clean map and full text; `robots.txt` welcomes search and AI crawlers on public pages only; `/sitemap.xml` covers guides and per-integration pages. Content lives in `src/lib/content/*` (FAQ, guides, integrations) so the visible page and structured data always match.
 

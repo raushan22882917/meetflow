@@ -18,5 +18,6 @@ export const CATALOG: CatalogItem[] = [
   { provider: "gchat", label: "Google Chat", kind: "COMMS", envKeys: [], blurb: "Card messages in a space (webhook)" },
   { provider: "telegram", label: "Telegram", kind: "COMMS", envKeys: [], blurb: "Bot messages to a group or channel" },
   { provider: "whatsapp", label: "WhatsApp", kind: "COMMS", envKeys: ["TWILIO_ACCOUNT_SID"], blurb: "Reminders with quick replies (Pro)" },
-  { provider: "google-calendar", label: "Google Calendar", kind: "CALENDAR", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Auto-join meetings with the bot" },
+  { provider: "google-calendar", label: "Google Calendar", kind: "CALENDAR", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Meet links, FreeBusy availability & auto-join bot" },
+  { provider: "google-workspace", label: "Google Drive, Docs & Gmail", kind: "COMMS", envKeys: ["GOOGLE_CLIENT_ID"], blurb: "Sync Drive/Docs knowledge & send Gmail notifications" },
 ];

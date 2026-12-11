@@ -1,22 +1,15 @@
 import { aiProvider } from "./extract";
-import { claudeChat } from "./claude";
-import { sarvamChat, sarvamKey } from "../sarvam";
+import { geminiChat } from "./gemini";
 
 export type ChatMsg = { role: "system" | "user" | "assistant"; content: string };
 
-/** One free-text completion through Claude or Sarvam, whichever is configured (null when neither is: callers fall back to excerpts). */
-export async function chatComplete(messages: ChatMsg[], maxTokens = 700): Promise<{ text: string; tokens: number } | null> {
-  const provider = aiProvider();
-  if (!provider) return null;
-  if (provider === "claude") {
-    try {
-      const r = await claudeChat(messages, { maxTokens: Math.max(maxTokens, 1500), effort: "low" });
-      if (r.text.trim() && r.stop !== "refusal") return { text: r.text, tokens: r.tokens };
-    } catch (e) {
-      if (!sarvamKey() || process.env.AI_PROVIDER === "claude") throw e;
-    }
-    if (!sarvamKey()) return null;
-  }
-  const r = await sarvamChat(messages, { maxTokens, json: false });
-  return { text: r.text, tokens: r.tokens };
+/** One free-text completion through Google Gemini (null when GEMINI_API_KEY is unset). */
+export async function chatComplete(
+  messages: ChatMsg[],
+  maxTokens = 700,
+  opts: { googleSearch?: boolean } = {},
+): Promise<{ text: string; tokens: number; groundingSources?: { title: string; uri: string }[] } | null> {
+  if (!aiProvider()) return null;
+  const r = await geminiChat(messages, { maxTokens: Math.max(maxTokens, 1024), googleSearch: opts.googleSearch });
+  return { text: r.text, tokens: r.tokens, groundingSources: r.groundingSources };
 }

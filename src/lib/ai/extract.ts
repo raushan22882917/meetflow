@@ -1,8 +1,7 @@
 import { extractionSchema, type Extraction } from "./schema";
-import { claudeChat, claudeKey, claudeModel } from "./claude";
+import { geminiChat, geminiKey, geminiModel } from "./gemini";
 import { resolveDueDate, resolveFromQuote } from "../dates";
 import { matchMember, type Member } from "./match";
-import { sarvamChat, sarvamKey } from "../sarvam";
 import { templateFocus } from "./templates";
 
 export type Segment = { speaker: string; text: string; start: number; end: number };
@@ -120,7 +119,7 @@ export function heuristicExtract(segments: Segment[]): Extraction {
   return {
     executive_summary: "",
     key_points: [],
-    summary: `• ${segments.length} segments, ${new Set(segments.map((s) => s.speaker)).size} speakers (heuristic mode — set ANTHROPIC_API_KEY or SARVAM_API_KEY for AI extraction)`,
+    summary: `• ${segments.length} segments, ${new Set(segments.map((s) => s.speaker)).size} speakers (heuristic mode — set GEMINI_API_KEY for AI extraction)`,
     decisions: [],
     action_items: items,
     open_questions: [],
@@ -129,15 +128,10 @@ export function heuristicExtract(segments: Segment[]): Extraction {
   };
 }
 
-export type AiProvider = "claude" | "sarvam";
-/** AI_PROVIDER forces one; otherwise Claude if its key exists, else Sarvam, else the keyword fallback. Those are the only two providers. */
+export type AiProvider = "gemini";
+/** Google Gemini is the sole AI provider; falls back to heuristic extraction when GEMINI_API_KEY is unset. */
 export function aiProvider(): AiProvider | null {
-  const forced = process.env.AI_PROVIDER;
-  if (forced === "sarvam" && sarvamKey()) return "sarvam";
-  if (forced === "claude" && claudeKey()) return "claude";
-  if (claudeKey()) return "claude";
-  if (sarvamKey()) return "sarvam";
-  return null;
+  return geminiKey() ? "gemini" : null;
 }
 
 /** Both providers are asked for a JSON object whose shape is described in the prompt, then validated with zod (one retry on a bad reply). */
@@ -166,19 +160,19 @@ async function extractWithChat(opts: ExtractOpts, chat: Chat, model: string, who
   throw new Error(`${who} returned unparseable output: ${last?.message.slice(0, 200)}`);
 }
 
-const extractWithSarvam = (o: ExtractOpts) => extractWithChat(o, async (m) => { const r = await sarvamChat(m); return { text: r.text, tokens: r.tokens, finish: r.finish ?? null }; }, process.env.SARVAM_MODEL || "sarvam-105b", "Sarvam");
-const extractWithClaude = (o: ExtractOpts) => extractWithChat(o, async (m) => { const r = await claudeChat(m, { maxTokens: 4000, effort: "medium" }); return { text: r.text, tokens: r.tokens, finish: r.stop }; }, claudeModel(), "Claude");
+const extractWithGemini = (o: ExtractOpts) =>
+  extractWithChat(
+    o,
+    async (m) => {
+      const r = await geminiChat(m, { maxTokens: 4096, json: true, temperature: 0.1 });
+      return { text: r.text, tokens: r.tokens, finish: r.finish };
+    },
+    geminiModel(),
+    "Gemini",
+  );
 
 export async function extractFromTranscript(opts: ExtractOpts): Promise<{ extraction: Extraction; tokens: number; model: string }> {
   const provider = aiProvider();
   if (!provider) return { extraction: heuristicExtract(opts.segments), tokens: 0, model: "heuristic" };
-  if (provider === "sarvam") return extractWithSarvam(opts);
-  try {
-    return await extractWithClaude(opts);
-  } catch (e) {
-    // Claude is primary; if it fails (outage, refusal, bad output) and Sarvam is configured, use that rather than failing the meeting.
-    if (!sarvamKey() || process.env.AI_PROVIDER === "claude") throw e;
-    console.warn("[extract] Claude failed, falling back to Sarvam:", (e as Error).message);
-    return extractWithSarvam(opts);
-  }
+  return extractWithGemini(opts);
 }

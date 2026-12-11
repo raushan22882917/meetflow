@@ -41,3 +41,12 @@ export async function sendEmail(to: string, subject: string, html: string) {
   console.log(`[email:dev] to=${to} subject=${subject}`, html.match(/https?:\/\/[^\s"<]+/g)?.slice(0, 3) ?? "");
   return { dev: true };
 }
+
+/** Send email via connected Google Workspace Gmail API if available, otherwise fall back to SMTP/Resend. */
+export async function sendWorkspaceEmail(workspaceId: string, to: string, subject: string, html: string) {
+  const { hasGoogleWorkspace, sendGmail } = await import("../google-workspace");
+  if (await hasGoogleWorkspace(workspaceId)) {
+    return sendGmail(workspaceId, to, subject, html);
+  }
+  return sendEmail(to, subject, html);
+}
