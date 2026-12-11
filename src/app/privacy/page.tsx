@@ -6,7 +6,7 @@ export const metadata = pageMeta({ title: "Privacy Policy", description: "How No
 export default function Privacy() {
   const c = COMPANY();
   return (
-    <LegalPage title="Privacy Policy" updated="October 2026">
+    <LegalPage title="Privacy Policy" updated="December 2026">
       <p>{c} ("we") provides Notemaker, which turns meeting transcripts into tracked tasks. This policy explains what we collect, why, who processes it, and your rights (including under the GDPR and India's Digital Personal Data Protection Act, 2023).</p>
       <h2>What we collect</h2>
       <ul>
