@@ -281,7 +281,7 @@ async function meetingException(ctx: ToolCtx, p: Plan2, args: Record<string, any
       }
     }
     if (busy.length) {
-      const free = (await findCommonSlots(ctx.workspaceId, people, p.dur, p.start, new Date(p.start.getTime() + 3 * 24 * 3600_000), 3).catch(() => [])) ?? [];
+      const free = (await findCommonSlots(ctx.workspaceId, people, p.dur, p.start, new Date(p.start.getTime() + 3 * 24 * 3600_000), 3, (d) => evaluateMeetingPolicy(d, p.dur).length === 0).catch(() => [])) ?? [];
       return { ok: false, exception: "calendar_conflict", detail: `${[...new Set(busy.map((b) => b.who))].join(", ")} ${busy.length > 1 ? "are" : "is"} busy then.`, busy, suggestedSlots: free, instruction: "Tell the user who is busy and offer the suggested slots." };
     }
   } catch (e) {
@@ -394,7 +394,7 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
     case "find_common_slots": {
       const emails = Array.isArray(args.emails) ? args.emails.map(String) : [];
       const durationMin = Number(args.durationMin) || 30;
-      const slots = await findCommonSlots(ctx.workspaceId, emails, durationMin, new Date(args.timeMin), new Date(args.timeMax), 5);
+      const slots = await findCommonSlots(ctx.workspaceId, emails, durationMin, new Date(args.timeMin), new Date(args.timeMax), 5, (d) => evaluateMeetingPolicy(d, durationMin).length === 0);
       return { durationMin, slots, ...(await coverageNote(ctx.workspaceId, emails)) };
     }
 

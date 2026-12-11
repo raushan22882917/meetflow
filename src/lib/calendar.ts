@@ -162,6 +162,7 @@ export async function findCommonSlots(
   timeMin: Date,
   timeMax: Date,
   maxSlots = 5,
+  accept?: (start: Date) => boolean,
 ): Promise<{ start: string; end: string }[]> {
   const busyMap = await checkCalendarAvailability(workspaceId, emails, timeMin, timeMax);
   const allBusy = Object.values(busyMap)
@@ -182,7 +183,7 @@ export async function findCommonSlots(
     // Skip obvious midnight hours (0-3 UTC) if searching multi-day, otherwise allow
     const slotEnd = cur + durMs;
     const conflict = allBusy.some((b) => cur < b.e && slotEnd > b.s);
-    if (!conflict && (endLimit - timeMin.getTime() < 24 * 3600_000 || utcHour >= 4)) {
+    if (!conflict && (!accept || accept(d)) && (endLimit - timeMin.getTime() < 24 * 3600_000 || utcHour >= 4)) {
       slots.push({ start: new Date(cur).toISOString(), end: new Date(slotEnd).toISOString() });
       cur += durMs;
     } else {
