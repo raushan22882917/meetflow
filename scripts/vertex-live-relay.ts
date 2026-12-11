@@ -17,6 +17,10 @@ import { verifyLiveTicket, vertexLiveModel, vertexLiveWsUrl, vertexLocation, ver
 
 const PORT = Number(process.env.PORT || process.env.VERTEX_LIVE_RELAY_PORT || 8787);
 const ALLOWED_ORIGINS = (process.env.VERTEX_LIVE_RELAY_ORIGINS || process.env.NEXTAUTH_URL || "").split(",").map((s) => s.trim()).filter(Boolean);
+const MAX_CONNECTIONS = Number(process.env.VERTEX_LIVE_MAX_CONNECTIONS || 200);
+const MAX_SESSION_MS = Number(process.env.VERTEX_LIVE_MAX_SESSION_MS || 30 * 60_000);
+const usedTickets = new Map<string, number>(); // ticket -> expiry; a ticket opens one socket (per instance, best effort)
+let active = 0;
 const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/cloud-platform"] });
 
 const http = createServer((req, res) => {
@@ -37,11 +41,20 @@ http.on("upgrade", (req, socket, head) => {
   const origin = req.headers.origin;
   if (ALLOWED_ORIGINS.length && origin && !ALLOWED_ORIGINS.some((o) => origin === o || origin.startsWith(o.replace(/\/$/, "")))) return reject(403, "Forbidden");
   const ticket = (req.url || "").split("?")[0].split("/").filter(Boolean)[0] || "";
-  if (!verifyLiveTicket(ticket)) return reject(401, "Unauthorized");
+  const t = verifyLiveTicket(ticket);
+  if (!t) return reject(401, "Unauthorized");
+  const now = Date.now();
+  for (const [k, exp] of usedTickets) if (exp < now) usedTickets.delete(k);
+  if (usedTickets.has(ticket)) return reject(401, "Unauthorized");
+  if (active >= MAX_CONNECTIONS) return reject(503, "Busy");
+  usedTickets.set(ticket, t.exp);
   wss.handleUpgrade(req, socket, head, (client) => void bridge(client));
 });
 
 async function bridge(client: WebSocket) {
+  active++;
+  const cap = setTimeout(() => { try { client.close(1000, "Session time limit reached"); } catch {} }, MAX_SESSION_MS);
+  client.once("close", () => { clearTimeout(cap); active--; });
   let upstream: WebSocket;
   try {
     const token = await auth.getAccessToken();

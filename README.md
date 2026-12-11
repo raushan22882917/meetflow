@@ -146,3 +146,13 @@ Sweeps are idempotent (reminders dedupe on `(task, kind, key)`), so overlapping 
 - Seat counts sync to billing at checkout only; adjust the subscription quantity when members change.
 - In-memory rate limiter is per-instance.
 - Teams buttons are link-based (see above).
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) · [Voice assistant](docs/VOICE_ASSISTANT.md) · [Deployment on Cloud Run](docs/DEPLOYMENT.md)
+- [Security policy](SECURITY.md) · [Security review](docs/SECURITY_AUDIT.md)
+- [Contributing](CONTRIBUTING.md) · [Licences](docs/LICENSES.md) · [Third-party licences](THIRD_PARTY_LICENSES.md)
+
+## License
+
+[MIT](LICENSE) © 2026 Raushan Kumar

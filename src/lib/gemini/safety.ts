@@ -13,8 +13,19 @@ import type { Prisma } from "@prisma/client";
  */
 
 const TTL_MS = 5 * 60_000;
-const secret = process.env.NEXTAUTH_SECRET || process.env.ENCRYPTION_KEY || randomBytes(32).toString("hex");
-const used = new Map<string, number>(); // token signature -> expiry, so a token works once
+const devSecret = randomBytes(32).toString("hex"); // development only: tokens die with the process
+const used = new Map<string, number>(); // fast path; the durable, cross-instance record is claimConfirmation()
+
+/**
+ * Signing secret. In production it must be configured: a random per-process fallback would make
+ * tokens issued by one Cloud Run instance fail on another, so refuse to run without one.
+ */
+function secretKey(): string {
+  const s = process.env.NEXTAUTH_SECRET || process.env.ENCRYPTION_KEY;
+  if (s) return s;
+  if (process.env.NODE_ENV === "production") throw new Error("NEXTAUTH_SECRET (or ENCRYPTION_KEY) must be set to sign voice confirmation tokens");
+  return devSecret;
+}
 
 export type GateCtx = { workspaceId: string; userId: string };
 
@@ -32,14 +43,14 @@ export function argsHash(args: Record<string, unknown>) {
   return createHash("sha256").update(canonical(rest)).digest("hex").slice(0, 32);
 }
 
-const sign = (payload: string) => createHmac("sha256", secret).update(payload).digest("base64url");
+const sign = (payload: string) => createHmac("sha256", secretKey()).update(payload).digest("base64url");
 
 export function issueConfirmationToken(ctx: GateCtx, tool: string, args: Record<string, unknown>, now = Date.now()) {
   const payload = Buffer.from(JSON.stringify({ t: tool, h: argsHash(args), w: ctx.workspaceId, u: ctx.userId, e: now + TTL_MS })).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
 
-export function verifyConfirmationToken(ctx: GateCtx, tool: string, args: Record<string, unknown>, now = Date.now()): { ok: true } | { ok: false; reason: string } {
+export function verifyConfirmationToken(ctx: GateCtx, tool: string, args: Record<string, unknown>, now = Date.now()): { ok: true; sig: string } | { ok: false; reason: string } {
   const token = typeof args.confirmationToken === "string" ? args.confirmationToken : "";
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return { ok: false, reason: "no confirmation token" };
@@ -54,23 +65,39 @@ export function verifyConfirmationToken(ctx: GateCtx, tool: string, args: Record
   for (const [k, exp] of used) if (exp < now) used.delete(k);
   if (used.has(sig)) return { ok: false, reason: "confirmation already used" };
   used.set(sig, p.e);
-  return { ok: true };
+  return { ok: true, sig };
+}
+
+/**
+ * Durable single-use claim, shared by every instance. The audit-log row's primary key is derived
+ * from the token signature, so a second claim fails on the unique key (atomic, no check-then-write race).
+ */
+export async function claimConfirmation(ctx: GateCtx, sig: string): Promise<boolean> {
+  try {
+    await db.auditLog.create({
+      data: { id: `confirm:${sig}`, workspaceId: ctx.workspaceId, actorId: ctx.userId, action: "gemini.confirm_used", entity: "gemini", entityId: sig, meta: {} },
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Returns a response to hand back to the model when the action is not yet confirmed,
  * or null when the caller may go ahead and execute.
  */
-export function confirmGate(ctx: GateCtx, tool: string, args: Record<string, unknown>, summary: string) {
+export async function confirmGate(ctx: GateCtx, tool: string, args: Record<string, unknown>, summary: string) {
   if (args.confirmed === true) {
     const v = verifyConfirmationToken(ctx, tool, args);
-    if (v.ok) return null;
+    if (v.ok && (await claimConfirmation(ctx, v.sig))) return null;
+    const reason = v.ok ? "confirmation already used" : v.reason;
     return {
       needsConfirmation: true,
-      blocked: v.reason,
+      blocked: reason,
       summary,
       confirmationToken: issueConfirmationToken(ctx, tool, args),
-      instruction: `Not executed (${v.reason}). Read the summary aloud, wait for the user to say yes, then call ${tool} again with the same arguments plus confirmed=true and this confirmationToken.`,
+      instruction: `Not executed (${reason}). Read the summary aloud, wait for the user to say yes, then call ${tool} again with the same arguments plus confirmed=true and this confirmationToken.`,
     };
   }
   return {

@@ -2,16 +2,19 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
+import { HttpError } from "@/lib/rbac";
+import { rateLimit } from "@/lib/ratelimit";
 import { executeGeminiTool } from "@/lib/gemini/tools";
 
 const body = z.object({
   sessionId: z.string().optional(),
-  name: z.string().min(1),
+  name: z.string().min(1).max(64),
   args: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("VIEWER");
+  if (!rateLimit(`gemini-tool:${ctx.user.id}`, 120, 60_000)) throw new HttpError(429, "Too many voice actions. Wait a minute and try again.");
   const parsed = body.parse(await req.json());
 
   const result = await executeGeminiTool(

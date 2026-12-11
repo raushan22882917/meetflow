@@ -4,20 +4,26 @@ import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
 import { estimateGeminiCostUsd, geminiLiveModel } from "@/lib/ai/gemini";
 import { monthStart } from "@/lib/usage";
+import { HttpError } from "@/lib/rbac";
+import { rateLimit } from "@/lib/ratelimit";
 
+// These numbers are reported by the browser, so treat them as untrusted: bound them so one bad
+// request cannot poison the analytics or overflow a database column. A Live session is capped at 30 minutes.
+const DAY = 86_400;
 const body = z.object({
-  sessionId: z.string().optional(),
-  durationSec: z.number().min(0).default(0),
-  audioInputSec: z.number().min(0).default(0),
-  audioOutputSec: z.number().min(0).default(0),
-  inputTokens: z.number().int().min(0).default(0),
-  outputTokens: z.number().int().min(0).default(0),
-  toolCalls: z.number().int().min(0).default(0),
+  sessionId: z.string().max(64).optional(),
+  durationSec: z.number().min(0).max(DAY).default(0),
+  audioInputSec: z.number().min(0).max(DAY).default(0),
+  audioOutputSec: z.number().min(0).max(DAY).default(0),
+  inputTokens: z.number().int().min(0).max(50_000_000).default(0),
+  outputTokens: z.number().int().min(0).max(50_000_000).default(0),
+  toolCalls: z.number().int().min(0).max(10_000).default(0),
   status: z.enum(["active", "ended", "error"]).default("ended"),
 });
 
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("VIEWER");
+  if (!rateLimit(`gemini-usage:${ctx.user.id}`, 60, 60_000)) throw new HttpError(429, "Too many usage reports");
   const d = body.parse(await req.json());
   const model = geminiLiveModel();
   const costUsd = estimateGeminiCostUsd({
@@ -29,7 +35,7 @@ export const POST = handler(async (req: Request) => {
 
   if (d.sessionId) {
     await db.geminiSession.updateMany({
-      where: { id: d.sessionId, workspaceId: ctx.workspace.id },
+      where: { id: d.sessionId, workspaceId: ctx.workspace.id, userId: ctx.user.id }, // only the person who opened the session can report on it
       data: {
         status: d.status,
         endedAt: d.status === "active" ? null : new Date(),

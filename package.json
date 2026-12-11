@@ -2,6 +2,16 @@
   "name": "actionflow",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Raushan Kumar",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/raushan22882917/notemaker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/raushan22882917/notemaker/issues"
+  },
+  "homepage": "https://meetflow.autobot360.com",
   "scripts": {
     "dev": "next dev",
     "live-relay": "tsx scripts/vertex-live-relay.ts",

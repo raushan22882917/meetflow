@@ -16,7 +16,7 @@ G="gcloud --project $PROJECT --quiet"
 echo "==> APIs"; $G services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com sqladmin.googleapis.com
 echo "==> Service account"
 $G iam service-accounts describe "$SA" >/dev/null 2>&1 || $G iam service-accounts create "$SA_NAME" --display-name "MeetFlow app"
-for r in roles/cloudsql.client roles/secretmanager.secretAccessor roles/aiplatform.user; do
+for r in roles/cloudsql.client roles/secretmanager.secretAccessor; do
   $G projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$SA" --role "$r" --condition=None >/dev/null
 done
 echo "==> Database $DB_NAME"

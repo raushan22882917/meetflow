@@ -37,7 +37,7 @@ vi.mock("../src/lib/db", () => ({
       deleteMany: async ({ where }: any) => { mem.meetings = mem.meetings.filter((m) => m.id !== where.id); return { count: 1 }; },
     },
     auditLog: {
-      create: async ({ data }: any) => { const r = { id: `a${++mem.seq}`, createdAt: new Date(), ...data }; mem.journal.push(r); return r; },
+      create: async ({ data }: any) => { if (data.id && mem.journal.some((x) => x.id === data.id)) throw new Error("Unique constraint failed on id"); const r = { id: `a${++mem.seq}`, createdAt: new Date(), ...data }; mem.journal.push(r); return r; },
       findMany: async ({ where }: any) => mem.journal.filter((r) => (where.actorId === undefined || r.actorId === where.actorId) && (where.workspaceId === undefined || r.workspaceId === where.workspaceId) && where.action.in.includes(r.action)).reverse(),
     },
     // Must never be used for recipients: it would search every account on the site.

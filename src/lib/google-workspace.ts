@@ -27,7 +27,7 @@ export type DriveFile = { id: string; name: string; mimeType: string; modifiedTi
 export async function listGoogleDriveFiles(workspaceId: string, query?: string): Promise<DriveFile[]> {
   const ctx = await googleWorkspaceCtx(workspaceId);
   const qParts = ["trashed = false", "(mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/pdf' or mimeType = 'text/plain' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')"];
-  if (query?.trim()) qParts.push(`name contains '${query.trim().replace(/'/g, "\\'")}'`);
+  if (query?.trim()) qParts.push(`name contains '${query.trim().slice(0, 200).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
   const params = new URLSearchParams({
     q: qParts.join(" and "),
     pageSize: "25",

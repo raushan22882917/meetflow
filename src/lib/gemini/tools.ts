@@ -388,7 +388,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       if (problem) return problem;
       const ap = await approvalGate(ctx, name, args, plan, summary);
       if (ap.gate) return ap.gate;
-      const gate = confirmGate(ctx, name, args, ap.approvalId ? `${summary} (Approved by a second person.)` : summary);
+      const gate = await confirmGate(ctx, name, args, ap.approvalId ? `${summary} (Approved by a second person.)` : summary);
       if (gate) return gate;
       let cal: { eventId: string; htmlLink: string | null; meetUrl: string | null } | null = null;
       try {
@@ -430,7 +430,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
 
     case "create_meeting_bot": {
       needWrite(ctx);
-      const gate = confirmGate(ctx, name, args, `Send MeetMind recording bot to ${args.meetingUrl}.`);
+      const gate = await confirmGate(ctx, name, args, `Send MeetMind recording bot to ${args.meetingUrl}.`);
       if (gate) return gate;
       const id = crypto.randomUUID();
       const started = await startBot({ meetingId: id, meetingUrl: String(args.meetingUrl), workspaceId: ctx.workspaceId });
@@ -471,7 +471,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       if (rproblem) return rproblem;
       const rap = await approvalGate(ctx, name, args, rplan, rsummary);
       if (rap.gate) return rap.gate;
-      const gate = confirmGate(ctx, name, args, rap.approvalId ? `${rsummary} (Approved by a second person.)` : rsummary);
+      const gate = await confirmGate(ctx, name, args, rap.approvalId ? `${rsummary} (Approved by a second person.)` : rsummary);
       if (gate) return gate;
       if (m.calendarEventId) await rescheduleCalendarEvent(ctx.workspaceId, m.calendarEventId, start, end);
       await db.meeting.update({ where: { id: m.id }, data: { scheduledAt: start, startedAt: start } });
@@ -489,7 +489,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       if (m.status !== "SCHEDULED") {
         return { ok: false, error: `"${m.title}" has already been recorded or processed, so it cannot be cancelled by voice. Tell the user to remove it from the web app.` };
       }
-      const gate = confirmGate(ctx, name, args, `Cancel meeting "${m.title}" scheduled for ${m.scheduledAt?.toISOString() ?? "soon"}.`);
+      const gate = await confirmGate(ctx, name, args, `Cancel meeting "${m.title}" scheduled for ${m.scheduledAt?.toISOString() ?? "soon"}.`);
       if (gate) return gate;
       const when = m.scheduledAt ?? m.startedAt;
       const snapshot = { title: m.title, type: m.type, source: m.source, organizerId: m.organizerId, scheduledAt: when.toISOString(), durationSec: m.durationSec, meetingUrl: m.meetingUrl, botEnabled: m.botEnabled, attendees: m.attendees };
@@ -507,7 +507,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
     case "create_tasks": {
       needWrite(ctx);
       const list = Array.isArray(args.tasks) ? args.tasks : [];
-      const gate = confirmGate(ctx, name, args, `Create ${list.length} task(s): ${list.map((t: any) => `"${t.title}"${t.ownerEmail ? ` for ${t.ownerEmail}` : ""}`).join("; ")}.`);
+      const gate = await confirmGate(ctx, name, args, `Create ${list.length} task(s): ${list.map((t: any) => `"${t.title}"${t.ownerEmail ? ` for ${t.ownerEmail}` : ""}`).join("; ")}.`);
       if (gate) return gate;
       const keyCtx = { workspaceId: ctx.workspaceId, keyId: "gemini-live", scopes: ["read", "write"] as ("read" | "write")[], plan: ctx.plan, actorId: ctx.userId };
       const created = [];
@@ -535,7 +535,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
     case "send_notification": {
       needWrite(ctx);
       const channel = String(args.channel ?? "inbox");
-      const gate = confirmGate(ctx, name, args, `Send ${channel} notification${args.toEmail ? ` to ${args.toEmail}` : ""}: "${String(args.message).slice(0, 120)}". This cannot be undone.`);
+      const gate = await confirmGate(ctx, name, args, `Send ${channel} notification${args.toEmail ? ` to ${args.toEmail}` : ""}: "${String(args.message).slice(0, 120)}". This cannot be undone.`);
       if (gate) return gate;
       if (channel === "email") {
         const to = String(args.toEmail ?? ctx.userEmail ?? "");
@@ -574,7 +574,7 @@ export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record
       needWrite(ctx);
       const last = await lastUndoable(ctx);
       if (!last) return { ok: false, error: "Nothing to undo. Only changes made by voice in the last 30 minutes can be undone, and sent notifications cannot be." };
-      const gate = confirmGate(ctx, name, { ...args, journal: last.id }, describeUndo(last.step));
+      const gate = await confirmGate(ctx, name, { ...args, journal: last.id }, describeUndo(last.step));
       if (gate) return gate;
       await runUndo(ctx, last.step);
       await markUndone(ctx, last.id);

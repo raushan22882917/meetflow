@@ -3,12 +3,15 @@ import { db } from "@/lib/db";
 import { apiCtx } from "@/lib/session";
 import { handler } from "@/lib/api";
 import { HttpError } from "@/lib/rbac";
+import { rateLimit } from "@/lib/ratelimit";
 import { geminiKey, geminiLiveModel } from "@/lib/ai/gemini";
 import { buildLiveConfig } from "@/lib/gemini/live-config";
 import { signLiveTicket, vertexLiveEnabled, vertexLiveModel, vertexRelayUrl } from "@/lib/gemini/vertex";
 
 export const POST = handler(async () => {
   const ctx = await apiCtx("VIEWER");
+  // Each session costs money on Gemini Live, so cap how fast one person can open them.
+  if (!rateLimit(`gemini-token:${ctx.user.id}`, 10, 10 * 60_000)) throw new HttpError(429, "Too many voice sessions. Wait a few minutes and try again.");
 
   // Vertex AI (Google Cloud): the browser connects to our relay with a signed ticket; the relay holds the credentials.
   if (vertexLiveEnabled()) {

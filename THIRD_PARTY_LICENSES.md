@@ -1,0 +1,413 @@
+# Third-party licenses
+
+MeetFlow (Notemaker) is released under the [MIT License](LICENSE). It depends on the open-source packages below, each under its own license. This list covers the **production** dependency tree (`npm ls --omit=dev --all`) and was generated from the `license` field in each installed package's `package.json`.
+
+**373 packages.** Every one is under a permissive license, so none of them limits releasing this project under MIT.
+
+## Summary
+
+| License | Packages |
+|---|---|
+| MIT | 195 |
+| Apache-2.0 | 112 |
+| ISC | 37 |
+| BSD-3-Clause | 13 |
+| BlueOak-1.0.0 | 4 |
+| MIT-0 | 2 |
+| (Apache-2.0 AND BSD-3-Clause) | 1 |
+| (MIT AND Zlib) | 1 |
+| (MIT OR GPL-3.0-or-later) | 1 |
+| 0BSD | 1 |
+| BSD-2-Clause | 1 |
+| CC-BY-4.0 | 1 |
+| CC0-1.0 | 1 |
+| MIT AND ISC | 1 |
+| SIL OPEN FONT LICENSE | 1 |
+| Unlicense | 1 |
+
+## Notes
+
+- **`(MIT OR GPL-3.0-or-later)`** is a dual license. This project uses that package under the **MIT** option.
+- **`SIL OPEN FONT LICENSE`** applies to the Geist font files. The OFL allows bundling and use in applications, including commercial ones. The font may not be sold by itself.
+- **`CC-BY-4.0`** and **`CC0-1.0`** apply to data or content packages, not to code. CC-BY-4.0 requires attribution, which this file provides.
+- **`Apache-2.0`** packages may ship a `NOTICE` file. Those notices are preserved in each package's folder inside `node_modules` and in any container image built from it.
+- Development-only tools (test runner, type definitions, build helpers) are not distributed with a production build and are not listed.
+- To regenerate this list, re-run the scan after changing dependencies. The command and script are in `docs/LICENSES.md`.
+
+## Packages
+
+| Package | Version | License |
+|---|---|---|
+| @bufbuild/protobuf | 2.16.0 | (Apache-2.0 AND BSD-3-Clause) |
+| pako | 1.0.11 | (MIT AND Zlib) |
+| jszip | 3.10.2 | (MIT OR GPL-3.0-or-later) |
+| tslib | 2.8.1 | 0BSD |
+| @anthropic-ai/sdk | 1.1.0 | Apache-2.0 |
+| @google/genai | 2.32.0 | Apache-2.0 |
+| @grpc/grpc-js | 1.14.6 | Apache-2.0 |
+| @grpc/proto-loader | 0.8.1 | Apache-2.0 |
+| @inngest/ai | 0.1.8 | Apache-2.0 |
+| @opentelemetry/api | 1.9.1 | Apache-2.0 |
+| @opentelemetry/api-logs | 0.223.0 | Apache-2.0 |
+| @opentelemetry/api-logs | 0.203.0 | Apache-2.0 |
+| @opentelemetry/auto-instrumentations-node | 0.81.1 | Apache-2.0 |
+| @opentelemetry/configuration | 0.223.0 | Apache-2.0 |
+| @opentelemetry/context-async-hooks | 2.12.0 | Apache-2.0 |
+| @opentelemetry/core | 2.12.0 | Apache-2.0 |
+| @opentelemetry/exporter-logs-otlp-grpc | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-logs-otlp-http | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-logs-otlp-proto | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-metrics-otlp-grpc | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-metrics-otlp-http | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-metrics-otlp-proto | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-prometheus | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-trace-otlp-grpc | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-trace-otlp-http | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-trace-otlp-proto | 0.223.0 | Apache-2.0 |
+| @opentelemetry/exporter-zipkin | 2.12.0 | Apache-2.0 |
+| @opentelemetry/instrumentation | 0.223.0 | Apache-2.0 |
+| @opentelemetry/instrumentation | 0.203.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-amqplib | 0.70.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-aws-lambda | 0.75.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-aws-sdk | 0.78.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-bunyan | 0.68.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-cassandra-driver | 0.68.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-connect | 0.66.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-cucumber | 0.39.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-dataloader | 0.40.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-dns | 0.66.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-express | 0.71.1 | Apache-2.0 |
+| @opentelemetry/instrumentation-fs | 0.42.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-generic-pool | 0.66.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-graphql | 0.71.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-grpc | 0.223.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-hapi | 0.69.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-host-metrics | 0.6.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-http | 0.223.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-ioredis | 0.71.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-kafkajs | 0.32.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-knex | 0.67.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-koa | 0.71.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-lru-memoizer | 0.67.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-memcached | 0.66.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-mongodb | 0.76.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-mongoose | 0.69.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-mysql | 0.69.1 | Apache-2.0 |
+| @opentelemetry/instrumentation-mysql2 | 0.69.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-nestjs-core | 0.70.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-net | 0.67.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-openai | 0.21.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-oracledb | 0.48.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-pg | 0.76.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-pino | 0.69.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-redis | 0.71.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-restify | 0.68.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-router | 0.67.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-runtime-node | 0.36.1 | Apache-2.0 |
+| @opentelemetry/instrumentation-socket.io | 0.70.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-tedious | 0.42.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-undici | 0.33.0 | Apache-2.0 |
+| @opentelemetry/instrumentation-winston | 0.68.0 | Apache-2.0 |
+| @opentelemetry/otlp-exporter-base | 0.223.0 | Apache-2.0 |
+| @opentelemetry/otlp-grpc-exporter-base | 0.223.0 | Apache-2.0 |
+| @opentelemetry/otlp-transformer | 0.223.0 | Apache-2.0 |
+| @opentelemetry/propagator-aws-xray | 2.2.0 | Apache-2.0 |
+| @opentelemetry/propagator-b3 | 2.12.0 | Apache-2.0 |
+| @opentelemetry/propagator-jaeger | 2.12.0 | Apache-2.0 |
+| @opentelemetry/redis-common | 0.38.3 | Apache-2.0 |
+| @opentelemetry/resource-detector-alibaba-cloud | 0.38.0 | Apache-2.0 |
+| @opentelemetry/resource-detector-aws | 2.23.0 | Apache-2.0 |
+| @opentelemetry/resource-detector-azure | 0.31.0 | Apache-2.0 |
+| @opentelemetry/resource-detector-container | 0.8.14 | Apache-2.0 |
+| @opentelemetry/resource-detector-gcp | 0.58.0 | Apache-2.0 |
+| @opentelemetry/resources | 2.12.0 | Apache-2.0 |
+| @opentelemetry/sdk-logs | 0.223.0 | Apache-2.0 |
+| @opentelemetry/sdk-metrics | 2.12.0 | Apache-2.0 |
+| @opentelemetry/sdk-node | 0.223.0 | Apache-2.0 |
+| @opentelemetry/sdk-trace | 2.12.0 | Apache-2.0 |
+| @opentelemetry/sdk-trace-base | 2.12.0 | Apache-2.0 |
+| @opentelemetry/sdk-trace-node | 2.12.0 | Apache-2.0 |
+| @opentelemetry/semantic-conventions | 1.43.0 | Apache-2.0 |
+| @opentelemetry/sql-common | 0.42.0 | Apache-2.0 |
+| @prisma/client | 5.22.0 | Apache-2.0 |
+| @prisma/debug | 5.22.0 | Apache-2.0 |
+| @prisma/engines | 5.22.0 | Apache-2.0 |
+| @prisma/engines-version | 5.22.0-44.605197351a3c8bdd595af2d2a9bc3025bca48ea2 | Apache-2.0 |
+| @prisma/fetch-engine | 5.22.0 | Apache-2.0 |
+| @prisma/get-platform | 5.22.0 | Apache-2.0 |
+| @swc/counter | 0.1.3 | Apache-2.0 |
+| @swc/helpers | 0.5.5 | Apache-2.0 |
+| @traceloop/ai-semantic-conventions | 0.20.0 | Apache-2.0 |
+| @traceloop/instrumentation-anthropic | 0.20.0 | Apache-2.0 |
+| canonicalize | 1.0.8 | Apache-2.0 |
+| class-variance-authority | 0.7.1 | Apache-2.0 |
+| ecdsa-sig-formatter | 1.0.11 | Apache-2.0 |
+| gaxios | 7.3.1 | Apache-2.0 |
+| gaxios | 7.1.3 | Apache-2.0 |
+| gcp-metadata | 8.1.4 | Apache-2.0 |
+| gcp-metadata | 8.1.2 | Apache-2.0 |
+| google-auth-library | 10.9.1 | Apache-2.0 |
+| google-logging-utils | 1.1.3 | Apache-2.0 |
+| import-in-the-middle | 1.15.0 | Apache-2.0 |
+| import-in-the-middle | 3.5.2 | Apache-2.0 |
+| inngest | 4.27.0 | Apache-2.0 |
+| long | 5.3.2 | Apache-2.0 |
+| prisma | 5.22.0 | Apache-2.0 |
+| typescript | 5.6.3 | Apache-2.0 |
+| webidl-conversions | 3.0.1 | BSD-2-Clause |
+| @protobufjs/aspromise | 1.1.2 | BSD-3-Clause |
+| @protobufjs/base64 | 1.1.2 | BSD-3-Clause |
+| @protobufjs/codegen | 2.0.5 | BSD-3-Clause |
+| @protobufjs/eventemitter | 1.1.1 | BSD-3-Clause |
+| @protobufjs/fetch | 1.1.1 | BSD-3-Clause |
+| @protobufjs/float | 1.0.2 | BSD-3-Clause |
+| @protobufjs/path | 1.1.2 | BSD-3-Clause |
+| @protobufjs/pool | 1.1.0 | BSD-3-Clause |
+| @protobufjs/utf8 | 1.1.2 | BSD-3-Clause |
+| buffer-equal-constant-time | 1.0.1 | BSD-3-Clause |
+| d3-ease | 3.0.1 | BSD-3-Clause |
+| protobufjs | 7.6.6 | BSD-3-Clause |
+| source-map-js | 1.2.2 | BSD-3-Clause |
+| jackspeak | 3.4.3 | BlueOak-1.0.0 |
+| minipass | 7.1.3 | BlueOak-1.0.0 |
+| package-json-from-dist | 1.0.1 | BlueOak-1.0.0 |
+| path-scurry | 1.11.1 | BlueOak-1.0.0 |
+| caniuse-lite | 1.0.30001816 | CC-BY-4.0 |
+| simple-icons | 16.35.0 | CC0-1.0 |
+| @isaacs/cliui | 8.0.2 | ISC |
+| @next-auth/prisma-adapter | 1.0.7 | ISC |
+| cliui | 8.0.1 | ISC |
+| d3-array | 3.2.4 | ISC |
+| d3-color | 3.1.0 | ISC |
+| d3-format | 3.1.2 | ISC |
+| d3-interpolate | 3.0.1 | ISC |
+| d3-path | 3.1.0 | ISC |
+| d3-scale | 4.0.2 | ISC |
+| d3-shape | 3.2.0 | ISC |
+| d3-time | 3.1.0 | ISC |
+| d3-time-format | 4.1.0 | ISC |
+| d3-timer | 3.0.1 | ISC |
+| foreground-child | 3.3.1 | ISC |
+| get-caller-file | 2.0.5 | ISC |
+| glob | 10.5.0 | ISC |
+| graceful-fs | 4.2.11 | ISC |
+| inherits | 2.0.4 | ISC |
+| internmap | 2.0.3 | ISC |
+| isexe | 2.0.0 | ISC |
+| json-stringify-safe | 5.0.1 | ISC |
+| lru-cache | 10.4.3 | ISC |
+| lru-cache | 6.0.0 | ISC |
+| lucide-react | 1.58.0 | ISC |
+| minimalistic-assert | 1.0.1 | ISC |
+| minimatch | 9.0.9 | ISC |
+| next-auth | 4.24.15 | ISC |
+| pg-int8 | 1.0.1 | ISC |
+| picocolors | 1.1.1 | ISC |
+| rimraf | 5.0.10 | ISC |
+| signal-exit | 4.1.0 | ISC |
+| temporal-spec | 0.2.4 | ISC |
+| which | 2.0.2 | ISC |
+| y18n | 5.0.8 | ISC |
+| yallist | 4.0.0 | ISC |
+| yaml | 2.9.1 | ISC |
+| yargs-parser | 21.1.1 | ISC |
+| @babel/runtime | 7.29.10 | MIT |
+| @jpwilliams/waitgroup | 2.1.1 | MIT |
+| @js-sdsl/ordered-map | 4.4.2 | MIT |
+| @next/env | 14.2.35 | MIT |
+| @next/swc-darwin-arm64 | 14.2.33 | MIT |
+| @panva/hkdf | 1.2.1 | MIT |
+| @pkgjs/parseargs | 0.11.0 | MIT |
+| @radix-ui/react-compose-refs | 1.1.5 | MIT |
+| @radix-ui/react-slot | 1.5.0 | MIT |
+| @reduxjs/toolkit | 2.13.0 | MIT |
+| @stablelib/base64 | 1.0.1 | MIT |
+| @standard-schema/spec | 1.1.0 | MIT |
+| @standard-schema/utils | 0.3.0 | MIT |
+| @types/aws-lambda | 8.10.164 | MIT |
+| @types/connect | 3.4.38 | MIT |
+| @types/d3-array | 3.2.2 | MIT |
+| @types/d3-color | 3.1.3 | MIT |
+| @types/d3-ease | 3.0.2 | MIT |
+| @types/d3-interpolate | 3.0.4 | MIT |
+| @types/d3-path | 3.1.1 | MIT |
+| @types/d3-scale | 4.0.9 | MIT |
+| @types/d3-shape | 3.2.0 | MIT |
+| @types/d3-time | 3.0.4 | MIT |
+| @types/d3-timer | 3.0.2 | MIT |
+| @types/debug | 4.1.13 | MIT |
+| @types/memcached | 2.2.10 | MIT |
+| @types/ms | 2.1.0 | MIT |
+| @types/node | 26.6.5 | MIT |
+| @types/node | 20.19.43 | MIT |
+| @types/pg | 8.15.6 | MIT |
+| @types/pg-pool | 2.0.7 | MIT |
+| @types/prop-types | 15.7.15 | MIT |
+| @types/react | 18.3.12 | MIT |
+| @types/retry | 0.12.0 | MIT |
+| @types/use-sync-external-store | 0.0.6 | MIT |
+| acorn | 8.19.0 | MIT |
+| acorn-import-attributes | 1.9.5 | MIT |
+| agent-base | 7.1.4 | MIT |
+| agent-base | 6.0.2 | MIT |
+| ansi-regex | 5.0.1 | MIT |
+| ansi-regex | 6.4.0 | MIT |
+| ansi-styles | 4.3.0 | MIT |
+| ansi-styles | 6.2.3 | MIT |
+| asynckit | 0.4.0 | MIT |
+| axios | 1.20.0 | MIT |
+| balanced-match | 1.0.2 | MIT |
+| base64-js | 1.5.1 | MIT |
+| bignumber.js | 9.3.1 | MIT |
+| brace-expansion | 2.1.7 | MIT |
+| busboy | 1.6.0 | MIT |
+| call-bind-apply-helpers | 1.0.2 | MIT |
+| cjs-module-lexer | 2.3.0 | MIT |
+| cjs-module-lexer | 1.4.3 | MIT |
+| client-only | 0.0.1 | MIT |
+| clsx | 2.1.1 | MIT |
+| color-convert | 2.0.1 | MIT |
+| color-name | 1.1.4 | MIT |
+| combined-stream | 1.0.8 | MIT |
+| cookie | 0.7.2 | MIT |
+| core-util-is | 1.0.3 | MIT |
+| cross-fetch | 4.1.0 | MIT |
+| cross-spawn | 7.1.2 | MIT |
+| csstype | 3.2.3 | MIT |
+| data-uri-to-buffer | 4.0.1 | MIT |
+| date-fns | 4.4.0 | MIT |
+| debug | 4.4.3 | MIT |
+| decimal.js-light | 2.5.1 | MIT |
+| delayed-stream | 1.0.0 | MIT |
+| docx | 9.13.0 | MIT |
+| dunder-proto | 1.0.1 | MIT |
+| eastasianwidth | 0.2.0 | MIT |
+| emoji-regex | 8.0.0 | MIT |
+| emoji-regex | 9.2.2 | MIT |
+| es-define-property | 1.0.1 | MIT |
+| es-errors | 1.3.0 | MIT |
+| es-module-lexer | 3.0.4 | MIT |
+| es-object-atoms | 1.1.2 | MIT |
+| es-set-tostringtag | 2.1.0 | MIT |
+| es-toolkit | 1.52.0 | MIT |
+| escalade | 3.2.0 | MIT |
+| eventemitter3 | 5.0.4 | MIT |
+| extend | 3.0.2 | MIT |
+| fetch-blob | 3.2.0 | MIT |
+| follow-redirects | 1.16.3 | MIT |
+| form-data | 4.0.6 | MIT |
+| formdata-polyfill | 4.0.10 | MIT |
+| forwarded-parse | 2.1.2 | MIT |
+| fsevents | 2.3.3 | MIT |
+| function-bind | 1.1.2 | MIT |
+| get-intrinsic | 1.3.0 | MIT |
+| get-proto | 1.0.1 | MIT |
+| gopd | 1.2.0 | MIT |
+| has-symbols | 1.1.0 | MIT |
+| has-tostringtag | 1.0.2 | MIT |
+| hash.js | 1.1.7 | MIT |
+| hasown | 2.0.4 | MIT |
+| https-proxy-agent | 7.0.6 | MIT |
+| https-proxy-agent | 5.0.1 | MIT |
+| immediate | 3.0.6 | MIT |
+| immer | 11.1.21 | MIT |
+| is-core-module | 2.17.0 | MIT |
+| is-fullwidth-code-point | 3.0.0 | MIT |
+| isarray | 1.0.0 | MIT |
+| jose | 4.15.9 | MIT |
+| js-tokens | 4.0.0 | MIT |
+| json-bigint | 1.0.0 | MIT |
+| json-schema-to-ts | 3.1.1 | MIT |
+| jwa | 2.0.1 | MIT |
+| jws | 4.0.1 | MIT |
+| lie | 3.3.0 | MIT |
+| lodash.camelcase | 4.3.0 | MIT |
+| loose-envify | 1.4.0 | MIT |
+| math-intrinsics | 1.1.0 | MIT |
+| mime-db | 1.52.0 | MIT |
+| mime-types | 2.1.35 | MIT |
+| module-details-from-path | 1.0.4 | MIT |
+| ms | 2.1.3 | MIT |
+| nanoid | 6.0.2 | MIT |
+| nanoid | 3.3.20 | MIT |
+| next | 14.2.35 | MIT |
+| node-domexception | 1.0.0 | MIT |
+| node-fetch | 3.3.2 | MIT |
+| node-fetch | 2.7.0 | MIT |
+| oauth | 0.9.15 | MIT |
+| object-hash | 2.2.0 | MIT |
+| oidc-token-hash | 5.2.0 | MIT |
+| openid-client | 5.7.1 | MIT |
+| p-retry | 4.6.2 | MIT |
+| path-key | 3.1.1 | MIT |
+| path-parse | 1.0.7 | MIT |
+| pg-protocol | 1.16.1 | MIT |
+| pg-types | 2.2.0 | MIT |
+| postcss | 8.4.31 | MIT |
+| postgres-array | 2.0.0 | MIT |
+| postgres-bytea | 1.0.1 | MIT |
+| postgres-date | 1.0.7 | MIT |
+| postgres-interval | 1.2.0 | MIT |
+| preact | 10.29.8 | MIT |
+| preact-render-to-string | 5.2.6 | MIT |
+| pretty-format | 3.8.0 | MIT |
+| process-nextick-args | 2.0.1 | MIT |
+| proxy-from-env | 2.1.0 | MIT |
+| razorpay | 2.9.8 | MIT |
+| react | 18.3.1 | MIT |
+| react-dom | 18.3.1 | MIT |
+| react-is | 18.3.1 | MIT |
+| react-redux | 9.3.0 | MIT |
+| readable-stream | 2.3.8 | MIT |
+| recharts | 3.10.1 | MIT |
+| redux | 5.0.1 | MIT |
+| redux-thunk | 3.1.0 | MIT |
+| require-directory | 2.1.1 | MIT |
+| require-in-the-middle | 8.0.1 | MIT |
+| require-in-the-middle | 7.5.2 | MIT |
+| reselect | 5.2.0 | MIT |
+| resend | 6.33.0 | MIT |
+| resolve | 1.22.13 | MIT |
+| retry | 0.13.1 | MIT |
+| safe-buffer | 5.1.2 | MIT |
+| scheduler | 0.23.2 | MIT |
+| setimmediate | 1.0.5 | MIT |
+| shebang-command | 2.0.0 | MIT |
+| shebang-regex | 3.0.0 | MIT |
+| standardwebhooks | 1.1.1 | MIT |
+| streamsearch | 1.1.0 | MIT |
+| string-width | 5.1.2 | MIT |
+| string-width | 4.2.3 | MIT |
+| string_decoder | 1.1.1 | MIT |
+| strip-ansi | 7.2.0 | MIT |
+| strip-ansi | 6.0.1 | MIT |
+| stripe | 23.0.0 | MIT |
+| styled-jsx | 5.1.1 | MIT |
+| supports-preserve-symlinks-flag | 1.0.0 | MIT |
+| systeminformation | 5.33.34 | MIT |
+| tailwind-merge | 3.7.0 | MIT |
+| temporal-polyfill | 0.2.5 | MIT |
+| tiny-invariant | 1.3.3 | MIT |
+| tr46 | 0.0.3 | MIT |
+| ts-algebra | 2.0.0 | MIT |
+| ulid | 2.4.0 | MIT |
+| undici-types | 8.9.0 | MIT |
+| undici-types | 6.21.0 | MIT |
+| unpdf | 1.7.0 | MIT |
+| use-sync-external-store | 1.7.0 | MIT |
+| util-deprecate | 1.0.2 | MIT |
+| uuid | 11.1.1 | MIT |
+| web-streams-polyfill | 3.3.3 | MIT |
+| whatwg-url | 5.0.0 | MIT |
+| wrap-ansi | 7.0.0 | MIT |
+| wrap-ansi | 8.1.0 | MIT |
+| ws | 8.23.2 | MIT |
+| xtend | 4.0.2 | MIT |
+| yargs | 17.7.3 | MIT |
+| zod | 4.6.7 | MIT |
+| zod | 3.25.76 | MIT |
+| victory-vendor | 37.3.6 | MIT AND ISC |
+| nodemailer | 10.6.6 | MIT-0 |
+| postal-mime | 2.7.6 | MIT-0 |
+| geist | 1.8.1 | SIL OPEN FONT LICENSE |
+| fast-sha256 | 1.3.0 | Unlicense |
