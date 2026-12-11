@@ -50,7 +50,7 @@ const stack: number[] = [];
 let seq = 0;
 
 export function Popover({ anchor, open, onClose, children, width = 260, align = "start", className }: {
-  anchor: React.RefObject<HTMLElement>; open: boolean; onClose: () => void; children: React.ReactNode; width?: number | "anchor"; align?: "start" | "end"; className?: string;
+  anchor: React.RefObject<HTMLElement | null>; open: boolean; onClose: () => void; children: React.ReactNode; width?: number | "anchor"; align?: "start" | "end"; className?: string;
 }) {
   const level = useContext(Level) + 1;
   const ref = useRef<HTMLDivElement>(null);

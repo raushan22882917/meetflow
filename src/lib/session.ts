@@ -41,7 +41,7 @@ export async function getCtx(): Promise<Ctx | null> {
     memberships = await db.membership.findMany({ where: { userId: uid }, include: { workspace: true } });
   }
   if (memberships.length === 0) return null;
-  const wanted = cookies().get(WS_COOKIE)?.value;
+  const wanted = (await cookies()).get(WS_COOKIE)?.value;
   const m = memberships.find((x) => x.workspaceId === wanted) ?? memberships[0];
   return {
     user: { id: user.id, name: user.name, email: user.email, timezone: user.timezone },

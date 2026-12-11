@@ -28,7 +28,7 @@ export const POST = handler(async (req: Request) => {
     },
   });
   if (timezone) await db.user.update({ where: { id: uid }, data: { timezone } });
-  cookies().set(WS_COOKIE, ws.id, { httpOnly: true, sameSite: "lax", path: "/" });
+  (await cookies()).set(WS_COOKIE, ws.id, { httpOnly: true, sameSite: "lax", path: "/" });
   await audit(ws.id, uid, "workspace.created", "workspace", ws.id);
   return { id: ws.id };
 });

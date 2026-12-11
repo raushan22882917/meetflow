@@ -7,7 +7,11 @@ import { decodePk, isBool, isJson, isLongText, isTime, toText } from "@/lib/form
 import { ConfirmButton } from "@/components/confirm-button";
 import { removeRow, saveRow } from "../actions";
 
-export default async function RowPage({ params, searchParams }: { params: { product: string; table: string }; searchParams: { pk?: string; err?: string } }) {
+export default async function RowPage(
+  props: { params: Promise<{ product: string; table: string }>; searchParams: Promise<{ pk?: string; err?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const p = productById(params.product);
   if (!p) notFound();
   const key = decodeURIComponent(params.table);

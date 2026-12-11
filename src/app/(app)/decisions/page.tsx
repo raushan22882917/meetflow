@@ -8,7 +8,10 @@ import { Card } from "@/components/ui/card";
 import { BookMarked as HeaderIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/app-ui";
 
-export default async function Decisions({ searchParams }: { searchParams: { q?: string; meeting?: string; when?: string } }) {
+export default async function Decisions(
+  props: { searchParams: Promise<{ q?: string; meeting?: string; when?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
   const q = searchParams.q?.trim();
   const range = pastRange(searchParams.when);

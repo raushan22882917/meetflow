@@ -18,7 +18,7 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  experimental: { serverComponentsExternalPackages: ["@prisma/client", "unpdf"], instrumentationHook: true },
+  serverExternalPackages: ["@prisma/client", "unpdf"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

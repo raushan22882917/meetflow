@@ -29,9 +29,13 @@ import { FullNotesPanel, type Notes } from "./full-notes-panel";
 import { CalendarDays, Link2 } from "lucide-react";
 import { ReprocessButton } from "./reprocess-button";
 
-export default async function MeetingPage({ params, searchParams }: { params: { id: string }; searchParams: { q?: string; t?: string; tab?: string } }) {
+export default async function MeetingPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; t?: string; tab?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const ctx = await requireCtx();
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const m = await db.meeting.findFirst({
     where: { id: params.id, workspaceId: ctx.workspace.id },
     include: { tasks: { orderBy: { createdAt: "asc" }, include: { owner: true } }, decisions: true },

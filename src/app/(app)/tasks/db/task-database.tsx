@@ -43,7 +43,7 @@ export function TaskDatabase(p: Props) {
   const pending = useRef(new Map<string, number>());
   const rowsRef = useRef(rows); rowsRef.current = rows;
   const lastSel = useRef<string | null>(null);
-  const snackTimer = useRef<ReturnType<typeof setTimeout>>();
+  const snackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Remember the last view per browser; ?v= in the URL wins.
   const restored = useRef(false);
@@ -213,7 +213,7 @@ export function TaskDatabase(p: Props) {
 
   /* ----- views ----- */
   const view = views.find((v) => v.id === active) ?? views[0];
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const setView = useCallback((patch: { name?: string; type?: ViewType; config?: Partial<ViewConfig> }) => {
     if (!view) return;
     const type = patch.type ?? view.type;

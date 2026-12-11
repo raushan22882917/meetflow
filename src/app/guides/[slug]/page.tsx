@@ -9,12 +9,14 @@ import { ctaClass } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 
 export const generateStaticParams = () => GUIDES.map((g) => ({ slug: g.slug }));
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const g = guideBySlug(params.slug);
   return g ? pageMeta({ title: g.title, description: g.description, path: `/guides/${g.slug}`, type: "article", published: g.published, eyebrow: "Guide" }) : {};
 }
 
-export default function GuidePage({ params }: { params: { slug: string } }) {
+export default async function GuidePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const g = guideBySlug(params.slug);
   if (!g) notFound();
   const path = `/guides/${g.slug}`;

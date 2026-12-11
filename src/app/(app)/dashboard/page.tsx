@@ -18,7 +18,7 @@ const open = ["TODO", "IN_PROGRESS"] as const;
 export default async function Dashboard() {
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const now = new Date();
   const weeks = Array.from({ length: 8 }, (_, i) => {
     const end = new Date(now.getTime() - (7 - i) * 7 * 86400000);

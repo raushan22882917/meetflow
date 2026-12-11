@@ -24,9 +24,12 @@ const PAGE = 25;
 const STATUSES = ["RECORDING", "PROCESSING", "REVIEW", "DONE", "FAILED"] as const;
 const SOURCES = ["BOT", "UPLOAD", "TRANSCRIPT"] as const;
 
-export default async function Meetings({ searchParams }: { searchParams: { q?: string; status?: string; source?: string; when?: string; tasks?: string; sort?: string; page?: string } }) {
+export default async function Meetings(
+  props: { searchParams: Promise<{ q?: string; status?: string; source?: string; when?: string; tasks?: string; sort?: string; page?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const q = searchParams.q?.trim();
   const scheduled = await db.meeting.findMany({ where: { workspaceId: ctx.workspace.id, status: "SCHEDULED" }, orderBy: { scheduledAt: "asc" }, take: 20 });
   const status = pick(searchParams.status, STATUSES);

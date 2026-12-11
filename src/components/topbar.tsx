@@ -7,7 +7,7 @@ import { CommandPalette } from "./command-palette";
 
 type N = { id: string; text: string; href: string | null; readAt: string | null; createdAt: string };
 
-function useOutside(ref: React.RefObject<HTMLElement>, on: () => void) {
+function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void) {
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) on(); };
     document.addEventListener("mousedown", h);

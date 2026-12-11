@@ -82,3 +82,14 @@ npx tsc --noEmit -p .         # type check
 npm audit --omit=dev          # known vulnerabilities in production dependencies
 git diff | grep -nE "GOCSPX-|AIza|sk_live|BEGIN .*PRIVATE KEY|ghp_|xox[bp]-"   # secret scan before committing
 ```
+
+## Update: Next.js 16 upgrade
+
+Next.js 14.2 was upgraded to **16.5.1** (React 19) on branch `chore/upgrade-next`. This cleared the critical `next` and the high `postcss` advisories. `npm audit --omit=dev` now reports 7 issues (5 moderate, 2 high), none critical:
+
+| Package | Severity | Note |
+|---|---|---|
+| `inngest` / `zod` 3.25 | high | Zod 3 is bundled inside the Inngest client; the fix is in Zod 4, which Inngest does not yet use. Exposure: memory use when validating oversized collections inside background-job payloads. |
+| `glob`, `minimatch`, `rimraf`, `gaxios`, `gcp-metadata` | moderate | Transitive; fixes are breaking or not yet released. |
+
+Code changes needed by the upgrade: request APIs (`cookies`, route `params`) are now async. `handler()` and `v1()` resolve route params for every API route (covered by `tests/api-handler-params.test.ts`); `viewerTz()` is async. The build uses `--webpack` because the project customises webpack.

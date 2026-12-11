@@ -25,10 +25,11 @@ function botState(m: { status: keyof typeof tone; botEnabled: boolean; scheduled
   return ready ? { text: m.scheduledAt ? `Bot joins ${fmtT(m.scheduledAt, tz)}` : "Bot joins soon", tone: "green" as const } : { text: "Waiting for bot worker", tone: "amber" as const };
 }
 
-export default async function CalendarPage({ searchParams }: { searchParams: { m?: string; add?: string } }) {
+export default async function CalendarPage(props: { searchParams: Promise<{ m?: string; add?: string }> }) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const now = new Date();
   const today = dayIn(now, tz);
   const [y, mo] = /^\d{4}-\d{2}$/.test(searchParams.m ?? "") ? searchParams.m!.split("-").map(Number) : [today.y, today.m];

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, type UnsafeUnwrappedCookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const COOKIE = "ctl_session";
@@ -28,12 +28,15 @@ export function checkPassword(email: string, password: string): boolean {
 export function createSession(email: string) {
   const payload = Buffer.from(JSON.stringify({ e: email.toLowerCase(), x: Date.now() + TTL_MS })).toString("base64url");
   const secure = process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIE !== "1";
-  cookies().set(COOKIE, `${payload}.${sign(payload)}`, { httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: TTL_MS / 1000 });
+  (/* @next-codemod-error Await this API and update its callers; remove the temporary UnsafeUnwrappedCookies cast after repairing the migration. */
+  cookies() as unknown as UnsafeUnwrappedCookies).set(COOKIE, `${payload}.${sign(payload)}`, { httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: TTL_MS / 1000 });
 }
-export const endSession = () => cookies().delete(COOKIE);
+export const endSession = () => (/* @next-codemod-error Await this API and update its callers; remove the temporary UnsafeUnwrappedCookies cast after repairing the migration. */
+cookies() as unknown as UnsafeUnwrappedCookies).delete(COOKIE);
 
 export function currentAdmin(): string | null {
-  const v = cookies().get(COOKIE)?.value;
+  const v = (/* @next-codemod-error Await this API and update its callers; remove the temporary UnsafeUnwrappedCookies cast after repairing the migration. */
+  cookies() as unknown as UnsafeUnwrappedCookies).get(COOKIE)?.value;
   if (!v) return null;
   const [payload, mac] = v.split(".");
   if (!payload || !mac) return null;

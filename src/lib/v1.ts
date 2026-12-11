@@ -7,12 +7,12 @@ const CODES: Record<number, string> = { 400: "invalid_request", 401: "unauthoriz
 
 /** Public API wrapper: key auth + scope check + uniform JSON errors `{ error: { code, message } }`. */
 export function v1<P = Record<string, string>>(scope: Scope, fn: (req: Request, c: KeyCtx, params: P) => Promise<unknown>, status = 200) {
-  return async (req: Request, ctx: { params: P }) => {
+  return async (req: Request, ctx: { params: Promise<P> }) => {
     const id = crypto.randomUUID();
     const headers = { "x-request-id": id, "cache-control": "no-store" };
     try {
       const c = await authenticateKey(req, scope);
-      return NextResponse.json(await fn(req, c, ctx.params), { status, headers });
+      return NextResponse.json(await fn(req, c, await ctx.params), { status, headers });
     } catch (e) {
       if (e instanceof HttpError) return NextResponse.json({ error: { code: CODES[e.status] ?? "error", message: e.message } }, { status: e.status, headers });
       if (e instanceof ZodError) return NextResponse.json({ error: { code: "invalid_request", message: e.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "), issues: e.issues } }, { status: 400, headers });

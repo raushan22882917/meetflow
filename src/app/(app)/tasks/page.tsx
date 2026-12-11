@@ -5,7 +5,8 @@ import { TasksDatabasePage } from "./load";
 
 export const dynamic = "force-dynamic";
 
-export default async function Tasks({ searchParams }: { searchParams: Record<string, string | undefined> }) {
+export default async function Tasks(props: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
   return (
     <>

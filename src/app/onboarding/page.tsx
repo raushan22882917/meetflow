@@ -9,7 +9,10 @@ import { Wizard } from "./wizard";
 // Only offer tools that sign in with OAuth here; webhook-style ones (Teams, Discord, ...) are set up on the Integrations page.
 const OAUTH = ["google-calendar", "notion", "jira", "asana", "trello", "clickup", "linear", "github", "todoist", "monday", "slack"];
 
-export default async function Onboarding({ searchParams }: { searchParams: { step?: string; connected?: string; error?: string } }) {
+export default async function Onboarding(
+  props: { searchParams: Promise<{ step?: string; connected?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
   if (!(await getServerSession(authOptions))) redirect("/login");
   const ctx = await getCtx();
   const connected = ctx ? (await db.integration.findMany({ where: { workspaceId: ctx.workspace.id }, select: { provider: true } })).map((i) => i.provider) : [];

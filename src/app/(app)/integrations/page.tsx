@@ -11,7 +11,8 @@ import { Plug as HeaderIcon } from "lucide-react";
 import { AlertTriangle, CheckCircle2, Clock, Plug, RefreshCw } from "lucide-react";
 import { StatCard } from "@/components/ui/app-ui";
 
-export default async function Integrations({ searchParams }: { searchParams: { connected?: string; error?: string } }) {
+export default async function Integrations(props: { searchParams: Promise<{ connected?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
   const [rows, members, upcoming, links, waiting] = await Promise.all([

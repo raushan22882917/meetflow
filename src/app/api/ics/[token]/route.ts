@@ -4,7 +4,8 @@ import { buildIcs, userFromToken } from "@/lib/ics";
 import { rateLimit } from "@/lib/ratelimit";
 
 /** Subscribable feed of your open tasks that have due dates (and tasks done in the last 14 days). */
-export async function GET(req: Request, { params }: { params: { token: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!rateLimit(`ics:${params.token.slice(0, 24)}`, 60, 60_000)) return new Response("Too many requests", { status: 429 });
   const user = await userFromToken(params.token);
   if (!user) return new Response("Not found", { status: 404 });

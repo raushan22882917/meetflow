@@ -8,7 +8,10 @@ import { aiQuestionsUsed, recordingMinutesUsed, seatsUsed } from "@/lib/usage";
 import { BillingView } from "./billing-view";
 import { CreditCard as HeaderIcon } from "lucide-react";
 
-export default async function Billing({ searchParams }: { searchParams: { success?: string; subscription_id?: string; token?: string; PayerID?: string } }) {
+export default async function Billing(
+  props: { searchParams: Promise<{ success?: string; subscription_id?: string; token?: string; PayerID?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
   const ws = ctx.workspace.id;
   let justPaid = false;

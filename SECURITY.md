@@ -70,8 +70,7 @@ These are understood and not yet fixed. None of them was found to be exploitable
 
 | Area | Gap | Planned fix |
 |---|---|---|
-| Dependencies | `npm audit --omit=dev` reports 9 issues: Next.js 14 (denial-of-service class advisories in the image optimiser, React Server Components deserialisation and rewrites), PostCSS inside Next, and Zod inside the Inngest client. The app configures no image remote patterns and no rewrites. The fix is a major upgrade (Next 15/16, Inngest 3.x). | Upgrade in a separate, fully tested change |
-| Rate limiting | Limits are in memory per server instance. With several Cloud Run instances the effective limit is higher. | Move to Redis or Memorystore |
+| Dependencies | `npm audit --omit=dev` reports 7 issues, none critical: the Zod 3 copy bundled inside the Inngest client (memory use on oversized validated collections), and moderate transitive packages (`glob`, `minimatch`, `rimraf`, `gaxios`, `gcp-metadata`) with no non-breaking fix. Next.js was upgraded to 16.5.1, which cleared the critical advisories. | Update Inngest when it ships a patched Zod |
 | Relay tickets | A ticket is rejected on reuse only on the same relay instance. A second instance would accept a replay within the 2 minute lifetime. | Shared store for used tickets |
 | Content Security Policy | There is no script or style policy yet, so an XSS bug would not be contained by the browser. | Nonce-based CSP after auditing inline scripts and payment widgets |
 | Google sign-in | The OAuth app is published (In production). Basic sign-in needs no verification. Calendar and Drive access request sensitive scopes at connect time; until Google approves those, users see an "unverified app" notice on that step. | Submit the Calendar/Drive scopes for verification |

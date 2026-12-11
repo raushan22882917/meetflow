@@ -21,7 +21,7 @@ export function FullNotesPanel({ meetingId, title, notes, canGenerate, canEdit, 
   const [versions, setVersions] = useState<Version[] | null>(null);
   const base = useRef<string | null>(notes?.editedAt ?? null);
   const latest = useRef<Block[] | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const initial = notes?.blocks?.length ? notes.blocks : notes ? sectionsToBlocks(notes) : [EMPTY_PAGE_BLOCK()];
   const isBlank = !notes?.blocks?.length && !notes?.sections?.length;
 

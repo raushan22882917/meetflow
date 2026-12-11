@@ -7,7 +7,11 @@ import { cell, encodePk, num } from "@/lib/format";
 
 type SP = { page?: string; size?: string; sort?: string; dir?: string; q?: string; ok?: string; err?: string };
 
-export default async function TablePage({ params, searchParams }: { params: { product: string; table: string }; searchParams: SP }) {
+export default async function TablePage(
+  props: { params: Promise<{ product: string; table: string }>; searchParams: Promise<SP> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const p = productById(params.product);
   if (!p) notFound();
   const key = decodeURIComponent(params.table);

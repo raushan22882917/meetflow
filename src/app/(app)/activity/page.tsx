@@ -17,7 +17,7 @@ const SHOWN = Object.keys(SAY);
 
 export default async function Activity() {
   const ctx = await requireCtx();
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const rows = await db.auditLog.findMany({ where: { workspaceId: ctx.workspace.id, action: { in: SHOWN } }, orderBy: { createdAt: "desc" }, take: 80 });
   const people = await db.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.actorId).filter(Boolean) as string[])] } }, select: { id: true, name: true, email: true } });
   const meetings = await db.meeting.findMany({ where: { id: { in: rows.filter((r) => r.entity === "meeting" && r.entityId).map((r) => r.entityId!) } }, select: { id: true, title: true } });

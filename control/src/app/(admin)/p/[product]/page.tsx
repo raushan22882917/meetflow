@@ -6,7 +6,11 @@ import { dailySeries, peopleTable, periodCounts, ping, tables, weeklySeries } fr
 import { BarChart, Delta, Kpi, Sparkline } from "@/components/charts";
 import { num, tableParam } from "@/lib/format";
 
-export default async function ProductPage({ params, searchParams }: { params: { product: string }; searchParams: { q?: string } }) {
+export default async function ProductPage(
+  props: { params: Promise<{ product: string }>; searchParams: Promise<{ q?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const p = productById(params.product);
   if (!p) notFound();
   const color = colorOf(p, products().indexOf(p));

@@ -4,7 +4,7 @@ import { checkPassword, createSession, currentAdmin, throttle } from "@/lib/auth
 
 async function login(form: FormData) {
   "use server";
-  const ip = headers().get("x-forwarded-for")?.split(",")[0]?.trim() || headers().get("x-real-ip") || "local";
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || (await headers()).get("x-real-ip") || "local";
   if (!throttle(ip)) redirect("/login?e=wait");
   const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
@@ -13,7 +13,8 @@ async function login(form: FormData) {
   redirect("/");
 }
 
-export default function LoginPage({ searchParams }: { searchParams: { e?: string } }) {
+export default async function LoginPage(props: { searchParams: Promise<{ e?: string }> }) {
+  const searchParams = await props.searchParams;
   if (currentAdmin()) redirect("/");
   const configured = !!process.env.ADMIN_EMAIL && !!process.env.ADMIN_PASSWORD_HASH && (process.env.SESSION_SECRET?.length ?? 0) >= 32;
   return (

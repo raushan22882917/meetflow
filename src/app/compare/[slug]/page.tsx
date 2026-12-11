@@ -10,12 +10,14 @@ import { ctaClass } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
 
 export const generateStaticParams = () => COMPARISONS.map((c) => ({ slug: c.slug }));
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const c = compareBySlug(params.slug);
   return c ? pageMeta({ title: c.title, description: c.description, path: `/compare/${c.slug}`, eyebrow: "Comparison" }) : {};
 }
 
-export default function ComparePage({ params }: { params: { slug: string } }) {
+export default async function ComparePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const c = compareBySlug(params.slug);
   if (!c) notFound();
   const path = `/compare/${c.slug}`;

@@ -90,7 +90,7 @@ export async function TasksDatabasePage({ ctx, sp, openId, full }: { ctx: Ctx; s
       projects={projectRows.map((p) => ({ id: p.name, name: p.name, color: HEX.find(([h]) => h === p.color)?.[1] ?? "gray" }))}
       templates={templates.map((t) => ({ id: t.id, name: t.name, data: (t.data ?? {}) as Record<string, unknown> }))}
       me={ctx.user.id}
-      tz={viewerTz(ctx.user.timezone)}
+      tz={await viewerTz(ctx.user.timezone)}
       canEdit={hasRole(ctx.role, "MEMBER")}
       initialOpen={open ? { id: open, mode: full || sp.full === "1" ? "full" : "peek" } : null}
       urlFilter={lf.filter}

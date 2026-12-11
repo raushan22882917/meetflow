@@ -15,9 +15,10 @@ function highlight(text: string, terms: string[]) {
   return text.split(rx).map((part, i) => (i % 2 ? <mark key={i} className="rounded bg-amber-400/25 px-0.5 text-foreground">{part}</mark> : part));
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function SearchPage(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const ctx = await requireCtx();
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const q = (searchParams.q ?? "").trim().slice(0, 200);
   const hits = q ? await searchTranscripts(ctx.workspace.id, q, 40, PLANS[ctx.workspace.plan].historyDays) : [];
   const { terms } = parseQuery(q);

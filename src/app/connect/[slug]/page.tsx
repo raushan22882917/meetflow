@@ -10,12 +10,14 @@ import { IntegrationIcon } from "@/components/integration-icons";
 import { BRAND } from "@/lib/brand";
 
 export const generateStaticParams = () => CONNECT_PAGES.map((p) => ({ slug: p.slug }));
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const p = connectBySlug(params.slug);
   return p ? pageMeta({ title: p.title, description: p.description, path: `/connect/${p.slug}`, eyebrow: `${p.name} integration` }) : {};
 }
 
-export default function ConnectPage({ params }: { params: { slug: string } }) {
+export default async function ConnectPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const p = connectBySlug(params.slug);
   if (!p) notFound();
   const path = `/connect/${p.slug}`;

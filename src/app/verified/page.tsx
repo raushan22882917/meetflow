@@ -3,7 +3,8 @@ import { Logo } from "@/components/logo";
 
 export const metadata = { title: "Email verification", robots: { index: false, follow: false } };
 
-export default function Verified({ searchParams }: { searchParams: { ok?: string } }) {
+export default async function Verified(props: { searchParams: Promise<{ ok?: string }> }) {
+  const searchParams = await props.searchParams;
   const ok = searchParams.ok === "1";
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">

@@ -254,7 +254,7 @@ function Body({ row }: { row: Row }) {
   const db = useDb();
   const [initial, setInitial] = useState<Block[] | null>(null);
   const [state, setState] = useState("Saved");
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const latest = useRef<Block[] | null>(null);
   useEffect(() => {
     let on = true; setInitial(null);

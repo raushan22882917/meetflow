@@ -6,8 +6,8 @@ const valid = (tz: string | undefined | null): tz is string => {
 };
 
 /** The viewer's time zone: the browser-detected cookie, else the one saved on their profile, else UTC. */
-export function viewerTz(profileTz?: string | null): string {
-  const c = cookies().get("tz")?.value;
+export async function viewerTz(profileTz?: string | null): Promise<string> {
+  const c = (await cookies()).get("tz")?.value;
   return valid(c) ? c : valid(profileTz) ? profileTz : "UTC";
 }
 

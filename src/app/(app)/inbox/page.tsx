@@ -13,7 +13,7 @@ import { Bell as HeaderIcon } from "lucide-react";
 
 export default async function Inbox() {
   const ctx = await requireCtx();
-  const tz = viewerTz(ctx.user.timezone);
+  const tz = await viewerTz(ctx.user.timezone);
   const rows = await db.notification.findMany({ where: { userId: ctx.user.id, workspaceId: ctx.workspace.id }, orderBy: { createdAt: "desc" }, take: 50 });
   const unread = rows.filter((r) => !r.readAt).length;
   return (

@@ -13,7 +13,7 @@ export function FilterBar({ fields, resetKeys }: { fields: FilterField[]; resetK
   const path = usePathname();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(fields.filter((f) => f.type === "search").map((f) => [f.name, sp.get(f.name) ?? ""])));
 
   const names = fields.map((f) => f.name);
