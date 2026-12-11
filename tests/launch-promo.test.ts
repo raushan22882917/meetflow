@@ -16,6 +16,14 @@ describe("launch promotion", () => {
     expect(effectiveIntegrations("FREE")).toBe(PLANS.FREE.integrations);
   });
 
+  it("ends automatically on 9 January 2027 when the credit ends", () => {
+    const before = new Date("2027-01-08T12:00:00+05:30");
+    const after = new Date("2027-01-09T00:00:01+05:30");
+    expect(effectiveSeats("FREE", before)).toBe(UNLIMITED_SEATS);
+    expect(effectiveSeats("FREE", after)).toBe(PLANS.FREE.seats);
+    expect(effectiveIntegrations("FREE", after)).toBe(PLANS.FREE.integrations);
+  });
+
   it("never changes paid plans", () => {
     expect(effectiveSeats("PRO")).toBe(PLANS.PRO.seats);
     expect(effectiveSeats("BUSINESS")).toBe(PLANS.BUSINESS.seats);
