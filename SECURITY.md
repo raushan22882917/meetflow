@@ -74,7 +74,7 @@ These are understood and not yet fixed. None of them was found to be exploitable
 | Rate limiting | Limits are in memory per server instance. With several Cloud Run instances the effective limit is higher. | Move to Redis or Memorystore |
 | Relay tickets | A ticket is rejected on reuse only on the same relay instance. A second instance would accept a replay within the 2 minute lifetime. | Shared store for used tickets |
 | Content Security Policy | There is no script or style policy yet, so an XSS bug would not be contained by the browser. | Nonce-based CSP after auditing inline scripts and payment widgets |
-| Google sign-in | The OAuth app is in *testing* mode: only listed test users can sign in. | Submit for Google verification |
+| Google sign-in | The OAuth app is published (In production). Basic sign-in needs no verification. Calendar and Drive access request sensitive scopes at connect time; until Google approves those, users see an "unverified app" notice on that step. | Submit the Calendar/Drive scopes for verification |
 | Network | The database has a public IP (locked down with no authorised networks). Private IP with a VPC connector is stricter. | Private IP |
 | IAM | The app's service account can read every secret in the project. Per-secret grants are stricter. | Per-secret IAM bindings |
 | WAF | No Cloud Armor or similar in front of the services. | Add if abuse appears |
@@ -83,9 +83,9 @@ These are understood and not yet fixed. None of them was found to be exploitable
 
 - [ ] `ENABLE_DEMO_LOGIN="false"`
 - [ ] `NEXTAUTH_SECRET` and `ENCRYPTION_KEY` are long random values (`openssl rand -base64 32`) and are **not** reused between environments
-- [ ] `VERTEX_LIVE_RELAY_ORIGINS` lists only your real app origin(s); remove `http://localhost:3000` in production
+- [x] `VERTEX_LIVE_RELAY_ORIGINS` lists only the production origin (done)
 - [ ] Database backups and point-in-time recovery are on, and you have tested a restore
-- [ ] A budget alert exists on the billing account
+- [x] A budget alert exists on the billing account (₹8,000/month, alerts at 50/90/100%)
 - [ ] Uptime checks and alert policies send to a mailbox someone reads
 - [ ] OAuth redirect URIs of every provider list only the production domain (and `localhost` for development)
 - [ ] Rotate the database password, `NEXTAUTH_SECRET` and provider secrets if they may have been exposed. Rotating `NEXTAUTH_SECRET` signs everyone out and invalidates open voice confirmations.

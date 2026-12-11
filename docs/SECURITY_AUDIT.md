@@ -71,7 +71,7 @@ This is an internal review by the developer and an AI assistant, not an independ
 1. Next.js 14 advisories (denial of service) until the major upgrade.
 2. No script-level CSP: an XSS bug would not be contained by the browser.
 3. Per-instance rate limits and ticket tracking.
-4. Google OAuth in testing mode (availability, not a security weakness).
+4. Calendar and Drive scopes are not yet verified by Google, so connecting them shows an "unverified app" notice.
 5. Public database IP (no authorised networks, so unreachable without the connector) and project-wide secret access for the app account.
 
 ## How to re-run these checks
