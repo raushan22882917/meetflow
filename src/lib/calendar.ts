@@ -106,29 +106,48 @@ export async function syncCalendars(f: typeof fetch = fetch, workspaceId?: strin
   return { upserted, bots, invited };
 }
 
-async function googleCalCtx(workspaceId: string) {
+async function googleCalCtx(workspaceId: string, asUserId?: string) {
   const row = await db.integration.findUnique({ where: { workspaceId_provider: { workspaceId, provider: "google-calendar" } } });
+  if (!row && asUserId) {
+    // No shared workspace calendar: act through the requesting person's own connected calendar.
+    const own = await memberTokenForUser(workspaceId, asUserId);
+    if (own) return { tokens: { accessToken: own }, config: {}, fetch } as Awaited<ReturnType<typeof adapterCtx>>;
+  }
   if (!row) throw new Error("Google Calendar is not connected for this workspace. Connect it in Integrations.");
   return adapterCtx(row, { refresh: calendarRefresh["google-calendar"] } as PMAdapter);
 }
 
+import { memberBusy, memberTokenForUser } from "./member-calendar";
+
 export type BusyWindow = { start: string; end: string };
 
-/** Query Google Calendar FreeBusy API for one or more participant emails. */
+/**
+ * Busy times for each participant. People who connected their own calendar are read with their own
+ * permission; anyone else is looked up through the workspace calendar (works only if they share it).
+ */
 export async function checkCalendarAvailability(
   workspaceId: string,
   emails: string[],
   timeMin: Date,
   timeMax: Date,
 ): Promise<Record<string, BusyWindow[]>> {
-  const ctx = await googleCalCtx(workspaceId);
-  const items = (emails.length ? emails : ["primary"]).map((id) => ({ id }));
+  const out: Record<string, BusyWindow[]> = emails.length ? await memberBusy(workspaceId, emails, timeMin, timeMax) : {};
+  const rest = emails.filter((e) => !(e.trim().toLowerCase() in out));
+  if (emails.length && !rest.length) return out;
+
+  let ctx;
+  try {
+    ctx = await googleCalCtx(workspaceId);
+  } catch (e) {
+    if (Object.keys(out).length) return out; // some people are connected; the rest are reported as not connected
+    throw e;
+  }
+  const items = (rest.length ? rest : ["primary"]).map((id) => ({ id }));
   const r = await api<any>(ctx.fetch, "https://www.googleapis.com/calendar/v3/freeBusy", {
     method: "POST",
     token: ctx.tokens.accessToken,
     json: { timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString(), items },
   });
-  const out: Record<string, BusyWindow[]> = {};
   for (const [k, v] of Object.entries<any>(r.calendars ?? {})) {
     out[k] = (v?.busy ?? []).map((b: any) => ({ start: String(b.start), end: String(b.end) }));
   }
@@ -177,8 +196,9 @@ export async function findCommonSlots(
 export async function createCalendarEvent(
   workspaceId: string,
   opts: { title: string; start: Date; end: Date; attendees?: string[]; description?: string; addMeet?: boolean },
+  asUserId?: string,
 ) {
-  const ctx = await googleCalCtx(workspaceId);
+  const ctx = await googleCalCtx(workspaceId, asUserId);
   const body: Record<string, unknown> = {
     summary: opts.title,
     description: opts.description ?? undefined,
@@ -200,8 +220,8 @@ export async function createCalendarEvent(
 }
 
 /** Reschedule an existing Google Calendar event. */
-export async function rescheduleCalendarEvent(workspaceId: string, eventId: string, start: Date, end: Date) {
-  const ctx = await googleCalCtx(workspaceId);
+export async function rescheduleCalendarEvent(workspaceId: string, eventId: string, start: Date, end: Date, asUserId?: string) {
+  const ctx = await googleCalCtx(workspaceId, asUserId);
   const r = await api<any>(
     ctx.fetch,
     `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
@@ -211,8 +231,8 @@ export async function rescheduleCalendarEvent(workspaceId: string, eventId: stri
 }
 
 /** Cancel/delete an existing Google Calendar event. */
-export async function cancelCalendarEvent(workspaceId: string, eventId: string) {
-  const ctx = await googleCalCtx(workspaceId);
+export async function cancelCalendarEvent(workspaceId: string, eventId: string, asUserId?: string) {
+  const ctx = await googleCalCtx(workspaceId, asUserId);
   const res = await ctx.fetch(
     `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
     { method: "DELETE", headers: { Authorization: `Bearer ${ctx.tokens.accessToken}` } },

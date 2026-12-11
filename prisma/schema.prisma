@@ -59,6 +59,7 @@ enum ReminderChannel {
 // ---------- Auth (NextAuth) ----------
 model User {
   id            String    @id @default(cuid())
+  memberCalendars MemberCalendar[]
   name          String?
   email         String?   @unique
   emailVerified DateTime?
@@ -175,6 +176,7 @@ model Workspace {
   tasks         Task[]
   decisions     Decision[]
   integrations  Integration[]
+  memberCalendars MemberCalendar[]
   invites       Invite[]
   auditLogs     AuditLog[]
   apiKeys       ApiKey[]
@@ -409,6 +411,23 @@ model Integration {
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@unique([workspaceId, provider])
+}
+
+/// One person's own Google Calendar, connected with their own consent. Used to read that person's
+/// free/busy (and to create events as them) so the AI can find a time that suits everyone.
+model MemberCalendar {
+  id          String   @id @default(cuid())
+  workspaceId String
+  userId      String
+  email       String?
+  // AES-256-GCM encrypted JSON: { accessToken, refreshToken, expiresAt }
+  tokensEnc   String   @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
 }
 
 model ExternalTaskLink {

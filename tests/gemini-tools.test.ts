@@ -155,7 +155,7 @@ describe("undo", () => {
     expect(mem.meetings).toHaveLength(1);
     const undone = await confirmed("undo_last_action", {});
     expect(undone.ok).toBe(true);
-    expect(cal.cancelCalendarEvent).toHaveBeenCalledWith("ws1", "ev1");
+    expect(cal.cancelCalendarEvent).toHaveBeenCalledWith("ws1", "ev1", "u-me");
     expect(mem.meetings).toHaveLength(0);
   });
 
@@ -166,7 +166,7 @@ describe("undo", () => {
     expect(mem.meetings[0].scheduledAt.toISOString()).toBe("2030-01-02T07:00:00.000Z");
     await confirmed("undo_last_action", {});
     expect(mem.meetings[0].scheduledAt.toISOString()).toBe(orig.toISOString());
-    expect(cal.rescheduleCalendarEvent).toHaveBeenLastCalledWith("ws1", "ev9", orig, new Date("2030-01-01T10:30:00Z"));
+    expect(cal.rescheduleCalendarEvent).toHaveBeenLastCalledWith("ws1", "ev9", orig, new Date("2030-01-01T10:30:00Z"), "u-me");
   });
 
   it("brings back a cancelled meeting", async () => {
@@ -177,7 +177,7 @@ describe("undo", () => {
     await confirmed("undo_last_action", {});
     expect(mem.meetings).toHaveLength(1);
     expect(mem.meetings[0]).toMatchObject({ title: "Review", status: "SCHEDULED", calendarEventId: "ev1" });
-    expect(cal.createCalendarEvent).toHaveBeenCalledWith("ws1", expect.objectContaining({ attendees: ["a@example.com"] }));
+    expect(cal.createCalendarEvent).toHaveBeenCalledWith("ws1", expect.objectContaining({ attendees: ["a@example.com"] }), "u-me");
   });
 
   it("will not cancel a meeting that was already recorded", async () => {

@@ -1,5 +1,6 @@
 import { Type, type FunctionDeclaration } from "@google/genai";
 import { db } from "../db";
+import { calendarCoverage } from "../member-calendar";
 import { askMeetings } from "../ask";
 import { searchKnowledgeSemantic } from "../knowledge";
 import { geminiChat, recordGeminiUsage } from "../ai/gemini";
@@ -313,6 +314,21 @@ function needWrite(ctx: ToolCtx) {
   if (!hasRole(ctx.role, "MEMBER")) throw new HttpError(403, "Member role required for this action");
 }
 
+/** Says who has not connected their own calendar, so the agent never presents a guess as everyone's availability. */
+async function coverageNote(workspaceId: string, emails: string[]) {
+  try {
+    const c = await calendarCoverage(workspaceId, emails);
+    if (!c.notConnected.length) return { allCalendarsChecked: true };
+    return {
+      allCalendarsChecked: false,
+      notConnected: c.notConnected,
+      instruction: `Tell the user that ${c.notConnected.join(", ")} ${c.notConnected.length > 1 ? "have" : "has"} not connected a calendar, so their availability is not included. Offer to ask them to connect it in Integrations, or to confirm the time with them directly.`,
+    };
+  } catch {
+    return {};
+  }
+}
+
 /** Runs a voice tool. A missing Google connection becomes a spoken-friendly exception instead of a 500. */
 export async function executeGeminiTool(ctx: ToolCtx, name: string, args: Record<string, any> = {}): Promise<unknown> {
   try {
@@ -372,14 +388,14 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
     case "check_calendar_availability": {
       const emails = Array.isArray(args.emails) ? args.emails.map(String) : [];
       const busy = await checkCalendarAvailability(ctx.workspaceId, emails, new Date(args.timeMin), new Date(args.timeMax));
-      return { busy };
+      return { busy, ...(await coverageNote(ctx.workspaceId, emails)) };
     }
 
     case "find_common_slots": {
       const emails = Array.isArray(args.emails) ? args.emails.map(String) : [];
       const durationMin = Number(args.durationMin) || 30;
       const slots = await findCommonSlots(ctx.workspaceId, emails, durationMin, new Date(args.timeMin), new Date(args.timeMax), 5);
-      return { durationMin, slots };
+      return { durationMin, slots, ...(await coverageNote(ctx.workspaceId, emails)) };
     }
 
     case "prepare_meeting": {
@@ -409,7 +425,7 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
       if (gate) return gate;
       let cal: { eventId: string; htmlLink: string | null; meetUrl: string | null } | null = null;
       try {
-        cal = await createCalendarEvent(ctx.workspaceId, { title: String(args.title), start, end, attendees, description: args.description ? String(args.description) : undefined, addMeet: true });
+        cal = await createCalendarEvent(ctx.workspaceId, { title: String(args.title), start, end, attendees, description: args.description ? String(args.description) : undefined, addMeet: true }, ctx.userId);
       } catch (e) {
         console.warn("[gemini.create_meeting] calendar create failed, creating local meeting:", (e as Error).message);
       }
@@ -490,7 +506,7 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
       if (rap.gate) return rap.gate;
       const gate = await confirmGate(ctx, name, args, rap.approvalId ? `${rsummary} (Approved by a second person.)` : rsummary);
       if (gate) return gate;
-      if (m.calendarEventId) await rescheduleCalendarEvent(ctx.workspaceId, m.calendarEventId, start, end);
+      if (m.calendarEventId) await rescheduleCalendarEvent(ctx.workspaceId, m.calendarEventId, start, end, ctx.userId);
       await db.meeting.update({ where: { id: m.id }, data: { scheduledAt: start, startedAt: start } });
       await audit(ctx.workspaceId, ctx.userId, "meeting.rescheduled", "meeting", m.id, { via: "gemini_live", start: start.toISOString() });
       await recordUndoable(ctx, name, { kind: "restore_time", meetingId: m.id, calendarEventId: m.calendarEventId, title: m.title, prevStart: prevStart.toISOString(), prevEnd: prevEnd.toISOString() });
@@ -510,7 +526,7 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
       if (gate) return gate;
       const when = m.scheduledAt ?? m.startedAt;
       const snapshot = { title: m.title, type: m.type, source: m.source, organizerId: m.organizerId, scheduledAt: when.toISOString(), durationSec: m.durationSec, meetingUrl: m.meetingUrl, botEnabled: m.botEnabled, attendees: m.attendees };
-      if (m.calendarEventId) await cancelCalendarEvent(ctx.workspaceId, m.calendarEventId);
+      if (m.calendarEventId) await cancelCalendarEvent(ctx.workspaceId, m.calendarEventId, ctx.userId);
       await db.meeting.delete({ where: { id: m.id } });
       await recordUndoable(ctx, name, {
         kind: "restore_meeting", title: m.title, snapshot, start: when.toISOString(),
@@ -607,13 +623,13 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
 async function runUndo(ctx: ToolCtx, step: UndoStep) {
   switch (step.kind) {
     case "delete_created_meeting": {
-      if (step.calendarEventId) await cancelCalendarEvent(ctx.workspaceId, step.calendarEventId);
+      if (step.calendarEventId) await cancelCalendarEvent(ctx.workspaceId, step.calendarEventId, ctx.userId);
       await db.meeting.deleteMany({ where: { id: step.meetingId, workspaceId: ctx.workspaceId, status: "SCHEDULED" } });
       return;
     }
     case "restore_time": {
       const start = new Date(step.prevStart);
-      if (step.calendarEventId) await rescheduleCalendarEvent(ctx.workspaceId, step.calendarEventId, start, new Date(step.prevEnd));
+      if (step.calendarEventId) await rescheduleCalendarEvent(ctx.workspaceId, step.calendarEventId, start, new Date(step.prevEnd), ctx.userId);
       await db.meeting.updateMany({ where: { id: step.meetingId, workspaceId: ctx.workspaceId }, data: { scheduledAt: start, startedAt: start } });
       return;
     }
@@ -621,7 +637,7 @@ async function runUndo(ctx: ToolCtx, step: UndoStep) {
       const snap = step.snapshot as any;
       let cal: { eventId: string; htmlLink: string | null; meetUrl: string | null } | null = null;
       try {
-        cal = await createCalendarEvent(ctx.workspaceId, { title: step.title, start: new Date(step.start), end: new Date(step.end), attendees: step.attendees, addMeet: true });
+        cal = await createCalendarEvent(ctx.workspaceId, { title: step.title, start: new Date(step.start), end: new Date(step.end), attendees: step.attendees, addMeet: true }, ctx.userId);
       } catch (e) {
         console.warn("[gemini.undo] calendar re-create failed:", (e as Error).message);
       }
