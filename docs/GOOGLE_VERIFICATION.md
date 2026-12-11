@@ -42,6 +42,17 @@ Each is requested separately, on a screen that names what it is for. We use the 
 **What we do not do:** we only write to the spreadsheet the user selects; we do not read or modify other spreadsheets.
 **Why a narrower scope is not enough:** `drive.file` does not cover a sheet the user already owns and picks inside MeetFlow. If you prefer the narrower option, we can switch to `drive.file` with the Google file picker; tell us if reviewers ask for it.
 
+## Important: `drive.readonly` is a *restricted* scope
+
+Google classes `drive.readonly` as **restricted**, not just sensitive. Restricted scopes need the normal verification **plus an annual third-party security assessment (CASA)**, which is paid and slow. The other four scopes (Calendar events, Calendar read-only, Gmail send, Sheets) are *sensitive* and need verification only.
+
+Options before you submit:
+1. **Keep `drive.readonly`** and plan for the CASA assessment (weeks, paid).
+2. **Switch Drive to `drive.file`** with the Google Picker, so users choose the files to share. It is not restricted, so no CASA. This is a code change in `src/lib/google-workspace.ts` and `src/lib/comms/oauth.ts`.
+3. **Drop Drive from this submission** and ship Calendar, Gmail send and Sheets first.
+
+Until one is chosen, submit only after deciding, because the scopes are reviewed together.
+
 ## Limited Use disclosure (paste where Google asks about data handling)
 
 MeetFlow's use and transfer of information received from Google APIs adheres to the **Google API Services User Data Policy, including the Limited Use requirements.** Specifically:
