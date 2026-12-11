@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { pageMeta } from "@/lib/seo";
 import { COMPANY, LegalPage, SUPPORT } from "@/components/site/legal";
 

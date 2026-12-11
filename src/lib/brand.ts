@@ -19,8 +19,8 @@ export const BRAND = {
   keywords: ["AI meeting notes", "meeting action items", "meeting follow-up", "Hinglish meeting transcription", "meeting to Jira", "AI notetaker", "task tracking from meetings", "decision log"],
 } as const;
 
-export const siteUrl = () => (process.env.APP_URL ?? "https://notemaker.autobot360.com").replace(/\/$/, "");
-export const PRODUCTION_URL = "https://notemaker.autobot360.com";
+export const siteUrl = () => (process.env.APP_URL ?? "https://meetflow.autobot360.com").replace(/\/$/, "");
+export const PRODUCTION_URL = "https://meetflow.autobot360.com";
 /** URL to show in public docs and copy-paste snippets: the deployed site, never a localhost dev address. */
 export const publicSiteUrl = () => {
   const u = siteUrl();

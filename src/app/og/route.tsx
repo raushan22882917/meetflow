@@ -20,7 +20,7 @@ export function GET(req: Request) {
           <div style={{ fontSize: 26, color: "#fb923c", textTransform: "uppercase", letterSpacing: 4 }}>{eyebrow}</div>
           <div style={{ marginTop: 20, fontSize: size, fontWeight: 600, lineHeight: 1.05, letterSpacing: -2 }}>{title}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 26, color: "#8f8f8f" }}>notemaker.autobot360.com · English, Hindi & Hinglish</div>
+        <div style={{ display: "flex", fontSize: 26, color: "#8f8f8f" }}>meetflow.autobot360.com · English, Hindi & Hinglish</div>
       </div>
     ),
     { width: 1200, height: 630, headers: { "cache-control": "public, max-age=86400, s-maxage=604800, immutable" } },
