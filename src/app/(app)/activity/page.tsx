@@ -26,7 +26,7 @@ export default async function Activity() {
       <PageHeader icon={HeaderIcon} title="Activity" sub="What your team and the bot did recently." />
       <Card className="max-w-3xl divide-y divide-border">
         {rows.map((r) => {
-          const who = r.actorId ? people.find((p) => p.id === r.actorId)?.name ?? people.find((p) => p.id === r.actorId)?.email ?? "Someone" : "Notemaker";
+          const who = r.actorId ? people.find((p) => p.id === r.actorId)?.name ?? people.find((p) => p.id === r.actorId)?.email ?? "Someone" : "MeetFlow";
           const m = r.entity === "meeting" ? meetings.find((x) => x.id === r.entityId) : undefined;
           return (
             <div key={r.id} className="flex items-start justify-between gap-3 p-3 text-sm">

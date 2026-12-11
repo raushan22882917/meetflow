@@ -14,7 +14,7 @@ export function GET(req: Request) {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "radial-gradient(70% 60% at 50% 0%, #262626, #0b0b0b 70%)", color: "#f2f2f2", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <svg width="60" height="60" viewBox="0 0 64 64"><path d="M15 8h34a9 9 0 0 1 9 9v21a9 9 0 0 1-9 9H33.5l-12 10.6c-1.1 1-2.9.2-2.9-1.3V47H15a9 9 0 0 1-9-9V17a9 9 0 0 1 9-9z" fill="#fafafa" /><path d="M21 28.2l8 8L44 21" fill="none" stroke="#0b0b0b" strokeWidth="5.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <div style={{ fontSize: 38, fontWeight: 700 }}>Notemaker</div>
+          <div style={{ fontSize: 38, fontWeight: 700 }}>MeetFlow</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 26, color: "#fb923c", textTransform: "uppercase", letterSpacing: 4 }}>{eyebrow}</div>

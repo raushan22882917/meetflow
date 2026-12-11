@@ -22,7 +22,7 @@ export async function createLinkCode(workspaceId: string) {
 export async function redeemLinkCode(raw: string, guildId: string, guildName: string) {
   const code = raw.trim().toUpperCase();
   const row = await db.discordLinkCode.findUnique({ where: { code } });
-  if (!row || row.expiresAt < new Date()) throw new HttpError(400, "That code is wrong or expired. Make a new one in Notemaker → Integrations → Discord.");
+  if (!row || row.expiresAt < new Date()) throw new HttpError(400, "That code is wrong or expired. Make a new one in MeetFlow → Integrations → Discord.");
   const ws = await db.workspace.findUnique({ where: { id: row.workspaceId }, select: { name: true } });
   await db.discordLink.upsert({ where: { guildId }, create: { guildId, workspaceId: row.workspaceId, guildName }, update: { workspaceId: row.workspaceId, guildName } });
   await db.discordLinkCode.delete({ where: { code } });

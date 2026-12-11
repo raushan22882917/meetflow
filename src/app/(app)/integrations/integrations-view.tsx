@@ -29,7 +29,7 @@ export function IntegrationsView({ items, members, isAdmin, plan, voice }: { ite
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search integrations" aria-label="Search integrations" className="h-9 w-full max-w-xs rounded-lg border border-border bg-card/50 px-3 text-sm sm:w-64" />
       </div>
-      <p className="-mt-3 text-sm text-muted-foreground">Integrations are optional. Notemaker has its own task board, calendar and reminders, and these connect the tools you already use.</p>
+      <p className="-mt-3 text-sm text-muted-foreground">Integrations are optional. MeetFlow has its own task board, calendar and reminders, and these connect the tools you already use.</p>
       {sections.map(([kind, title]) => {
         const rows = shown.filter((i) => i.kind === kind);
         const withVoice = kind === "COMMS" && showVoice;
@@ -97,7 +97,7 @@ function Row({ item, members, isAdmin, plan }: { item: Item; members: Opt[]; isA
             <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.blurb}</p>
           </div>
           {item.connected && item.stat && <p className="text-xs text-emerald-400">{item.stat}</p>}
-          {needsAttention && <p className="rounded-md bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-300">Choose a default {item.provider === "notion" ? "database" : "project"} so tasks sync. Until then they stay in Notemaker.</p>}
+          {needsAttention && <p className="rounded-md bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-300">Choose a default {item.provider === "notion" ? "database" : "project"} so tasks sync. Until then they stay in MeetFlow.</p>}
           {msg && !item.connected && <p className="text-xs text-red-400">{msg}</p>}
           <div className="mt-auto pt-1">{action}</div>
         </CardBody>

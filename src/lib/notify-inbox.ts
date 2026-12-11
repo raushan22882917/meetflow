@@ -22,5 +22,5 @@ export async function notifyUser(opts: { workspaceId: string; userId: string; ty
   await db.notification.create({ data: { workspaceId: opts.workspaceId, userId: opts.userId, type: opts.type, text: opts.text, href: opts.href } });
   if (opts.email === false) return;
   const u = await db.user.findUnique({ where: { id: opts.userId }, select: { email: true } });
-  if (u?.email) await sendEmail(u.email, opts.text, `<p>${opts.text.replace(/[<>&]/g, "")}</p>${opts.href ? `<p><a href="${abs(opts.href)}">Open in Notemaker</a></p>` : ""}`).catch((e) => console.warn("[inbox] email failed", e.message));
+  if (u?.email) await sendEmail(u.email, opts.text, `<p>${opts.text.replace(/[<>&]/g, "")}</p>${opts.href ? `<p><a href="${abs(opts.href)}">Open in MeetFlow</a></p>` : ""}`).catch((e) => console.warn("[inbox] email failed", e.message));
 }

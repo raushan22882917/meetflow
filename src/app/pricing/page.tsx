@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbLd, faqLd, pageMeta, softwareLd } from "@/lib/seo";
 import { PricingTable } from "./pricing-table";
 
-export const metadata = pageMeta({ title: "Pricing: free plan, Pro ₹999 and Team Pro ₹2,999 a month", description: "Notemaker pricing in rupees, GST included: a free plan, Pro at ₹999 a month for one person and Team Pro at ₹2,999 a month for 5 users. Yearly saves 2 months.", path: "/pricing" });
+export const metadata = pageMeta({ title: "Pricing: free plan, Pro ₹999 and Team Pro ₹2,999 a month", description: "MeetFlow pricing in rupees, GST included: a free plan, Pro at ₹999 a month for one person and Team Pro at ₹2,999 a month for 5 users. Yearly saves 2 months.", path: "/pricing" });
 
 const faqs = [
   ["Is there a free trial?", "The Free plan is permanent: 1 hour of recording and 5 AI questions a month. Upgrade when you outgrow it."],

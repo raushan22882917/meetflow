@@ -75,8 +75,8 @@ export function SettingsForm({ botAccess, ai, initial, isAdmin, plan, me }: { bo
           <label className={row}><span>Let the bot invite itself to my meetings{!botAccess.email && <span className="block text-xs text-muted-foreground">Set the bot's Google account above first.</span>}</span><input type="checkbox" disabled={!botAccess.email || !isAdmin} checked={s.botSelfInvite} onChange={(e) => set("botSelfInvite", e.target.checked)} /></label>
           {s.botSelfInvite && botAccess.email && (
             <div className="space-y-2 rounded-md border border-border p-3 text-xs text-muted-foreground">
-              <p>With your approval, Notemaker adds <b className="text-foreground">{botAccess.email}</b> as a guest to meetings you organise and have turned the bot on for. No email is sent to anyone, and Google lets the bot in without the host admitting it. Only meetings you organise are changed.</p>
-              {botAccess.canInvite ? <p className="text-emerald-400">Calendar permission granted.</p> : botAccess.calendar ? <a className="inline-block rounded-md border border-border px-3 py-1.5 font-medium text-foreground hover:bg-muted" href="/api/integrations/google-calendar/connect?mode=invite">Allow Notemaker to add guests to my events</a> : <p>Connect Google Calendar first under Integrations.</p>}
+              <p>With your approval, MeetFlow adds <b className="text-foreground">{botAccess.email}</b> as a guest to meetings you organise and have turned the bot on for. No email is sent to anyone, and Google lets the bot in without the host admitting it. Only meetings you organise are changed.</p>
+              {botAccess.canInvite ? <p className="text-emerald-400">Calendar permission granted.</p> : botAccess.calendar ? <a className="inline-block rounded-md border border-border px-3 py-1.5 font-medium text-foreground hover:bg-muted" href="/api/integrations/google-calendar/connect?mode=invite">Allow MeetFlow to add guests to my events</a> : <p>Connect Google Calendar first under Integrations.</p>}
             </div>
           )}
         </div>

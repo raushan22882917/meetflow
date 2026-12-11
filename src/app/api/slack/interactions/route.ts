@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const action = payload.actions?.[0];
   if (!action) return NextResponse.json({});
 
-  // Map the Slack user to an Notemaker member via cached externalIds.slack (set when we DM'd them).
+  // Map the Slack user to an MeetFlow member via cached externalIds.slack (set when we DM'd them).
   const task = await db.task.findUnique({ where: { id: action.value ?? action.selected_option?.value?.split("|")[0] } });
   if (!task) return NextResponse.json({ text: "Task not found" });
   const actor = await db.membership.findFirst({

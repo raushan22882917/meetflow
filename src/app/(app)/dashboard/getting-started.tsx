@@ -17,7 +17,7 @@ export function GettingStarted({ steps }: { steps: Step[] }) {
     <Card className="mb-5 overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div>
-          <div className="text-sm font-medium">Get started with Notemaker</div>
+          <div className="text-sm font-medium">Get started with MeetFlow</div>
           <div className="text-xs text-muted-foreground">{done} of {steps.length} done</div>
         </div>
         <div className="flex items-center gap-3">

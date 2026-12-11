@@ -122,7 +122,7 @@ function CapturePane() {
     <div className="space-y-4">
       <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] p-4">
         <span className="relative grid h-10 w-10 place-items-center rounded-full bg-red-500/15"><span className="m-ring absolute inset-0 rounded-full border border-red-400/50" /><span className="h-2.5 w-2.5 rounded-full bg-red-400" /></span>
-        <div className="min-w-0 flex-1"><p className="text-sm font-medium">Notemaker Notetaker is recording</p><p className="text-xs text-muted-foreground">Joined at 11:00 · visible to everyone in the call</p></div>
+        <div className="min-w-0 flex-1"><p className="text-sm font-medium">MeetFlow Notetaker is recording</p><p className="text-xs text-muted-foreground">Joined at 11:00 · visible to everyone in the call</p></div>
         <span className="font-mono text-sm tabular-nums">12:48</span>
       </div>
       <div className="flex h-16 items-center justify-center gap-[3px] rounded-xl border border-white/[0.06] bg-white/[0.02]" aria-hidden>

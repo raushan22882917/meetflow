@@ -1,7 +1,7 @@
 import { CATALOG, type CatalogItem } from "./catalog";
 
 /**
- * The integrations Notemaker offers: the ones teams most commonly use after a meeting
+ * The integrations MeetFlow offers: the ones teams most commonly use after a meeting
  * (log the tasks, tell the team, remind the owner). Everything else stays in the code, dormant and hidden from the
  * app and website. To bring one back, add its id here (or set ENABLED_INTEGRATIONS="jira,slack,…" on the server).
  */

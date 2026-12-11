@@ -32,13 +32,13 @@ export function extendPeriod(currentEnd: Date | null, interval: "month" | "year"
 }
 
 export async function createOrder(o: { workspaceId: string; plan: Exclude<Plan, "FREE">; interval: "month" | "year"; returnUrl: string; cancelUrl: string }, f: F = fetch) {
-  const label = `Notemaker ${PLANS[o.plan].name} (${o.interval === "year" ? "1 year" : "1 month"})`;
+  const label = `MeetFlow ${PLANS[o.plan].name} (${o.interval === "year" ? "1 year" : "1 month"})`;
   const r = await paypalApi<{ id: string; links: { rel: string; href: string }[] }>("/v2/checkout/orders", {
     headers: { "PayPal-Request-Id": `nm-${o.workspaceId}-${Date.now()}` },
     json: {
       intent: "CAPTURE",
       purchase_units: [{ custom_id: encodeCustom(o.workspaceId, o.plan, o.interval), description: label, amount: { currency_code: "USD", value: usdPrice(o.plan, o.interval).toFixed(2) } }],
-      payment_source: { paypal: { experience_context: { brand_name: "Notemaker", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: o.returnUrl, cancel_url: o.cancelUrl } } },
+      payment_source: { paypal: { experience_context: { brand_name: "MeetFlow", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", return_url: o.returnUrl, cancel_url: o.cancelUrl } } },
     },
   }, f);
   const url = r.links.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;

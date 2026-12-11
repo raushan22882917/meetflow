@@ -39,7 +39,7 @@ export async function handleRpc(msg: Rpc, c: KeyCtx) {
         protocolVersion: SUPPORTED.includes(msg.params?.protocolVersion) ? msg.params.protocolVersion : SUPPORTED[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "notemaker", version: "1.0.0" },
-        instructions: "Notemaker turns meetings into tracked tasks. Use get_workspace_summary for an overview, list_tasks to find work, create_task/update_task/complete_task to change it, and add_meeting_from_transcript to extract tasks from a transcript.",
+        instructions: "MeetFlow turns meetings into tracked tasks. Use get_workspace_summary for an overview, list_tasks to find work, create_task/update_task/complete_task to change it, and add_meeting_from_transcript to extract tasks from a transcript.",
       });
     case "ping":
       return ok(msg.id, {});

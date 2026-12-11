@@ -11,7 +11,7 @@ import { toolList } from "@/lib/mcp";
 import { pageMeta } from "@/lib/seo";
 import { publicSiteUrl } from "@/lib/brand";
 
-export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "Notemaker developer docs: REST API with an OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and setup steps for every integration.", path: "/docs" });
+export const metadata = pageMeta({ title: "Docs: REST API, webhooks, MCP server and integration setup", description: "MeetFlow developer docs: REST API with an OpenAPI spec, signed webhooks, an MCP server for Claude and Cursor, and setup steps for every integration.", path: "/docs" });
 
 const base = publicSiteUrl;
 const Code = CodeBlock;
@@ -62,8 +62,8 @@ export default function Docs() {
           <DocsChips items={NAV} />
           <header className="pb-4 pt-4">
             <p className="eyebrow section-eyebrow">Documentation</p>
-            <h1 className="font-display mt-3 text-4xl sm:text-5xl">Build on Notemaker</h1>
-            <p className="mt-5 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">Notemaker turns meetings into tracked tasks: it extracts decisions and action items from a transcript, lets you review them, pushes them to your project tool, and follows up until they are done. Everything the app does is also available to your own software through a REST API, signed webhooks, and an MCP server for AI assistants.</p>
+            <h1 className="font-display mt-3 text-4xl sm:text-5xl">Build on MeetFlow</h1>
+            <p className="mt-5 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">MeetFlow turns meetings into tracked tasks: it extracts decisions and action items from a transcript, lets you review them, pushes them to your project tool, and follows up until they are done. Everything the app does is also available to your own software through a REST API, signed webhooks, and an MCP server for AI assistants.</p>
           </header>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -75,7 +75,7 @@ export default function Docs() {
             ))}
           </div>
 
-          <figure className="mt-8 rounded-2xl border border-border bg-card/40 p-5" aria-label="How data flows through Notemaker">
+          <figure className="mt-8 rounded-2xl border border-border bg-card/40 p-5" aria-label="How data flows through MeetFlow">
             <ol className="grid gap-2 sm:grid-cols-4 sm:gap-0">
               {FLOW.map(([t, d], i) => (
                 <li key={t} className="relative flex items-center gap-3 sm:flex-col sm:text-center">
@@ -214,7 +214,7 @@ def verify(secret, header, raw_body: bytes) -> bool:
     return hmac.compare_digest(expected, parts["v1"]) and abs(time.time() - int(parts["t"])) < 300`}</Code>
 
           <H2 id="mcp" icon={Bot} eyebrow="AI assistants">MCP server</H2>
-          <P>Notemaker ships a remote <b>Model Context Protocol</b> server so assistants like Claude and Cursor can answer &quot;what&apos;s overdue?&quot;, &quot;what did we decide about pricing?&quot; and create or complete tasks. Endpoint: <code className={code}>{B}/api/mcp</code> (Streamable HTTP, stateless). Authenticate with the same API key; its scopes limit which tools work, so give assistants a <b>read-only</b> key unless you want them to change things.</P>
+          <P>MeetFlow ships a remote <b>Model Context Protocol</b> server so assistants like Claude and Cursor can answer &quot;what&apos;s overdue?&quot;, &quot;what did we decide about pricing?&quot; and create or complete tasks. Endpoint: <code className={code}>{B}/api/mcp</code> (Streamable HTTP, stateless). Authenticate with the same API key; its scopes limit which tools work, so give assistants a <b>read-only</b> key unless you want them to change things.</P>
           <H3>Connect</H3>
           <Code lang="bash" title="Claude Code">{`# Claude Code
 claude mcp add --transport http notemaker ${B}/api/mcp \\

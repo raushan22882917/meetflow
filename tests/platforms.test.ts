@@ -102,7 +102,7 @@ describe("chat hooks", () => {
 
 describe("calendar feed (ICS)", () => {
   it("builds valid, escaped, folded all-day events", () => {
-    const ics = buildIcs([{ id: "t1", title: "Send deck, then; call\nPriya " + "x".repeat(120), description: null, due: new Date("2026-10-16T17:00:00Z"), priority: "HIGH", status: "TODO", workspaceName: "Acme" }, { id: "t2", title: "Done thing", description: "d", due: new Date("2026-10-17T00:00:00Z"), priority: "LOW", status: "DONE", workspaceName: "Acme" }], "Notemaker tasks");
+    const ics = buildIcs([{ id: "t1", title: "Send deck, then; call\nPriya " + "x".repeat(120), description: null, due: new Date("2026-10-16T17:00:00Z"), priority: "HIGH", status: "TODO", workspaceName: "Acme" }, { id: "t2", title: "Done thing", description: "d", due: new Date("2026-10-17T00:00:00Z"), priority: "LOW", status: "DONE", workspaceName: "Acme" }], "MeetFlow tasks");
     expect(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0")).toBe(true);
     expect(ics).toContain("DTSTART;VALUE=DATE:20261016");
     expect(ics).toContain("DTEND;VALUE=DATE:20261017");

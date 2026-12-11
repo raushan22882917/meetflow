@@ -14,7 +14,7 @@ export function Logo({ size = 28, className, text = true }: { size?: number; cla
   return (
     <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight text-foreground", className)}>
       <LogoMark size={size} />
-      {text && <span style={{ fontSize: size * 0.62 }}>Notemaker</span>}
+      {text && <span style={{ fontSize: size * 0.62 }}>MeetFlow</span>}
     </span>
   );
 }

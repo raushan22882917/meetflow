@@ -44,6 +44,6 @@ export async function postTeamsSummary(workspaceId: string, meeting: Meeting, ta
     { type: "TextBlock", text: `📝 ${meeting.title}`, weight: "Bolder", size: "Medium", wrap: true },
     { type: "TextBlock", text: meeting.summary ?? "", wrap: true },
     { type: "TextBlock", text: `${taskCount} action items`, isSubtle: true },
-  ], [{ type: "Action.OpenUrl", title: "Open in Notemaker", url: `${process.env.APP_URL}/meetings/${meeting.id}` }]);
+  ], [{ type: "Action.OpenUrl", title: "Open in MeetFlow", url: `${process.env.APP_URL}/meetings/${meeting.id}` }]);
   return true;
 }

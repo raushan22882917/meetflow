@@ -35,7 +35,7 @@ export const POST = handler(async (req: Request) => {
     return {
       job: {
         meetingId: m.id, url: m.meetingUrl, title: m.title,
-        botName: "Notemaker Bot (recording)",
+        botName: "MeetFlow Bot (recording)",
         consentMessage: consentText(parseSettings(m.workspace.settings).consentMessage),
         maxMinutes: allowed,
         waitMinutes: parseSettings(m.workspace.settings).botWaitMinutes,

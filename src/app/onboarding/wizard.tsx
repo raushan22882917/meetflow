@@ -21,7 +21,7 @@ const STEPS = [
 const COPY = [
   null,
   { title: "Connect your calendar", desc: "Your meetings with a Meet, Zoom or Teams link appear automatically, and the bot joins them on time. You can also paste a link or a transcript any time.", kind: "CALENDAR", empty: "Calendar sign-in isn't configured yet." },
-  { title: "Where should tasks go?", desc: "Approved tasks are sent to your project tool and kept in sync. Optional: Notemaker has its own task board, so you can skip this.", kind: "PM", empty: "No project tools are configured yet. You can use Notemaker's built-in board." },
+  { title: "Where should tasks go?", desc: "Approved tasks are sent to your project tool and kept in sync. Optional: MeetFlow has its own task board, so you can skip this.", kind: "PM", empty: "No project tools are configured yet. You can use MeetFlow's built-in board." },
   { title: "Where should reminders go?", desc: "Owners get reminders with Done, Snooze and Reassign buttons. Email works out of the box, so this is optional too.", kind: "COMMS", empty: "Chat apps can be added later from Integrations. Reminders go to email until then." },
 ] as const;
 
@@ -49,7 +49,7 @@ export function Wizard({ hasWorkspace, workspaceName, tools, initialStep, error 
   return (
     <main className="relative flex min-h-screen flex-col items-center bg-background px-4 py-10">
       <div className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-72" aria-hidden />
-      <Link href="/" className="relative mb-8" aria-label="Notemaker home"><AppLogo size={22} /></Link>
+      <Link href="/" className="relative mb-8" aria-label="MeetFlow home"><AppLogo size={22} /></Link>
 
       <div className="relative w-full max-w-xl">
         <div className="mb-6">
@@ -111,7 +111,7 @@ export function Wizard({ hasWorkspace, workspaceName, tools, initialStep, error 
             <div className="space-y-5">
               <div>
                 <h1 className="font-display text-3xl">You're all set</h1>
-                <p className="mt-2 text-sm text-muted-foreground">Try Notemaker on a real meeting. Pick one to start.</p>
+                <p className="mt-2 text-sm text-muted-foreground">Try MeetFlow on a real meeting. Pick one to start.</p>
               </div>
               <div className="grid gap-2">
                 {[

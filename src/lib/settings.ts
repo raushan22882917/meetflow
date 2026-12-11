@@ -35,7 +35,7 @@ export const workspaceSettingsSchema = z.object({
   notifyChannel: z.enum(["EMAIL", "SLACK", "TEAMS", "WHATSAPP", "DISCORD", "GCHAT", "TELEGRAM"]).default("EMAIL"),
   consentMessage: z
     .string()
-    .default("Notemaker Bot is recording and transcribing this meeting to capture action items."),
+    .default("MeetFlow Bot is recording and transcribing this meeting to capture action items."),
 });
 
 export type WorkspaceSettings = z.infer<typeof workspaceSettingsSchema>;

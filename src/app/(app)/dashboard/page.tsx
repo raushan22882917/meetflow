@@ -46,7 +46,7 @@ export default async function Dashboard() {
     { key: "cal", label: "Connect your calendar", desc: "Meetings with a video link show up and the bot joins them on time.", href: "/integrations", done: integ.some((i) => i.kind === "CALENDAR") },
     { key: "meeting", label: "Run your first meeting", desc: "Send the bot to a call, paste a transcript or upload a recording.", href: "/calendar?add=schedule", done: botMeetings > 0 },
     { key: "review", label: "Approve your first tasks", desc: "Review what the AI found. Nothing is sent anywhere until you approve.", href: "/review", done: approved > 0 },
-    { key: "tool", label: "Connect a project tool or chat app", desc: "Optional: Notion, Jira, Slack and more. Notemaker also has its own task board.", href: "/integrations", done: integ.some((i) => i.kind !== "CALENDAR") },
+    { key: "tool", label: "Connect a project tool or chat app", desc: "Optional: Notion, Jira, Slack and more. MeetFlow also has its own task board.", href: "/integrations", done: integ.some((i) => i.kind !== "CALENDAR") },
     { key: "team", label: "Invite a teammate", desc: "Owners get their tasks and reminders.", href: "/team", done: members > 1 || invites > 0 },
   ];
   const chartEmpty = created.length === 0 && done.length === 0;

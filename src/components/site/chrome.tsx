@@ -9,7 +9,7 @@ const LINKS: [string, string][] = [["/#features", "Features"], ["/connect", "Int
 export function SiteHeader() {
   return (
     <HeaderShell>
-      <Link href="/" aria-label="Notemaker home" className="rounded-lg px-1 py-1"><Logo size={24} /></Link>
+      <Link href="/" aria-label="MeetFlow home" className="rounded-lg px-1 py-1"><Logo size={24} /></Link>
       <NavLinks links={LINKS} />
       <div className="hidden items-center gap-1.5 md:flex">
         <Link href="/login" className="rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">Log in</Link>
@@ -48,7 +48,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-6 py-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} Notemaker. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} MeetFlow. All rights reserved.</p>
           <p>English · हिन्दी · Hinglish</p>
         </div>
       </div>

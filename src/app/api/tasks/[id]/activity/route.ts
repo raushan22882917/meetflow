@@ -11,6 +11,6 @@ export const GET = handler(async (_req: Request, { params }: { params: { id: str
   const logs = await db.auditLog.findMany({ where: { workspaceId: ctx.workspace.id, entity: "task", entityId: t.id }, orderBy: { createdAt: "desc" }, take: 100 });
   const actors = await db.user.findMany({ where: { id: { in: [...new Set(logs.map((l) => l.actorId).filter(Boolean) as string[])] } }, select: { id: true, name: true, email: true } });
   return {
-    activity: logs.map((l) => ({ id: l.id, action: l.action, meta: l.meta, createdAt: l.createdAt, actor: actors.find((a) => a.id === l.actorId)?.name ?? actors.find((a) => a.id === l.actorId)?.email ?? (l.actorId ? "Someone" : "Notemaker") })),
+    activity: logs.map((l) => ({ id: l.id, action: l.action, meta: l.meta, createdAt: l.createdAt, actor: actors.find((a) => a.id === l.actorId)?.name ?? actors.find((a) => a.id === l.actorId)?.email ?? (l.actorId ? "Someone" : "MeetFlow") })),
   };
 });

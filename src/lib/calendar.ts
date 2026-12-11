@@ -51,7 +51,7 @@ export const botAccountEmail = () => (process.env.BOT_ACCOUNT_EMAIL ?? "").trim(
 /** Add the bot's Google account as a guest (no emails sent), so Meet lets it in without the host admitting it. */
 export async function inviteBotToEvent(token: string, eventId: string, existing: Attendee[], f: typeof fetch = fetch, botEmail = botAccountEmail()) {
   const bot = botEmail;
-  const attendees = [...existing.map((a) => ({ email: a.email, ...(a.name ? { displayName: a.name } : {}) })), { email: bot, displayName: "Notemaker Bot" }];
+  const attendees = [...existing.map((a) => ({ email: a.email, ...(a.name ? { displayName: a.name } : {}) })), { email: bot, displayName: "MeetFlow Bot" }];
   await api(f, `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`, { method: "PATCH", token, json: { attendees } });
 }
 

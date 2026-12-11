@@ -18,7 +18,7 @@ const body = z.object({
   botReplyNotes: z.string().max(600).nullable().optional(),
 });
 
-/** Put a meeting on the calendar from inside Notemaker. With a video link and the bot on, the bot joins at the start time. */
+/** Put a meeting on the calendar from inside MeetFlow. With a video link and the bot on, the bot joins at the start time. */
 export const POST = handler(async (req: Request) => {
   const ctx = await apiCtx("MEMBER");
   const b = body.parse(await req.json());

@@ -1,15 +1,15 @@
 import { pageMeta } from "@/lib/seo";
 import { COMPANY, LegalPage, SUPPORT } from "@/components/site/legal";
 
-export const metadata = pageMeta({ title: "Terms of Service", description: "The terms for using Notemaker: your responsibilities for recording consent, AI output, billing, data ownership and cancellation.", path: "/terms" });
+export const metadata = pageMeta({ title: "Terms of Service", description: "The terms for using MeetFlow: your responsibilities for recording consent, AI output, billing, data ownership and cancellation.", path: "/terms" });
 
 export default function Terms() {
   const c = COMPANY();
   return (
     <LegalPage title="Terms of Service" updated="October 2026">
-      <p>These terms govern your use of Notemaker, provided by {c}. By creating an account you agree to them on behalf of yourself and your organization.</p>
+      <p>These terms govern your use of MeetFlow, provided by {c}. By creating an account you agree to them on behalf of yourself and your organization.</p>
       <h2>The service</h2>
-      <p>Notemaker extracts decisions and action items from meeting transcripts, syncs them to third-party tools and sends reminders. Features and limits depend on your plan (see Pricing).</p>
+      <p>MeetFlow extracts decisions and action items from meeting transcripts, syncs them to third-party tools and sends reminders. Features and limits depend on your plan (see Pricing).</p>
       <h2>Your responsibilities</h2>
       <ul>
         <li>Keep your credentials and API keys secret; you are responsible for activity under your workspace.</li>

@@ -31,7 +31,7 @@ export const POST = handler(async (req: Request) => {
     const r = await paypalApi<{ id: string; links: { rel: string; href: string }[] }>("/v1/billing/subscriptions", {
       json: {
         plan_id: planId, custom_id: encodeCustom(ctx.workspace.id, plan, interval),
-        application_context: { brand_name: "Notemaker", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: `${process.env.APP_URL}/billing?success=1`, cancel_url: `${process.env.APP_URL}/billing` },
+        application_context: { brand_name: "MeetFlow", user_action: "SUBSCRIBE_NOW", shipping_preference: "NO_SHIPPING", return_url: `${process.env.APP_URL}/billing?success=1`, cancel_url: `${process.env.APP_URL}/billing` },
       },
     });
     const url = r.links.find((l) => l.rel === "approve")?.href;

@@ -3,7 +3,7 @@ import { api, env } from "../http";
 import type { PMAdapter, AdapterCtx, PmStatus } from "../types";
 
 const B = "https://api.github.com";
-const H = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "Notemaker" };
+const H = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "MeetFlow" };
 const LABEL = { HIGH: "priority: high", MEDIUM: "priority: medium", LOW: "priority: low" } as const;
 const IN_PROGRESS = "in progress";
 

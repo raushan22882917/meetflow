@@ -13,6 +13,6 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
     where: { ownerId: user.id, due: { not: null }, OR: [{ status: { in: ["TODO", "IN_PROGRESS"] } }, { status: "DONE", completedAt: { gte: new Date(Date.now() - 14 * 86400_000) } }] },
     include: { workspace: { select: { name: true } } }, orderBy: { due: "asc" }, take: 500,
   });
-  const body = buildIcs(tasks.map((t) => ({ id: t.id, title: t.title, description: t.description, due: t.due!, priority: t.priority, status: t.status, workspaceName: t.workspace.name })), "Notemaker tasks");
+  const body = buildIcs(tasks.map((t) => ({ id: t.id, title: t.title, description: t.description, due: t.due!, priority: t.priority, status: t.status, workspaceName: t.workspace.name })), "MeetFlow tasks");
   return new Response(body, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="notemaker.ics"', "cache-control": "private, max-age=300" } });
 }

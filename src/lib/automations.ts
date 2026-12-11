@@ -59,7 +59,7 @@ async function runAction(a: Action, workspaceId: string, vars: Vars, who: { orga
       if (a.type === "inbox") await notifyUser({ workspaceId, userId, type: "system", text: render(a.text, vars), href: link, email: false });
       else {
         const u = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-        if (u?.email) await sendEmail(u.email, render(a.subject, vars), `<p style="white-space:pre-line">${render(a.body, vars).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)}</p><p><a href="${abs(link)}">Open in Notemaker</a></p>`);
+        if (u?.email) await sendEmail(u.email, render(a.subject, vars), `<p style="white-space:pre-line">${render(a.body, vars).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)}</p><p><a href="${abs(link)}">Open in MeetFlow</a></p>`);
       }
     }
     return `${a.type} to ${ids.length}`;

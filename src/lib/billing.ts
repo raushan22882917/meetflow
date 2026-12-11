@@ -86,7 +86,7 @@ export async function planExpirySweep(now = new Date()) {
     const admins = await db.membership.findMany({ where: { workspaceId: s.workspaceId, role: "ADMIN" }, select: { userId: true } });
     if (end <= now) {
       await applyPlan(s.workspaceId, "FREE", { provider: "paypal", subscriptionId: s.subscriptionId ?? undefined, status: "expired" });
-      for (const a of admins) await notifyUser({ workspaceId: s.workspaceId, userId: a.userId, type: "system", text: "Your Notemaker plan has ended and the workspace is on the Free plan. Renew on the Billing page to get your limits back. Nothing was deleted.", href: "/billing" }).catch(() => {});
+      for (const a of admins) await notifyUser({ workspaceId: s.workspaceId, userId: a.userId, type: "system", text: "Your MeetFlow plan has ended and the workspace is on the Free plan. Renew on the Billing page to get your limits back. Nothing was deleted.", href: "/billing" }).catch(() => {});
       expired++;
     } else if (end.getTime() - now.getTime() < 3 * 86400_000) {
       const already = await db.auditLog.count({ where: { workspaceId: s.workspaceId, action: "billing.expiry_reminder", createdAt: { gte: new Date(now.getTime() - 4 * 86400_000) } } });

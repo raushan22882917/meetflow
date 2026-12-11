@@ -10,7 +10,7 @@ export function isQuestion(raw: string): boolean {
   const t = raw.trim();
   if (t.length < 6 || t.length > 500) return false;
   if (/[?？]\s*$/.test(t) || /[?？]/.test(t)) return true;
-  if (/(^|\s)@?notemaker(\s+bot)?\b/i.test(t) && t.split(/\s+/).length >= 3) return true;
+  if (/(^|\s)@?(?:meetflow|notemaker)(\s+bot)?\b/i.test(t) && t.split(/\s+/).length >= 3) return true;
   if (/(क्या|कैसे|कब|कहाँ|कहां|क्यों|कौन|कितना|कितने|कितनी)/.test(t)) return true;
   return t.split(/\s+/).length >= 3 && WH.test(t);
 }
@@ -27,7 +27,7 @@ export class ChatAnswerer {
   private queue: { key: string; sender: string; text: string }[] = [];
   count = 0;
   constructor(private platform: Platform, private page: Page, private meetingId: string, consent: string, private log: (...a: unknown[]) => void) {
-    this.mine = [norm(consent).slice(0, 40), "notemaker bot"];
+    this.mine = [norm(consent).slice(0, 40), "meetflow bot", "notemaker bot"];
   }
 
   private isMine(text: string) {

@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { pageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = pageMeta({ title: "Status", description: "Live status of the Notemaker app, meeting bot, AI and email.", path: "/status" });
+export const metadata = pageMeta({ title: "Status", description: "Live status of the MeetFlow app, meeting bot, AI and email.", path: "/status" });
 
 async function check<T>(f: () => Promise<T>): Promise<boolean> {
   try { await f(); return true; } catch { return false; }
