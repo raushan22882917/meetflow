@@ -207,7 +207,7 @@ export function matchRule(r: Row, rule: Rule, props: PropDef[], ctx: Ctx): boole
   const p = props.find((x) => x.id === rule.prop);
   if (!p) return true;
   const kind = kindOf(p);
-  let v = getValue(r, p, ctx);
+  const v = getValue(r, p, ctx);
   if (rule.cond === "is_empty") return kind === "checkbox" ? !v : isEmpty(v);
   if (rule.cond === "is_not_empty") return kind === "checkbox" ? !!v : !isEmpty(v);
   let want = rule.value;
