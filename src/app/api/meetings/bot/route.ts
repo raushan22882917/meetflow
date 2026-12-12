@@ -21,7 +21,7 @@ export const POST = handler(async (req: Request) => {
   const id = crypto.randomUUID();
   const { botId, botProvider } = await startBot({ meetingId: id, meetingUrl: b.meetingUrl, workspaceId: ctx.workspace.id });
   // Recall starts immediately (RECORDING); a self-hosted worker picks the job up within seconds (SCHEDULED → RECORDING).
-  const m = await db.meeting.create({ data: { id, workspaceId: ctx.workspace.id, organizerId: ctx.user.id, title: b.title, source: "BOT", status: botProvider === "self" ? "SCHEDULED" : "RECORDING", meetingUrl: b.meetingUrl, botId, botProvider, botEnabled: true } });
+  const m = await db.meeting.create({ data: { id, workspaceId: ctx.workspace.id, organizerId: ctx.user.id, title: b.title, source: "BOT", status: botProvider === "self" ? "SCHEDULED" : "RECORDING", meetingUrl: b.meetingUrl, botId, botProvider, botEnabled: true, botReply: "files" } });
   await audit(ctx.workspace.id, ctx.user.id, "bot.dispatched", "meeting", m.id);
   return { id: m.id };
 });
