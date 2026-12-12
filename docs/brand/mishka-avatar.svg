@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4F46E5"/><stop offset="1" stop-color="#0EA5A4"/>
+    </linearGradient>
+    <linearGradient id="hi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="512" fill="url(#hi)"/>
+  <g transform="translate(-60 20)">
+  <path d="M232 300a96 96 0 0 1 96-96h368a96 96 0 0 1 96 96v248a96 96 0 0 1-96 96H500l-132 112c-14 12-36 2-36-16V644h-4a96 96 0 0 1-96-96z" fill="#fff"/>
+  <!-- M monogram -->
+  <path d="M352 560V344h44l116 140 116-140h44v216h-52V440l-108 128-108-128v120z" fill="#3B3FD8"/>
+  </g>
+  <g transform="translate(-6 20)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" opacity=".92">
+    <path d="M796 440q38 36 0 72"/>
+    <path d="M858 396q74 80 0 160" opacity=".7"/>
+  </g>
+</svg>

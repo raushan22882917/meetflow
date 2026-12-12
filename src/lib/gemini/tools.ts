@@ -21,6 +21,8 @@ import { audit } from "../audit";
 import { hasRole, HttpError } from "../rbac";
 import { confirmGate, recordUndoable, lastUndoable, markUndone, describeUndo, argsHash, type UndoStep } from "./safety";
 import { evaluateMeetingPolicy } from "./policy";
+import { repurposeMeeting, isAudience, isChannel, isLanguage, AUDIENCES, CHANNELS, LANGUAGES } from "../repurpose";
+import { LEDGER_KINDS, describeLedger, ledgerPolicyReasons, normalizeLedger, sameEntry, type LedgerEntry } from "./ledger";
 import { approverIds, getApproval, markApprovalUsed, requestApproval } from "./approvals";
 import type { Plan, Role } from "@prisma/client";
 
@@ -37,6 +39,7 @@ export const GEMINI_LIVE_SYSTEM_INSTRUCTION = `You are MeetFlow, a real-time voi
 You speak concisely, naturally, and directly (1-3 short sentences per turn unless reading back details).
 Always use your tools to look up real meetings, tasks, knowledge docs, and Google Calendar availability—never guess or fabricate.
 CRITICAL SAFETY RULE: Before executing any mutating action (create_meeting, reschedule_meeting, cancel_meeting, create_tasks, create_meeting_bot, send_notification, undo_last_action), first call the tool WITHOUT confirmed. It returns a summary and a confirmationToken. Read the summary aloud and ask for verbal confirmation. Only after the user clearly says yes, call the tool again with the same arguments plus confirmed=true and that confirmationToken. If the user corrects any detail, start over with a fresh call. The server rejects any write that lacks a valid token. If the user says "undo", "take that back" or "cancel that", call undo_last_action.
+VOICE LEDGER: when the user dictates a business record (a delivery, sale, payment, expense, field visit, claim or compliance check) call log_ledger_entry. Fill heardConfidence honestly: "low" if the audio was noisy, you guessed a name or number, or you are unsure of an amount; never guess a number. Read the summary back and wait for a yes. If the user corrects anything mid-sentence or after the read-back, use the corrected value and start over with a fresh call. Use ledger_summary to answer questions about totals and recent entries.
 EXCEPTIONS: If a tool returns an "exception" (unclear attendee, past time, duplicate, conflict), do not retry the same call. Tell the user what is wrong in one sentence and offer the suggested alternatives or ask for the missing detail. If a tool returns needsApproval, tell the user a second person must approve (give the reasons), do not ask them to confirm yet, and when they come back call check_approval_status. Once it is approved, call the original tool again with the same arguments plus approvalId.`;
 
 export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
@@ -212,7 +215,7 @@ export const GEMINI_TOOL_DECLARATIONS: FunctionDeclaration[] = [
 ];
 
 for (const d of GEMINI_TOOL_DECLARATIONS) {
-  if (d.name === "create_meeting" || d.name === "reschedule_meeting") {
+  if (d.name === "create_meeting" || d.name === "reschedule_meeting" || d.name === "log_ledger_entry") {
     (d.parameters!.properties as Record<string, unknown>).approvalId = { type: Type.STRING, description: "The approvalId from an earlier needsApproval result, once it has been approved." };
   }
   if (d.name === "create_meeting") {
@@ -225,7 +228,49 @@ GEMINI_TOOL_DECLARATIONS.push({
   parameters: { type: Type.OBJECT, properties: { approvalId: { type: Type.STRING, description: "The approvalId from the needsApproval result" } }, required: ["approvalId"] },
 });
 
-const WRITE_TOOLS = new Set(["create_meeting", "create_meeting_bot", "reschedule_meeting", "cancel_meeting", "create_tasks", "send_notification"]);
+GEMINI_TOOL_DECLARATIONS.push({
+  name: "repurpose_meeting",
+  description: "Rewrite a processed meeting's notes for a different audience, language and channel (for example a Hinglish WhatsApp message for a customer, or a Tamil email for a client). Returns the text; it does not send anything. Read it aloud or offer to send it with send_notification.",
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      meetingId: { type: Type.STRING },
+      audience: { type: Type.STRING, description: `One of: ${Object.keys(AUDIENCES).join(", ")}` },
+      language: { type: Type.STRING, description: `One of: ${Object.keys(LANGUAGES).join(", ")}` },
+      channel: { type: Type.STRING, description: `One of: ${Object.keys(CHANNELS).join(", ")}` },
+    },
+    required: ["meetingId"],
+  },
+});
+GEMINI_TOOL_DECLARATIONS.push(
+  {
+    name: "log_ledger_entry",
+    description: "Record a spoken business transaction in the ledger: a delivery, sale, payment, expense, field visit, claim or compliance check. Needs confirmed=true plus the confirmationToken after the user hears the read-back. Entries over the limits need a second person's approval.",
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        kind: { type: Type.STRING, description: `One of: ${LEDGER_KINDS.join(", ")}` },
+        party: { type: Type.STRING, description: "Customer, supplier, worker or site the entry is about" },
+        item: { type: Type.STRING, description: "What was delivered, sold or checked (not needed for payments and expenses)" },
+        quantity: { type: Type.NUMBER, description: "How many" },
+        unit: { type: Type.STRING, description: "boxes, kg, litres, pieces ..." },
+        amountInr: { type: Type.NUMBER, description: "Amount in Indian rupees, if spoken" },
+        note: { type: Type.STRING, description: "Anything else worth keeping" },
+        heardConfidence: { type: Type.STRING, description: "high, medium or low: how sure you are you heard names and numbers correctly. Use low for noisy or unclear audio." },
+        allowDuplicate: { type: Type.BOOLEAN, description: "Only true if the user says they really want the same entry again" },
+        confirmed: { type: Type.BOOLEAN, description: "Must be true only after the user confirms" },
+      },
+      required: ["party"],
+    },
+  },
+  {
+    name: "ledger_summary",
+    description: "Totals and the most recent ledger entries, optionally for one party or kind, for today or the last N days.",
+    parameters: { type: Type.OBJECT, properties: { party: { type: Type.STRING }, kind: { type: Type.STRING }, days: { type: Type.NUMBER, description: "Look back this many days (default 1)" } } },
+  },
+);
+
+const WRITE_TOOLS = new Set(["log_ledger_entry", "create_meeting", "create_meeting_bot", "reschedule_meeting", "cancel_meeting", "create_tasks", "send_notification"]);
 for (const d of GEMINI_TOOL_DECLARATIONS) {
   if (WRITE_TOOLS.has(d.name!)) {
     (d.parameters!.properties as Record<string, unknown>).confirmationToken = { type: Type.STRING, description: "The confirmationToken returned by the first (unconfirmed) call. Required with confirmed=true." };
@@ -291,8 +336,8 @@ async function meetingException(ctx: ToolCtx, p: Plan2, args: Record<string, any
 }
 
 /** If the meeting breaks policy, return what to tell the user (and open an approval request). Null when it may go ahead. */
-async function approvalGate(ctx: ToolCtx, tool: string, args: Record<string, any>, p: Plan2, summary: string) {
-  const reasons = evaluateMeetingPolicy(p.start, p.dur);
+async function approvalGate(ctx: ToolCtx, tool: string, args: Record<string, any>, p: Plan2, summary: string, reasonsOverride?: string[]) {
+  const reasons = reasonsOverride ?? evaluateMeetingPolicy(p.start, p.dur);
   if (!reasons.length) return { gate: null as null, approvalId: null as string | null };
   const hash = argsHash(args);
   if (typeof args.approvalId === "string") {
@@ -603,6 +648,49 @@ async function runGeminiTool(ctx: ToolCtx, name: string, args: Record<string, an
       return { ok: true, approvalId: a.id, status: a.state, reasons: a.reasons, instruction: next[a.state] };
     }
 
+    case "repurpose_meeting": {
+      const audience = isAudience(args.audience) ? args.audience : "team";
+      const language = isLanguage(args.language) ? args.language : "english";
+      const channel = isChannel(args.channel) ? args.channel : "slack";
+      const out = await repurposeMeeting(ctx.workspaceId, String(args.meetingId), { audience, language, channel });
+      return { ok: true, ...out, instruction: "Read or show this text. Nothing has been sent. Offer to send it only if the user asks." };
+    }
+
+    case "log_ledger_entry": {
+      needWrite(ctx);
+      const { entry, missing } = normalizeLedger(args);
+      if (missing.length) return { ok: false, exception: "incomplete", detail: `Missing: ${missing.join("; ")}.`, instruction: "Ask the user for the missing detail in one short question. Do not guess it." };
+      if (String(args.heardConfidence ?? "").toLowerCase() === "low") {
+        return { ok: false, exception: "low_confidence", detail: "The audio was unclear, so names or numbers may be wrong.", instruction: `Say what you think you heard (${describeLedger(entry)}) and ask the user to repeat it clearly. Call again with heardConfidence medium or high once they have.` };
+      }
+      if (args.allowDuplicate !== true) {
+        const recent = await db.auditLog.findMany({ where: { workspaceId: ctx.workspaceId, action: "ledger.entry", createdAt: { gte: new Date(Date.now() - 15 * 60_000) } }, orderBy: { createdAt: "desc" }, take: 20 });
+        const dup = recent.find((r) => { const m = r.meta as any; return !m?.voided && sameEntry(m?.entry ?? {}, entry); });
+        if (dup) return { ok: false, exception: "duplicate", detail: "The same entry was recorded in the last 15 minutes.", instruction: "Tell the user it looks like a duplicate and ask if they really want it again. If yes, call again with allowDuplicate=true." };
+      }
+      const summary = describeLedger(entry);
+      const ap = await approvalGate(ctx, name, args, { start: new Date(), dur: 0, attendees: [], title: "" }, summary, ledgerPolicyReasons(entry));
+      if (ap.gate) return ap.gate;
+      const gate = await confirmGate(ctx, name, args, ap.approvalId ? `${summary} (Approved by a second person.)` : summary);
+      if (gate) return gate;
+      const row = await db.auditLog.create({ data: { workspaceId: ctx.workspaceId, actorId: ctx.userId, action: "ledger.entry", entity: "ledger", meta: { entry, via: "voice", confidence: String(args.heardConfidence ?? "high") } as never } });
+      await recordUndoable(ctx, name, { kind: "void_ledger_entry", entryId: row.id, summary });
+      if (ap.approvalId) await markApprovalUsed(ctx.workspaceId, ap.approvalId, ctx.userId);
+      return { ok: true, entryId: row.id, recorded: summary, instruction: "Confirm to the user by voice in one short sentence what was recorded. Mention they can say undo." };
+    }
+
+    case "ledger_summary": {
+      const days = Math.min(Math.max(Number(args.days) || 1, 1), 90);
+      const rows = await db.auditLog.findMany({ where: { workspaceId: ctx.workspaceId, action: "ledger.entry", createdAt: { gte: new Date(Date.now() - days * 86_400_000) } }, orderBy: { createdAt: "desc" }, take: 300 });
+      let list = rows.map((r) => ({ id: r.id, at: r.createdAt.toISOString(), ...((r.meta as any)?.entry as LedgerEntry), voided: !!(r.meta as any)?.voided })).filter((e) => !e.voided);
+      if (args.party) list = list.filter((e) => e.party.toLowerCase().includes(String(args.party).toLowerCase()));
+      if (args.kind) list = list.filter((e) => e.kind === String(args.kind));
+      const totalAmount = list.reduce((a, e) => a + (e.amountInr ?? 0), 0);
+      const byKind: Record<string, { entries: number; quantity: number; amountInr: number }> = {};
+      for (const e of list) { const k = (byKind[e.kind] ??= { entries: 0, quantity: 0, amountInr: 0 }); k.entries++; k.quantity += e.quantity ?? 0; k.amountInr += e.amountInr ?? 0; }
+      return { ok: true, days, count: list.length, totalAmountInr: totalAmount, byKind, recent: list.slice(0, 8).map((e) => describeLedger(e)) };
+    }
+
     case "undo_last_action": {
       needWrite(ctx);
       const last = await lastUndoable(ctx);
@@ -649,6 +737,11 @@ async function runUndo(ctx: ToolCtx, step: UndoStep) {
           botEnabled: false, attendees: snap.attendees ?? [],
         },
       });
+      return;
+    }
+    case "void_ledger_entry": {
+      const row = await db.auditLog.findFirst({ where: { id: step.entryId, workspaceId: ctx.workspaceId, action: "ledger.entry" } });
+      if (row) await db.auditLog.update({ where: { id: row.id }, data: { meta: { ...(row.meta as object), voided: true, voidedAt: new Date().toISOString() } as never } });
       return;
     }
     case "delete_created_tasks": {

@@ -20,6 +20,7 @@ import { parseSettings } from "@/lib/settings";
 import { CommentsPanel } from "./comments-panel";
 import { NotesPanel } from "./notes-panel";
 import { RecapActions } from "./recap-actions";
+import { RepurposePanel } from "./repurpose-panel";
 import { TemplatePicker } from "./template-picker";
 import { TranscriptPanel } from "./transcript-panel";
 import { normalizeChapters } from "@/lib/chapters";
@@ -85,10 +86,11 @@ export default async function MeetingPage(
         : <p className="mb-4 rounded-md border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">Something went wrong: {m.error}</p>)}
       {botAnswers.length > 0 && (
         <details className="mb-4 rounded-md border border-border bg-muted/20 p-3 text-sm">
-          <summary className="cursor-pointer font-medium">The bot answered {botAnswers.length} question{botAnswers.length === 1 ? "" : "s"} in the chat</summary>
-          <ul className="mt-3 space-y-3">{botAnswers.map((a) => { const x = a.meta as { question?: string; answer?: string; asker?: string | null }; return <li key={a.id}><div className="text-muted-foreground">{x.asker ? `${x.asker}: ` : ""}{x.question}</div><div>{x.answer}</div></li>; })}</ul>
+          <summary className="cursor-pointer font-medium">The bot answered {botAnswers.length} question{botAnswers.length === 1 ? "" : "s"} (chat and spoken)</summary>
+          <ul className="mt-3 space-y-3">{botAnswers.map((a) => { const x = a.meta as { question?: string; answer?: string; asker?: string | null; via?: string }; return <li key={a.id}><div className="text-muted-foreground">{x.via === "voice" ? "Spoken" : "Chat"} · {x.asker ? `${x.asker}: ` : ""}{x.question}</div><div>{x.answer}</div></li>; })}</ul>
         </details>
       )}
+      {(m.status === "DONE" || m.status === "REVIEW") && (m.summary || m.executiveSummary) && <div className="mb-4"><RepurposePanel meetingId={m.id} /></div>}
       <MeetingMeta m={m} />
       <MeetingTabs
         initial={searchParams.q || searchParams.t ? "transcript" : "quick"}

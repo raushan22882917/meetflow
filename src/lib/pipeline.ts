@@ -1,3 +1,4 @@
+import { rememberMeeting } from "./knowledge";
 import { db } from "./db";
 import { loadSegments } from "./meetings";
 import { createHash } from "crypto";
@@ -60,6 +61,7 @@ export async function processMeeting(meetingId: string) {
     await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "meeting.processed", meetingId });
     for (const taskId of approvedIds) await dispatch("webhook/emit", { workspaceId: meeting.workspaceId, event: "task.created", taskId });
     await audit(meeting.workspaceId, null, "meeting.processed", "meeting", meetingId, { tasks: tasks.length });
+    await rememberMeeting(meetingId).catch((e) => console.warn("[knowledge] could not save meeting notes:", (e as Error).message));
     await runAutomations(meeting.workspaceId, "meeting.processed", { meetingId }).catch((e) => console.warn("[automations]", e.message));
   } catch (e) {
     await db.meeting.update({ where: { id: meetingId }, data: { status: "FAILED", error: String((e as Error).message).slice(0, 500) } });

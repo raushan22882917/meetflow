@@ -165,7 +165,16 @@ export async function answerFromKnowledge(workspaceId: string, meetingTitle: str
   const mode = opts.mode ?? "files";
   const notes = opts.notes?.trim() ? `\n\nThe host's instructions for this meeting (follow them): ${opts.notes.trim().slice(0, 600)}` : "";
   const chunks = await chunksFor(workspaceId);
-  const top = chunks.length ? rank(chunks, question, 4) : [];
+  let top: { doc: string; text: string; score: number }[] = chunks.length ? rank(chunks, question, 4) : [];
+  // Keyword scoring is weak on a tiny knowledge base (every word looks common), so: with only a few excerpts hand them all to the model
+  // (it answers NO_ANSWER when they do not cover the question), and otherwise fall back to meaning-based search.
+  if (!(top.length && top[0].score >= 1.5) && chunks.length) {
+    if (chunks.length <= 6) top = chunks.map((c) => ({ ...c, score: 2 }));
+    else {
+      const sem = await searchKnowledgeSemantic(workspaceId, question, 4).catch(() => []);
+      if (sem.length && sem[0].score >= 4.5) top = sem;
+    }
+  }
   if (top.length && top[0].score >= 1.5) {
     const context = top.map((c, i) => `[${i + 1}] (${c.doc})\n${c.text}`).join("\n\n");
     const r = await chatComplete([{ role: "system", content: SYSTEM + notes }, { role: "user", content: `Meeting: ${meetingTitle}\n\nExcerpts:\n${context}\n\nQuestion: ${question.slice(0, 500)}` }], 300).catch(() => null);
@@ -179,4 +188,34 @@ export async function answerFromKnowledge(workspaceId: string, meetingTitle: str
   const g = await chatComplete([{ role: "system", content: GENERAL + notes }, { role: "user", content: `Meeting: ${meetingTitle}\n\nQuestion: ${question.slice(0, 500)}` }], 200).catch(() => null);
   const text = g ? clean1(g.text) : "";
   return text && !/NO_ANSWER/i.test(text) ? { text, source: "" } : null;
+}
+
+/** Saves a processed meeting's notes into the knowledge base so the bot can answer from past meetings. Safe to call again (it updates the same entry). */
+export async function rememberMeeting(meetingId: string): Promise<void> {
+  const m = await db.meeting.findUnique({ where: { id: meetingId }, include: { decisions: true, tasks: true } });
+  if (!m || !m.summary) return;
+  const when = (m.scheduledAt ?? m.startedAt ?? m.createdAt).toISOString().slice(0, 10);
+  const list = (title: string, rows: string[]) => (rows.length ? `\n${title}:\n${rows.map((r) => `- ${r}`).join("\n")}` : "");
+  const arr = (v: unknown) => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))) : []);
+  const text = [
+    `Meeting notes: ${m.title} (${when})`,
+    `Summary: ${m.summary}`,
+    list("Key points", arr(m.keyPoints)),
+    list("Decisions", m.decisions.map((d) => d.text)),
+    list("Action items", m.tasks.map((t) => `${t.title}${t.ownerName ? ` (owner: ${t.ownerName})` : ""}${t.due ? ` due ${t.due.toISOString().slice(0, 10)}` : ""}`)),
+    list("Open questions", arr(m.openQuestions)),
+  ].join("\n");
+  await addDoc(m.workspaceId, null, `Meeting notes - ${m.title} (${when}).txt`, Buffer.from(text, "utf8"), { source: "meeting", externalId: `meeting:${m.id}` });
+}
+
+/** The workspace's shared files and meeting notes as plain text for the live voice bot's instructions, newest first, cut to `maxChars`. */
+export async function knowledgeContext(workspaceId: string, maxChars = 9000): Promise<string> {
+  const docs = await db.knowledgeDoc.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" }, select: { name: true, text: true } });
+  let out = "";
+  for (const d of docs) {
+    const block = `## ${d.name}\n${decrypt(d.text).trim()}\n\n`;
+    if (out.length + block.length > maxChars) { out += block.slice(0, Math.max(0, maxChars - out.length)); break; }
+    out += block;
+  }
+  return out.trim();
 }

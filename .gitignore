@@ -9,3 +9,6 @@ worker/node_modules
 .claude/
 .railway/
 tmp/
+
+# private test evidence (screenshots show real account emails)
+docs/hackathon-proof/

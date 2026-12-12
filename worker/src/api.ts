@@ -10,7 +10,7 @@ export async function claim(): Promise<Job | null> {
   return (await r.json()).job;
 }
 
-export async function complete(meetingId: string, body: { segments?: Segment[]; error?: string }) {
+export async function complete(meetingId: string, body: { segments?: Segment[]; error?: string; exchanges?: { question: string; answer: string; asker: string | null; via: string }[] }) {
   for (let i = 0; i < 4; i++) {
     const r = await fetch(`${base()}/api/worker/complete`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, ...body }) });
     if (r.ok) return;
@@ -52,10 +52,34 @@ export async function answerQuestion(meetingId: string, question: string, asker:
 /** Ask the app to turn a line into speech (16-bit mono PCM, base64). null = not available. Never throws. */
 export async function speak(meetingId: string, text: string): Promise<{ audioB64: string; rate: number } | null> {
   try {
-    const r = await fetch(`${base()}/api/worker/speak`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, text }) });
+    const r = await fetch(`${base()}/api/worker/speak`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, text }), signal: AbortSignal.timeout(110_000) });
     if (!r.ok) return null;
     const j = await r.json();
     return j?.audioB64 ? { audioB64: String(j.audioB64), rate: Number(j.rate) || 24000 } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Send a short audio clip (WAV, base64) for transcription. The app answers only when the bot is addressed by name. Never throws. */
+export async function hear(meetingId: string, audioB64: string, prev: string): Promise<{ heard: string; answer: string | null } | null> {
+  try {
+    const r = await fetch(`${base()}/api/worker/hear`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, audioB64, prev }), signal: AbortSignal.timeout(110_000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return { heard: String(j.heard ?? ""), answer: j.answer ? String(j.answer) : null };
+  } catch {
+    return null;
+  }
+}
+
+/** Ask the app for a live voice session (relay ticket, instructions with the workspace notes, tools). null = not available. Never throws. */
+export async function live(meetingId: string): Promise<{ url: string; instruction: string; tools: unknown[] } | null> {
+  try {
+    const r = await fetch(`${base()}/api/worker/live`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId }), signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j?.url ? { url: String(j.url), instruction: String(j.instruction ?? ""), tools: Array.isArray(j.tools) ? j.tools : [] } : null;
   } catch {
     return null;
   }

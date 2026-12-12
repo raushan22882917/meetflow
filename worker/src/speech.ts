@@ -20,6 +20,19 @@ const INIT = `(() => {
     }
     return orig(c);
   };
+  let nextT = 0; const live = new Set();
+  window.__botEnqueue = (b64, rate) => {
+    ensure(); if (ctx.state !== 'running') ctx.resume();
+    const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const v = (bin.charCodeAt(2 * i + 1) << 8) | bin.charCodeAt(2 * i); f[i] = (v > 32767 ? v - 65536 : v) / 32768; }
+    const buf = ctx.createBuffer(1, n, rate); buf.copyToChannel(f, 0);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(dest);
+    const t = Math.max(ctx.currentTime + 0.03, nextT); src.start(t); nextT = t + buf.duration;
+    live.add(src); src.onended = () => live.delete(src);
+    return nextT - ctx.currentTime;
+  };
+  window.__botPending = () => (ctx ? Math.max(0, nextT - ctx.currentTime) : 0);
+  window.__botStop = () => { live.forEach((s) => { try { s.stop(); } catch (e) {} }); live.clear(); nextT = 0; };
   window.__botSpeak = async (b64, rate) => {
     ensure(); if (ctx.state !== 'running') await ctx.resume();
     const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
@@ -65,4 +78,23 @@ export async function sayInMeet(page: Page, meetingId: string, text: string, log
       await page.waitForTimeout(500);
     }
   }
+}
+
+/** Streaming playback for the live voice session: queue a chunk of 16-bit mono PCM; chunks play back to back. */
+export const enqueueSpeech = (page: Page, b64: string, rate: number) => page.evaluate(({ a, r }) => (window as any).__botEnqueue(a, r), { a: b64, r: rate });
+/** Seconds of queued speech still to play. */
+export const speechPending = (page: Page): Promise<number> => page.evaluate(() => (window as any).__botPending?.() ?? 0);
+/** Cuts off anything queued (someone interrupted). */
+export const stopSpeech = (page: Page) => page.evaluate(() => (window as any).__botStop?.());
+
+/** Mutes or unmutes the bot in Meet and waits (briefly) until the button shows the new state. */
+export async function setMic(page: Page, on: boolean): Promise<boolean> {
+  const want = page.locator(on ? MIC_OFF : MIC_ON).first();
+  if (await want.isVisible().catch(() => false)) return true;
+  await page.locator(on ? MIC_ON : MIC_OFF).first().click({ timeout: 2000 }).catch(() => {});
+  for (let i = 0; i < 12; i++) {
+    if (await want.isVisible().catch(() => false)) return true;
+    await page.waitForTimeout(60);
+  }
+  return false;
 }

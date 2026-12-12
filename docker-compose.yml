@@ -17,6 +17,10 @@ services:
       ACTIONFLOW_URL: ${ACTIONFLOW_URL:-http://host.docker.internal:3000}
       WORKER_SECRET: ${WORKER_SECRET}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      BOT_SPEAK: ${BOT_SPEAK:-}   # 1 = the bot speaks a notice and its answers aloud (Google Meet only)
+      BOT_LISTEN: ${BOT_LISTEN:-}   # 1 = the bot listens to the call and answers when addressed by name (needs BOT_SPEAK=1)
+      BOT_LIVE: ${BOT_LIVE:-}   # 1 = real-time voice: the bot streams the call to Gemini Live and answers about a second after being asked (needs BOT_SPEAK=1)
+      GOOGLE_STORAGE_STATE_B64: ${GOOGLE_STORAGE_STATE_B64:-}
 
 volumes:
   pgdata: {}

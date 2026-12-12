@@ -133,7 +133,7 @@ async function admitted(page: Page, inMeeting: string[], fatalText: string[], ti
     const txt = (await page.locator("body").innerText().catch(() => "")).toLowerCase();
     for (const f of fatalText) if (txt.includes(f.toLowerCase())) throw new JoinError(`Join blocked: "${f}"`);
   }
-  throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “MeetFlow Bot”.");
+  throw new JoinError("Not admitted to the meeting (waiting room timed out). Ask the host to admit “Mishka”.");
 }
 
 /**
@@ -149,6 +149,16 @@ export async function muteMic(page: Page) {
   return page.locator('[aria-label*="Turn on microphone" i]').first().isVisible().catch(() => false);
 }
 
+/** Closes any pop-up dialog (Meet shows tips and notices that sit on top of the page and swallow clicks). Never throws. */
+export async function dismissDialogs(page: Page) {
+  for (let i = 0; i < 3; i++) {
+    const btn = page.locator('[role="dialog"] button, [role="alertdialog"] button').filter({ hasText: /^(got it|dismiss|close|ok|okay|continue|not now|no thanks|maybe later|skip|done)$/i }).first();
+    if (await btn.isVisible().catch(() => false)) { await btn.click({ timeout: 1500 }).catch(() => {}); await sleep(400); continue; }
+    if (await page.locator('[role="dialog"], [role="alertdialog"]').first().isVisible().catch(() => false)) { await page.keyboard.press("Escape").catch(() => {}); await sleep(400); continue; }
+    break;
+  }
+}
+
 /** Result of the last chat attempt, read by the job loop so the app can tell the host when the notice could not be posted. */
 export const chatResult: { posted: boolean; reason?: string } = { posted: false };
 
@@ -157,7 +167,7 @@ export const chatResult: { posted: boolean; reason?: string } = { posted: false 
  * blind click can also close a panel that is already open, so: wait for the UI to settle, check for the input first, and only
  * then (re)open the panel, retrying a few times (button click, then the Meet keyboard shortcut).
  */
-async function sendChat(page: Page, openBtn: string[], inputSel: string[], text: string, shortcut?: string, track = true): Promise<boolean> {
+async function sendChatNow(page: Page, openBtn: string[], inputSel: string[], text: string, shortcut?: string, track = true): Promise<boolean> {
   const INPUTS = [...inputSel, 'textarea[aria-label*="message" i]', 'textarea[placeholder*="message" i]', '[contenteditable="true"][aria-label*="message" i]'];
   try {
     await sleep(3000);
@@ -181,7 +191,8 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
       console.warn("[chat] input not found; consent notice not posted.", note ? `Page says: ${note}.` : "", "buttons=", JSON.stringify(labels), "inputs=", JSON.stringify(boxes));
       return false;
     }
-    await page.click(sel);
+    await dismissDialogs(page);
+    await page.click(sel, { timeout: 6000 }).catch(() => page.click(sel, { force: true, timeout: 6000 }));
     const lines = text.split("\n");
     for (let i = 0; i < lines.length; i++) {
       await page.keyboard.type(lines[i], { delay: 4 });
@@ -194,6 +205,14 @@ async function sendChat(page: Page, openBtn: string[], inputSel: string[], text:
     console.warn("[chat] failed:", (e as Error).message);
     return false;
   }
+}
+
+/** Messages are typed one at a time: two typed at once would interleave their letters into garbage. */
+let chatChain: Promise<unknown> = Promise.resolve();
+function sendChat(...a: Parameters<typeof sendChatNow>): Promise<boolean> {
+  const run = chatChain.then(() => sendChatNow(...a), () => sendChatNow(...a));
+  chatChain = run.catch(() => {});
+  return run;
 }
 
 /** Post a message in the meeting chat (used for answers). */
@@ -284,4 +303,15 @@ export async function peopleState(platform: Platform, page: Page): Promise<"othe
 export async function isAloneInCall(platform: Platform, page: Page): Promise<boolean> {
   if (isAlone(await participantCount(platform, page))) return true;
   return platform === "meet" ? meetAlone(page) : false;
+}
+
+/** Raises (or lowers) the bot's hand in Google Meet so people see it wants to speak. Returns true when the state changed. Never throws. */
+export async function setHand(page: Page, up: boolean): Promise<boolean> {
+  try {
+    await dismissDialogs(page);
+    const btn = page.locator(up ? 'button[aria-label*="Raise hand" i]' : 'button[aria-label*="Lower hand" i]').first();
+    if (!(await btn.isVisible().catch(() => false))) return false;
+    await btn.click({ timeout: 3000 });
+    return true;
+  } catch { return false; }
 }

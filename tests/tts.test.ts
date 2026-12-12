@@ -24,3 +24,12 @@ describe("tts", () => {
     await expect(synthesizeSpeech("hi", (async () => new Response(JSON.stringify({ candidates: [] }), { status: 200 })) as unknown as typeof fetch)).rejects.toThrow(/no audio/);
   });
 });
+
+import { pcmFromWav } from "../src/lib/tts";
+describe("pcmFromWav", () => {
+  it("drops the WAV header and keeps the samples", () => {
+    const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVEfmt "), Buffer.alloc(20), Buffer.from("data"), Buffer.from([4, 0, 0, 0]), Buffer.from([1, 2, 3, 4])]);
+    expect([...pcmFromWav(wav)]).toEqual([1, 2, 3, 4]);
+  });
+  it("leaves raw audio alone", () => { expect([...pcmFromWav(Buffer.from([9, 9]))]).toEqual([9, 9]); });
+});

@@ -116,7 +116,8 @@ export type UndoStep =
   | { kind: "delete_created_meeting"; meetingId: string; calendarEventId: string | null; title: string }
   | { kind: "restore_time"; meetingId: string; calendarEventId: string | null; title: string; prevStart: string; prevEnd: string }
   | { kind: "restore_meeting"; title: string; snapshot: Record<string, unknown>; start: string; end: string; attendees: string[] }
-  | { kind: "delete_created_tasks"; taskIds: string[]; titles: string[] };
+  | { kind: "delete_created_tasks"; taskIds: string[]; titles: string[] }
+  | { kind: "void_ledger_entry"; entryId: string; summary: string };
 
 export async function recordUndoable(ctx: GateCtx, tool: string, step: UndoStep) {
   // Written directly (not via audit()) because audit() swallows errors and a missing journal row means no undo.
@@ -149,6 +150,7 @@ export function describeUndo(step: UndoStep): string {
     case "delete_created_meeting": return `Remove the meeting "${step.title}" you just created, and its calendar invite.`;
     case "restore_time": return `Move "${step.title}" back to its original time.`;
     case "restore_meeting": return `Bring back the cancelled meeting "${step.title}" and re-send the calendar invite.`;
+    case "void_ledger_entry": return `Cancel the ledger entry just recorded. ${step.summary}`;
     case "delete_created_tasks": return `Delete the ${step.taskIds.length} task(s) just created: ${step.titles.map((t) => `"${t}"`).join("; ")}.`;
   }
 }

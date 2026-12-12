@@ -9,7 +9,8 @@ import { audit } from "@/lib/audit";
 
 export const maxDuration = 60;
 const seg = z.object({ speaker: z.string().min(1).max(80), text: z.string().min(1).max(20000), start: z.number().min(0), end: z.number().min(0) });
-const body = z.object({ meetingId: z.string(), segments: z.array(seg).max(20000).optional(), error: z.string().max(500).optional(), joined: z.boolean().optional() });
+const exchange = z.object({ question: z.string().max(400), answer: z.string().max(800), asker: z.string().max(80).nullable().optional(), via: z.string().max(10) });
+const body = z.object({ meetingId: z.string(), exchanges: z.array(exchange).max(40).optional(), segments: z.array(seg).max(20000).optional(), error: z.string().max(500).optional(), joined: z.boolean().optional() });
 
 /** Worker reports the finished recording's transcript (or a failure such as "never admitted"). */
 export const POST = handler(async (req: Request) => {
@@ -35,6 +36,8 @@ export const POST = handler(async (req: Request) => {
     return { ok: true };
   }
   await saveTranscript(m.id, b.segments);
+  // Spoken questions and answers (live voice) appear on the meeting page like the chat ones.
+  for (const x of b.exchanges ?? []) await audit(m.workspaceId, null, "bot.answered", "meeting", m.id, { question: x.question, answer: x.answer, asker: x.asker ?? null, via: x.via });
   await db.meeting.update({ where: { id: m.id }, data: { status: "PROCESSING", error: null, source: "BOT", durationSec: Math.round(b.segments.at(-1)!.end) } });
   await dispatch("meeting/process", { meetingId: m.id });
   await audit(m.workspaceId, null, "bot.completed", "meeting", m.id, { segments: b.segments.length });

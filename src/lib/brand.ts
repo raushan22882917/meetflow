@@ -15,7 +15,7 @@ export const BRAND = {
     `MeetFlow turns meetings into tracked tasks. AI extracts action items, owners and deadlines from Google Meet, Zoom and Teams meetings (English, Hindi, Hinglish), syncs them to ${pmNames().slice(0, 3).join(", ")} and more, and follows up until they're done.`,
   /** Search-result snippet: kept under 160 characters so it isn't cut off. */
   metaDescription: "AI meeting notes that turn Meet, Zoom and Teams calls into tasks with owners and due dates, synced to Jira, Asana or Notion, with reminders. Works in Hinglish.",
-  botName: "MeetFlow Bot (recording)",
+  botName: "Mishka (recording)",
   keywords: ["AI meeting notes", "meeting action items", "meeting follow-up", "Hinglish meeting transcription", "meeting to Jira", "AI notetaker", "task tracking from meetings", "decision log"],
 } as const;
 

@@ -1,12 +1,15 @@
 import { chromium } from "playwright-core";
 import { mkdir, rm, readdir, stat } from "node:fs/promises";
-import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
+import { claim, complete, reportNote, shouldStop, type Job, type Segment } from "./api.js";
 import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
 import { ChatAnswerer } from "./chatbot.js";
 import { installSpeech, sayInMeet, speechEnabled } from "./speech.js";
-import { chatResult, joinResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
+import { Listener } from "./listen.js";
+import { LiveBot } from "./live.js";
+import { chatResult, joinResult, postChat, setHand, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
+import { Convo, buildTranscript, shift } from "./convo.js";
 
 const POLL_MS = Number(process.env.POLL_SECONDS ?? 5) * 1000;
 const ADMIT_MS = Number(process.env.ADMIT_TIMEOUT_MINUTES ?? 10) * 60_000;
@@ -34,11 +37,16 @@ async function runJob(job: Job) {
     args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
   });
   let started = false;
+  let convo = new Convo();
+  let listener: Listener | null = null;
+  let liveBot: LiveBot | null = null;
   let nobodyCame = false;
   try {
     // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
     const state = job.googleState ?? (process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state, userAgent: process.env.BOT_USER_AGENT });
+    // tsx/esbuild wraps named functions in a __name() helper that does not exist inside the page: define it so page.evaluate scripts (chat reading) run.
+    await ctx.addInitScript("window.__name = window.__name || ((f) => f);");
     const canSpeak = speechEnabled() && platform === "meet"; // spoken replies work in Google Meet only
     if (canSpeak) await installSpeech(ctx);
     const page = await ctx.newPage();
@@ -50,10 +58,39 @@ async function runJob(job: Job) {
     }
     if (!chatResult.posted) await reportNote(job.meetingId, `The bot could not post its recording notice because ${chatResult.reason ?? "the chat was not available"}.`);
     rec.start();
+    convo = new Convo(); // the bot conversation shares the recording's clock
     quiet.start();
     started = true;
     log(`[${job.meetingId}] in meeting, recording`);
-    if (canSpeak) await sayInMeet(page, job.meetingId, "Hello, I am MeetFlow Bot. I am recording this meeting to take notes. Type at meetflow in the chat to ask me a question.", log);
+    if (canSpeak) await sayInMeet(page, job.meetingId, "Hello, I am Mishka, the MeetFlow notetaker. I am recording this meeting to take notes. Say Mishka, then your question, or type it in the chat.", log);
+
+    // Live listening (Meet + spoken replies on): hear people talk, and answer when someone says "MeetFlow, ...".
+    // Preferred: a continuous Gemini Live voice session (replies start about a second after the question). Falls back to clip-by-clip listening.
+    if (canSpeak && process.env.BOT_LIVE === "1") {
+      try {
+        liveBot = new LiveBot(page, job.meetingId, log, { chat: (t) => postChat(platform, page, t), hand: (up) => setHand(page, up) });
+        await liveBot.start();
+        log(`[${job.meetingId}] live voice on`);
+      } catch (e) { log(`[${job.meetingId}] live voice failed, using clip listening instead: ${(e as Error).message}`); await liveBot?.stop().catch(() => {}); liveBot = null; }
+    }
+    const listenOn = canSpeak && process.env.BOT_LISTEN === "1" && !liveBot;
+    const speakLine = async (t: string) => { if (listener) listener.muted = true; convo.line("Mishka", t); try { await sayInMeet(page, job.meetingId, t.slice(0, 400), log); } finally { await sleep(1500); if (listener) listener.muted = false; } };
+    listener = listenOn ? new Listener(`${DIR}/listen-${job.meetingId}`, job.meetingId, log, async (answer, _heard, kind) => {
+      if (kind === "asked") { // someone asked Mishka directly: answer at once, in chat and aloud
+        await postChat(platform, page, answer.slice(0, 600)).catch(() => false);
+        await speakLine(answer);
+        return;
+      }
+      // People are stuck and nobody asked: raise a hand and ask first, speak only if someone says yes.
+      await setHand(page, true);
+      await postChat(platform, page, "Mishka: it sounds like you are stuck on that. I have an answer from the shared notes. May I speak? Say yes or go ahead.").catch(() => false);
+      log(`[${job.meetingId}] hand raised, asking permission to speak`);
+      const reply = await listener!.waitForReply(Number(process.env.BOT_PERMISSION_SECONDS ?? 15) * 1000);
+      await setHand(page, false);
+      if (reply === "yes") { log(`[${job.meetingId}] permission given, speaking`); await postChat(platform, page, answer.slice(0, 600)).catch(() => false); await speakLine(answer); }
+      else { log(`[${job.meetingId}] permission ${reply}, answer posted in chat only`); await postChat(platform, page, `${answer.slice(0, 560)} (posted here since nobody said to speak)`).catch(() => false); }
+    }) : null;
+    if (listener) { await listener.start(); log(`[${job.meetingId}] listening for spoken questions`); }
 
     const deadline = Date.now() + job.maxMinutes * 60_000;
     // The bot may arrive before anyone else (people are busy, or it was invited and let in automatically). It keeps waiting for them,
@@ -61,7 +98,7 @@ async function runJob(job: Job) {
     const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
     const joinedAt = Date.now();
     // Always watching the chat: the host can switch replies on or off from the meeting page at any time, and the app decides per question.
-    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log, canSpeak ? (a) => sayInMeet(page, job.meetingId, a.slice(0, 400), log).then(() => {}) : undefined);
+    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log, canSpeak ? (a) => speakLine(a) : undefined, (q, a, who) => { convo.line(`${who} (chat)`, q); convo.line("Mishka (chat)", a); });
     let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = humanLetBotIn(joinResult.admittedAfterMs), reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);
@@ -82,9 +119,13 @@ async function runJob(job: Job) {
       if (why === "nobody-joined") { reason = "nobody joined"; nobodyCame = true; break; }
       if (Date.now() - lastPing > 10_000) { lastPing = Date.now(); if (await shouldStop(job.meetingId)) { reason = "stop requested"; break; } }
     }
+    await listener?.stop();
+    await liveBot?.stop();
     log(`[${job.meetingId}] leaving: ${reason}`);
     await leave(page, platform);
   } catch (e) {
+    await listener?.stop();
+    await liveBot?.stop().catch(() => {});
     quiet.stop();
     await rec.stop();
     await browser.close().catch(() => {});
@@ -98,11 +139,23 @@ async function runJob(job: Job) {
   await rec.stop();
   await browser.close().catch(() => {});
   let keep = false;
+  let segments: Segment[] = [];
   try {
     if (nobodyCame) { await complete(job.meetingId, { error: `Nobody joined during the ${Math.round((job.waitMinutes ?? 20))} minutes the bot waited, so nothing was recorded.` }); return; }
-    const segments = started ? await transcribe(file) : [];
-    log(`[${job.meetingId}] transcribed ${segments.length} segments`);
-    await complete(job.meetingId, segments.length ? { segments } : { error: "The bot recorded no speech." });
+    let recorded: Segment[] = [];
+    let transcribeError: Error | null = null;
+    try { recorded = started ? await transcribe(file) : []; }
+    catch (e) { transcribeError = e as Error; } // e.g. no Sarvam key: live listening becomes the record of what people said
+    // What people said live (used when the recording could not be transcribed), shifted onto the recording clock.
+    const liveSpeech = shift(listener?.segments.length ? listener.segments : (liveBot?.segments ?? []).filter((x) => x.speaker !== "Mishka"), listener?.segments.length ? listener.t0 : liveBot?.t0 ?? convo.t0, convo.t0);
+    // The bot's side: what it said aloud in live mode, plus the chat conversation and anything it spoke in the other modes.
+    const botSpoken = shift((liveBot?.segments ?? []).filter((x) => x.speaker === "Mishka"), liveBot?.t0 ?? convo.t0, convo.t0);
+    segments = buildTranscript({ recorded, liveSpeech: recorded.length ? [] : liveSpeech, botSpoken, chat: convo.lines });
+    if (transcribeError) log(`[${job.meetingId}] ${recorded.length ? "" : "using the live transcript"}: ${transcribeError.message}`);
+    if (!recorded.length && !liveSpeech.length && !segments.length && transcribeError) throw transcribeError;
+    log(`[${job.meetingId}] transcript: ${recorded.length} recorded, ${liveSpeech.length} live, ${botSpoken.length} bot spoken, ${convo.lines.length} chat lines, ${segments.length} total`);
+    const exchanges = liveBot?.exchanges ?? [];
+    await complete(job.meetingId, segments.length ? { segments, exchanges } : { error: "The bot recorded no speech." });
   } catch (e) {
     // Don't throw the recording away: keep it on the worker volume so it can be transcribed again by hand.
     keep = true;
