@@ -31,3 +31,12 @@ describe("nameLikeLoose (short real-voice calls)", () => {
     for (const t of ["kiska board hai yaar", "uska board ka naam kya hai", "what is the price of the plan today", "must we do this now please"]) expect(nameLikeLoose(t)).toBe(false);
   });
 });
+
+import { echoOf } from "../worker/src/name";
+describe("echoOf", () => {
+  it("recognises the bot's own words coming back", () => {
+    expect(echoOf("the pro plan costs 999 rupees", "The Pro plan costs 999 rupees per month.")).toBe(true);
+    expect(echoOf("Mishka how much is the team plan", "The Pro plan costs 999 rupees per month.")).toBe(false);
+    expect(echoOf("yes", "yes it is")).toBe(false);
+  });
+});

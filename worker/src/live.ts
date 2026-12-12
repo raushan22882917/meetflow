@@ -3,7 +3,7 @@ import WebSocket from "ws";
 import type { Page } from "playwright-core";
 import { live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
-import { looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
+import { echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
 /**
@@ -15,6 +15,8 @@ import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
  */
 const SOURCE = process.env.PULSE_SOURCE ?? "af_sink.monitor";
 const HOLD_MS = 6000;
+/** Replies that carry no information ("Yes?", "I apologize for the delay", "Could you clarify"): spoken to nobody in particular, so they are not kept or posted. */
+const FILLER = /^(yes\??|yeah|sure|okay|ok|i apologi[sz]e|i'?m sorry|sorry|could you (please )?(clarify|repeat)|i am not designed|is there anything else|how can i help)/i;
 /** BOT_WAKE_MODE=open: answer any spoken question in the call, no name needed (for small calls where the bot is part of the conversation). */
 const OPEN = (process.env.BOT_WAKE_MODE ?? "name") === "open";
 const CONVERSATION_MS = Number(process.env.BOT_CONVERSATION_SECONDS ?? 15) * 1000;
@@ -26,6 +28,9 @@ export class LiveBot {
   readonly segments: Segment[] = [];
   /** Spoken question and answer pairs, so the meeting page can list them. */
   readonly exchanges: { question: string; answer: string; asker: string | null; via: "voice" }[] = [];
+  private chatQ: Promise<void> = Promise.resolve();
+  private lastSaid = "";
+  private lastSaidAt = 0;
   private ws: WebSocket | null = null;
   private ff: ChildProcess | null = null;
   private ready = false;
@@ -143,13 +148,15 @@ export class LiveBot {
 
   /** The bot has spoken a whole answer: keep it in the transcript, the chat and the question list. */
   private finishTurn(text: string) {
+    if (text && FILLER.test(text.trim())) { this.log(`[${this.meetingId}] filler reply, not posted: ${text.slice(0, 60)}`); this.coolUntil = Date.now() + 5000; this.spoke = false; this.sinceTurn = ""; return; }
     if (text && isRealText(text)) {
       const near = this.recent.filter((r) => Date.now() - r.t <= 20_000).map((r) => r.text).join(" ");
       const q = (this.sinceTurn || near).replace(/\s+/g, " ").trim();
       if (q) this.exchanges.push({ question: q.slice(0, 300), answer: text.slice(0, 600), asker: null, via: "voice" });
       this.segments.push({ speaker: "Mishka", text, start: (Date.now() - this.t0) / 1000, end: (Date.now() - this.t0) / 1000 });
       this.log(`[${this.meetingId}] spoke: ${text.slice(0, 120)}`);
-      void this.hooks.chat(text.slice(0, 600)).catch(() => {});
+      this.chatQ = this.chatQ.then(() => this.hooks.chat(text.slice(0, 600))).then(() => {}, () => {}); // one chat message at a time: two typed at once come out jumbled
+      this.lastSaid = text; this.lastSaidAt = Date.now();
     }
     this.coolUntil = Date.now() + 5000;
     this.spoke = false;
@@ -159,6 +166,7 @@ export class LiveBot {
   /** Words heard from the room. Saying the bot's name opens the gate (and starts unmuting) before the model has even begun to answer. */
   private onHeard(text: string) {
     const now = Date.now();
+    if (now - this.lastSaidAt < 20_000 && echoOf(text, this.lastSaid)) return; // the bot hearing its own voice back through someone's speakers
     if (!this.heard) this.heardSince = now;
     this.heard += text;
     this.recent.push({ t: now, text }); if (this.recent.length > 60) this.recent.shift();

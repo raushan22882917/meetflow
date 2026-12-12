@@ -73,3 +73,11 @@ export function nameLikeLoose(text: string): boolean {
 
 const Q = /\?|\b(kya|kab|kaun|kaise|kitna|kitne|kahan|kyun|kaunsa|what|when|who|how|where|which|why|batao|bataiye|bolo|tell)\b|क्या|कब|कौन|कैसे|कितना|कितने|कहाँ|कहां|क्यों|बताओ|बताइए|बोलो/i;
 export const looksLikeQuestion = (t: string) => Q.test(t);
+
+/** True when the heard words are (almost all) words the bot itself just said: its own voice coming back through a speaker. */
+export function echoOf(heard: string, said: string): boolean {
+  const tok = (t: string) => t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const h = tok(heard), s = new Set(tok(said));
+  if (h.length < 3 || !s.size) return false;
+  return h.filter((w) => s.has(w)).length / h.length >= 0.7;
+}
