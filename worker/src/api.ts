@@ -77,7 +77,7 @@ export async function hear(meetingId: string, audioB64: string, prev: string): P
 export async function live(meetingId: string): Promise<{ url: string; instruction: string; tools: unknown[] } | null> {
   try {
     const r = await fetch(`${base()}/api/worker/live`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId }), signal: AbortSignal.timeout(20_000) });
-    if (!r.ok) return null;
+    if (!r.ok) { console.log(`[live] session refused: ${r.status} ${(await r.text().catch(() => "")).slice(0, 120)}`); return null; }
     const j = await r.json();
     return j?.url ? { url: String(j.url), instruction: String(j.instruction ?? ""), tools: Array.isArray(j.tools) ? j.tools : [] } : null;
   } catch {

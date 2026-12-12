@@ -3,7 +3,7 @@ import WebSocket from "ws";
 import type { Page } from "playwright-core";
 import { live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
-import { looksLikeQuestion, nameLike } from "./name.js";
+import { looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
 /**
@@ -15,6 +15,8 @@ import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
  */
 const SOURCE = process.env.PULSE_SOURCE ?? "af_sink.monitor";
 const HOLD_MS = 6000;
+/** BOT_WAKE_MODE=open: answer any spoken question in the call, no name needed (for small calls where the bot is part of the conversation). */
+const OPEN = (process.env.BOT_WAKE_MODE ?? "name") === "open";
 const CONVERSATION_MS = Number(process.env.BOT_CONVERSATION_SECONDS ?? 15) * 1000;
 const FRAME_BYTES = 3200; // 100 ms of 16 kHz 16-bit mono
 
@@ -103,7 +105,7 @@ export class LiveBot {
         setup: {
           model: "set-by-relay",
           generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.BOT_VOICE ?? "Kore" } } } },
-          systemInstruction: { parts: [{ text: info.instruction }] },
+          systemInstruction: { parts: [{ text: info.instruction + (OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
           tools: info.tools,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -161,7 +163,7 @@ export class LiveBot {
     this.heard += text;
     this.recent.push({ t: now, text }); if (this.recent.length > 60) this.recent.shift();
     this.sinceTurn += text;
-    if ((WAKE.test(this.heard) || (this.held.length > 0 && nameLike(this.sinceTurn) && looksLikeQuestion(this.sinceTurn))) && now > this.engagedUntil) {
+    if ((WAKE.test(this.heard) || (this.held.length > 0 && this.addressedLoosely(this.sinceTurn))) && now > this.engagedUntil) {
       this.engagedUntil = now + 12_000;
       this.lastWake = now;
       this.log(`[${this.meetingId}] called by name`);
@@ -217,7 +219,12 @@ export class LiveBot {
   /** The name was only roughly heard (Hinglish, noise) but what was said is a question and sounds like it starts with the name. */
   private softAddressed(): boolean {
     const t = this.sinceTurn || this.recent.filter((r) => Date.now() - r.t <= 8000).map((r) => r.text).join(" ");
-    return nameLike(t) && looksLikeQuestion(t);
+    return this.addressedLoosely(t);
+  }
+
+  private addressedLoosely(t: string): boolean {
+    if (!looksLikeQuestion(t)) return false;
+    return OPEN || nameLikeLoose(t);
   }
 
   private async playHeld() {

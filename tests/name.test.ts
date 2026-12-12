@@ -21,3 +21,13 @@ describe("split names", () => {
 describe("precision: common Hindi words are not the bot's name", () => {
   it.each(["uska board ka naam kya hai", "iska matlab kya hai", "kiska phone hai", "उसका नाम क्या है"])("ignores %s", (t) => expect(nameLike(t)).toBe(false));
 });
+
+import { nameLikeLoose } from "../worker/src/name";
+describe("nameLikeLoose (short real-voice calls)", () => {
+  it("accepts how real voices garble the name", () => {
+    for (const t of ["HMiska", "Kiska?", "hey miska", "Miska, what is the price?"]) expect(nameLikeLoose(t)).toBe(true);
+  });
+  it("does not treat everyday sentences as a call", () => {
+    for (const t of ["kiska board hai yaar", "uska board ka naam kya hai", "what is the price of the plan today", "must we do this now please"]) expect(nameLikeLoose(t)).toBe(false);
+  });
+});

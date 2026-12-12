@@ -49,5 +49,27 @@ export function nameLike(text: string): boolean {
   return false;
 }
 
+/** Everyday words one letter away from the name that must never count as "called by name" in longer sentences. */
+const EVERYDAY = new Set(["uska", "iska", "kiska", "kisko", "miss", "must", "mask", "musk", "mishap"]);
+
+/**
+ * Looser version for the speech-to-speech path: real voices turn "Mishka" into "HMiska", "Kiska?", "Miss-ka". Only used on SHORT
+ * utterances (up to 4 words), where a name-shaped word is almost always someone calling the bot, and only together with a question.
+ */
+export function nameLikeLoose(text: string): boolean {
+  if (nameLike(text)) return true;
+  const toks = text.split(/[\s,.!?;:()"']+/).filter(Boolean);
+  if (toks.length > 4) return false;
+  for (const raw of toks) {
+    const dev = /[ऀ-ॿ]/.test(raw);
+    let w = dev ? translit(raw) : raw.toLowerCase().replace(/[^a-z]/g, "");
+    w = w.replace(/^h(?=m)/, ""); // "HMiska"
+    if (w.length < 4 || w.length > 9) continue;
+    if (EVERYDAY.has(w) && toks.length > 2) continue; // "kiska board hai" is a sentence, a lone "Kiska?" is a call
+    if (NAMES.some((n) => lev(w, n) <= 1)) return true;
+  }
+  return false;
+}
+
 const Q = /\?|\b(kya|kab|kaun|kaise|kitna|kitne|kahan|kyun|kaunsa|what|when|who|how|where|which|why|batao|bataiye|bolo|tell)\b|क्या|कब|कौन|कैसे|कितना|कितने|कहाँ|कहां|क्यों|बताओ|बताइए|बोलो/i;
 export const looksLikeQuestion = (t: string) => Q.test(t);
