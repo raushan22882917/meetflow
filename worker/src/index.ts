@@ -62,7 +62,7 @@ async function runJob(job: Job) {
     quiet.start();
     started = true;
     log(`[${job.meetingId}] in meeting, recording`);
-    if (canSpeak) await sayInMeet(page, job.meetingId, "Hello, I am Mishka, the MeetFlow notetaker. I am recording this meeting to take notes. Say Mishka, then your question, or type it in the chat.", log);
+    if (canSpeak && process.env.BOT_INTRO === "1") await sayInMeet(page, job.meetingId, "Hello, I am Mishka, the MeetFlow notetaker. I am recording this meeting to take notes. Say Mishka, then your question, or type it in the chat.", log);
 
     // Live listening (Meet + spoken replies on): hear people talk, and answer when someone says "MeetFlow, ...".
     // Preferred: a continuous Gemini Live voice session (replies start about a second after the question). Falls back to clip-by-clip listening.
