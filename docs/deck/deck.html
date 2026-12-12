@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#14213d}
+.s{width:1280px;height:720px;padding:56px 72px;page-break-after:always;position:relative;background:#fff;overflow:hidden}
+.s.dark{background:#0f172a;color:#f8fafc}
+h1{font-size:60px;margin:0 0 16px;line-height:1.1}h2{font-size:42px;margin:0 0 28px;color:#1d4ed8}.dark h2{color:#7dd3fc}
+p,li{font-size:25px;line-height:1.45;margin:0 0 12px}ul{padding-left:28px;margin:0}
+.tag{font-size:20px;color:#64748b;letter-spacing:.5px}.dark .tag{color:#94a3b8}
+.foot{position:absolute;bottom:26px;left:72px;right:72px;font-size:16px;color:#94a3b8;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:#f1f5f9;border-radius:14px;padding:18px 22px}.card b{font-size:23px;color:#1d4ed8}.card p{font-size:20px;margin:6px 0 0}
+.flow{display:flex;gap:14px;align-items:stretch;margin-top:10px}.box{flex:1;background:#e0ecff;border-radius:12px;padding:16px;font-size:19px;text-align:center}.arrow{align-self:center;font-size:30px;color:#1d4ed8}
+.big{font-size:34px;font-weight:700;color:#1d4ed8}
+table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px solid #cbd5e1;padding:10px 12px;text-align:left}th{color:#1d4ed8}
+</style></head><body>
+
+<div class="s dark"><div class="tag">HACK2SKILL · BUILD WITH GEMINI · VOICE-DRIVEN AGENTIC WORKFLOW AUTOMATION</div>
+<h1 style="margin-top:150px">MeetFlow</h1>
+<p style="font-size:34px">A voice-first AI teammate for meetings and business records.</p>
+<p>Meet <b>Mishka</b>: it joins your Google Meet, listens in English, Hindi or Hinglish, and answers out loud.</p>
+<div class="foot"><span>meetflow.autobot360.com</span><span>github.com/raushan22882917/meetflow</span></div></div>
+
+<div class="s"><h2>The problem</h2>
+<ul><li>Small businesses in India run on <b>voice</b>: calls and meetings in Hindi, English and mixed Hinglish.</li>
+<li>Decisions and updates are typed up later, or lost.</li>
+<li>Tools that listen are slow, English-only, or act without asking first.</li>
+<li>Voice that changes business records must be <b>safe</b>: confirmed, reversible, approved.</li></ul>
+<div class="foot"><span>MeetFlow</span><span>1</span></div></div>
+
+<div class="s"><h2>The solution</h2>
+<div class="grid">
+<div class="card"><b>Mishka, the meeting bot</b><p>Joins Google Meet, stays silent until its name is said, answers by voice and chat from your files and past meeting notes.</p></div>
+<div class="card"><b>Real-time Gemini Live</b><p>One continuous speech-to-speech session on Vertex AI. Model's first audio in about 1.5 to 2 s.</p></div>
+<div class="card"><b>Voice ledger</b><p>"Raju ko 40 boxes deliver kiye, 12000 rupaye" becomes a checked, read-back, confirmed, undoable entry.</p></div>
+<div class="card"><b>Human in the loop</b><p>Large entries need a second person's approval. The bot asks permission before speaking unprompted.</p></div></div>
+<div class="foot"><span>MeetFlow</span><span>2</span></div></div>
+
+<div class="s"><h2>How it works</h2>
+<div class="flow"><div class="box"><b>Google Meet</b><br>audio + chat</div><div class="arrow">→</div>
+<div class="box"><b>Bot worker</b><br>Docker · Chromium<br>PulseAudio</div><div class="arrow">→</div>
+<div class="box"><b>Vertex relay</b><br>Cloud Run · signed one-use ticket</div><div class="arrow">→</div>
+<div class="box"><b>Gemini Live</b><br>native audio model</div></div>
+<div class="flow" style="margin-top:34px"><div class="box"><b>MeetFlow app</b><br>Next.js on Cloud Run</div><div class="arrow">↔</div>
+<div class="box"><b>Cloud SQL</b><br>meetings, ledger, audit log</div><div class="arrow">↔</div>
+<div class="box"><b>16 tools</b><br>calendar, tasks, search, approvals, undo, ledger, rewrite</div></div>
+<p style="margin-top:30px;font-size:21px">The worker claims jobs from the app, joins the call, streams 16 kHz audio to Gemini Live, speaks back through a controlled microphone, and posts the full conversation to the app.</p>
+<div class="foot"><span>MeetFlow</span><span>3</span></div></div>
+
+<div class="s"><h2>Voice ledger: safe by design</h2>
+<table><tr><th>Step</th><th>What happens</th></tr>
+<tr><td>1 Listen</td><td>Item, quantity, person, amount, unit extracted from Hinglish speech</td></tr>
+<tr><td>2 Check</td><td>Missing details, low confidence, duplicate in 15 min, limits (₹50,000 / 500 units)</td></tr>
+<tr><td>3 Read back</td><td>Bot reads the entry aloud; a one-use signed token is issued</td></tr>
+<tr><td>4 Confirm</td><td>Only a spoken yes writes it. Over-limit goes to a second approver</td></tr>
+<tr><td>5 Undo</td><td>"Undo" reverses it; every step is in the audit log</td></tr></table>
+<div class="foot"><span>MeetFlow</span><span>4</span></div></div>
+
+<div class="s"><h2>What I tested in real calls</h2>
+<table><tr><th>Test (live Google Meet)</th><th>Result</th></tr>
+<tr><td>Chat question answered from files and past notes, with source</td><td>Pass</td></tr>
+<tr><td>Spoken question answered aloud</td><td>Pass (about 2 to 4 s end to end)</td></tr>
+<tr><td>Room chatter without its name</td><td>Stays silent</td></tr>
+<tr><td>Spoken correction ("stop, actually…")</td><td>Answers the corrected question</td></tr>
+<tr><td>"I am stuck" → hand raised → permission → answer</td><td>Pass</td></tr>
+<tr><td>Chat and speech appear in transcript and dashboard</td><td>Pass</td></tr>
+<tr><td>Noisy Hinglish</td><td>Partial: bot name sometimes garbled; fuzzy matching added</td></tr></table>
+<p style="margin-top:14px;font-size:20px">444 automated tests pass. Not claimed: instant replies, Tamil speech input.</p>
+<div class="foot"><span>MeetFlow</span><span>5</span></div></div>
+
+<div class="s"><h2>Build journey: four hard problems</h2>
+<ul><li><b>Speed.</b> Clip, transcribe, answer was too slow. One continuous Gemini Live session fixed it.</li>
+<li><b>A bot that talked too much.</b> Rule moved into code: it may ask to speak only after someone says they are stuck.</li>
+<li><b>Noisy Hinglish.</b> Recogniser garbled the bot's name. Added strict fuzzy matching that ignores everyday words.</li>
+<li><b>Trust.</b> Read-back, one-use confirmation, approval and undo for every write.</li></ul>
+<p style="margin-top:16px">Lesson: put hard safety rules in code, not prompts, and test in real calls.</p>
+<div class="foot"><span>MeetFlow</span><span>6</span></div></div>
+
+<div class="s"><h2>Beyond the call</h2>
+<ul><li><b>Meeting to action:</b> transcript to summary, decisions and tasks with owners, approval, then sync to Jira, Asana, Trello, Notion, ClickUp, Sheets.</li>
+<li><b>Rewrite:</b> one meeting as email, Slack, WhatsApp, SMS or voice, for 4 audiences in 8 languages.</li>
+<li><b>Knowledge base:</b> uploaded files and every processed meeting feed the bot's answers.</li>
+<li><b>Dashboard:</b> Voice ledger, Approvals and Activity pages show every action.</li></ul>
+<div class="foot"><span>MeetFlow</span><span>7</span></div></div>
+
+<div class="s" style="page-break-after:auto"><h2>Commercial model and next steps</h2>
+<p><b>Model:</b> per-workspace subscription; cost drivers are Gemini Live audio minutes and Cloud Run. Figures are a formula, not a measurement, at prototype stage.</p>
+<p><b>Next:</b> sub-second replies, Tamil and Tanglish speech, Zoom and Teams voice, noisy-room accuracy tests with real speakers.</p>
+<p><b>Licence:</b> source-available, PolyForm Noncommercial 1.0.0.</p>
+<p class="big" style="margin-top:34px">Try it: meetflow.autobot360.com</p>
+<p>Code: github.com/raushan22882917/meetflow · #BuildWithGemini</p>
+<div class="foot"><span>MeetFlow</span><span>8</span></div></div>
+</body></html>
