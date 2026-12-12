@@ -24,7 +24,7 @@ export function wakeQuestion(heard: string, prev = ""): string | null {
 }
 
 /** Phrases that mean the people on the call are stuck on something ("I don't know", "pata nahi"...). */
-export const STUCK = /\b(i don'?t know|i do not know|not sure|no idea|can'?t answer|cannot answer|we are stuck|i'?m stuck|pata nahi|pata nhi|nahi pata|nahin pata|maloom nahi|samajh nahi aa|kuch samajh nahi)\b/i;
+export const STUCK = /\b(stuck hoon|stuck hu|atak gaya|main atak|yaad nahi aa|i don'?t know|i do not know|not sure|no idea|can'?t answer|cannot answer|we are stuck|i'?m stuck|pata nahi|pata nhi|nahi pata|nahin pata|maloom nahi|samajh nahi aa|kuch samajh nahi)\b/i;
 export const YES = /\b(yes|yeah|yep|sure|go ahead|please|okay|ok|haan|han|ha|bolo|boliye|bataiye|batao)\b/i;
 export const NO = /\b(no|nope|wait|hold on|not now|stop|nahi|nahin|ruko|mat)\b/i;
 

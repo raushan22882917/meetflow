@@ -1,8 +1,44 @@
 # MeetFlow
 
-AI meeting-to-action for small teams. Every promise made in a meeting gets done: transcripts → structured tasks (owners, deadlines, priority) → one-click review → sync to your PM tool → automated follow-up until done.
+**A voice-first AI teammate for meetings and business records, built on Gemini Live (Vertex AI).**
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind · Prisma/PostgreSQL · NextAuth (Google + GitHub) · Inngest (or Vercel Cron) · Claude / Sarvam structured outputs · Deepgram · Recall.ai · Stripe + Razorpay · Resend.
+MeetFlow turns spoken instructions into completed business actions. Its meeting bot, **Mishka**, joins Google Meet, stays quiet until someone says its name, then answers out loud in English, Hindi or Hinglish from your team's files and past meeting notes. A **voice ledger** turns a spoken record ("Raju ko 40 boxes deliver kiye, 12000 rupaye") into a ledger entry after a spoken read-back and a yes, with undo and human approval where it matters. Every action is visible on the dashboard.
+
+Live demo: <https://meetflow.autobot360.com> · Built for the Hack2skill **Build with Gemini** hackathon, challenge *Voice-Driven Agentic Workflow Automation*.
+
+## What it does
+
+| Capability | How it works | Where in the code |
+|---|---|---|
+| **Real-time voice (speech to speech)** | Gemini Live native audio over a Vertex AI relay; first audio typically 1.5-2 s after the question ends | `src/lib/gemini/`, `scripts/vertex-live-relay.ts`, `worker/src/live.ts` |
+| **Mishka, the meeting bot** | Self-hosted Docker worker joins Google Meet as a signed-in guest, records, answers in chat and aloud, raises its hand when people are stuck | `worker/` , [docs/MISHKA_VOICE_BOT.md](docs/MISHKA_VOICE_BOT.md) |
+| **Hinglish and code-switching** | Replies in the speaker's language mix; understands Indian names and number words; never guesses unclear details | `src/lib/gemini/live-config.ts` |
+| **Voice ledger** | `log_ledger_entry` tool: checks for missing details, low confidence, duplicates and limits, reads back, needs a spoken yes, supports undo | `src/lib/gemini/ledger.ts`, `src/app/(app)/ledger/` |
+| **Tools and orchestration** | 16 tools: calendar, meetings, tasks, notifications, knowledge search, approvals, undo, ledger, rewrite | `src/lib/gemini/tools.ts` |
+| **Human in the loop** | Out-of-policy actions need a second person's approval; the bot asks permission before speaking unprompted | `src/lib/gemini/approvals.ts`, `src/app/(app)/approvals/` |
+| **Transaction safety** | One-use signed confirmation token per write, undo window of 30 minutes | `src/lib/gemini/safety.ts` |
+| **Full conversation record** | Chat questions, the bot's answers (chat and spoken) and what people said are merged into the meeting transcript | `worker/src/convo.ts`, `src/app/api/worker/complete/route.ts` |
+| **Knowledge base** | Uploaded files, Drive docs and every processed meeting's notes feed the bot's answers | `src/lib/knowledge.ts` |
+| **Rewrite for any audience** | One meeting becomes an email, Slack, WhatsApp, SMS or voice script, for 4 audiences in 8 languages | `src/lib/repurpose.ts` |
+| **Meeting to action** | Transcript to summary, decisions, tasks with owners and deadlines, approval, then sync to Jira, Asana, Trello, Notion, ClickUp, Sheets | `src/lib/pipeline.ts`, `src/lib/integrations/` |
+
+## Architecture
+
+```
+Google Meet call
+   |  audio (PulseAudio -> ffmpeg 16 kHz PCM)            chat (Playwright)
+   v                                                      v
+Bot worker (Docker: Chromium + Xvfb)  <---- claim / complete ---->  MeetFlow app (Next.js on Cloud Run)
+   |  wss, signed one-use ticket                                     |  Prisma + Cloud SQL (Postgres)
+   v                                                                 |  Inngest-style jobs, Gemini, Cloud TTS
+Vertex relay (Cloud Run)  <---->  Gemini Live (gemini-live-2.5-flash-native-audio)
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/VOICE_ASSISTANT.md](docs/VOICE_ASSISTANT.md) and [docs/MISHKA_VOICE_BOT.md](docs/MISHKA_VOICE_BOT.md).
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind · Prisma 5 / PostgreSQL · NextAuth · Gemini (`@google/genai`) on Vertex AI · Google Cloud Run, Cloud SQL, Secret Manager, Cloud Text-to-Speech · Playwright + Docker for the bot · Vitest.
 
 ## Quick start (zero external services)
 
@@ -25,7 +61,7 @@ With no API keys the app still runs end-to-end:
 | `RESEND_API_KEY` | Emails are logged to the server console |
 
 ```bash
-npm test            # 73 unit tests: extraction parsing, date resolution, owner matching, all 8 adapters, follow-up rules, webhook signatures
+npm test            # 440+ unit tests: extraction, dates, adapters, voice safety (confirmation tokens, undo), ledger rules, bot name matching, transcript merge
 npm run typecheck
 npm run build
 ```

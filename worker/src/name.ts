@@ -1,0 +1,53 @@
+/**
+ * Fuzzy "was the bot addressed?" helpers. Speech-to-text often mangles a name, especially in Hinglish or noise
+ * ("Mishka" becomes "मिसका", "इसका", "Miska"), so exact matching misses real calls.
+ */
+
+const D: Record<string, string> = {
+  "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
+  "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ं": "n", "ँ": "n",
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "च": "ch", "छ": "ch", "ज": "j", "झ": "jh", "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n", "प": "p", "फ": "f", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r",
+  "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h", "्": "", "़": "",
+};
+
+/** Rough Latin spelling of a Devanagari word (inherent vowels dropped: good enough for fuzzy matching). */
+export function translit(word: string): string {
+  return [...word].map((c) => D[c] ?? c).join("").toLowerCase().replace(/[^a-z]/g, "");
+}
+
+export function lev(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  const dp = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[m][n];
+}
+
+const NAMES = ["mishka", "misha", "mishra", "mishika", "miska", "meeska", "mishkha"];
+/** Only for a name the recogniser split in two ("Ms K"): too close to ordinary words ("uska", "iska") to allow on its own. */
+const SPLIT_NAMES = ["mska", "mshka", "miska", "mishka"];
+
+/** A word that sounds like the bot's name. Strict for Latin text, a little looser for transliterated Devanagari. */
+export function nameLike(text: string): boolean {
+  const toks = text.split(/[\s,.!?;:()"']+/).filter(Boolean);
+  // A name split in two by the recogniser ("Ms K", "Miss ka") is joined back up.
+  const latin = (t: string) => (/[\u0900-\u097F]/.test(t) ? translit(t) : t.toLowerCase().replace(/[^a-z]/g, ""));
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const j = latin(toks[i]) + latin(toks[i + 1]);
+    if (j.length >= 3 && j.length <= 8 && latin(toks[i]).length <= 4 && SPLIT_NAMES.some((n) => lev(j, n) <= 1)) return true;
+  }
+  for (const raw of toks) {
+    if (raw.length < 2) continue;
+    const dev = /[ऀ-ॿ]/.test(raw);
+    const w = dev ? translit(raw) : raw.toLowerCase().replace(/[^a-z]/g, "");
+    if (w.length < 3 || w.length > 9 || !w.startsWith("m")) continue; // "uska", "iska", "kiska" are one letter from the name but are everyday words
+    const limit = dev ? 2 : 1;
+    if (NAMES.some((n) => lev(w, n) <= limit)) return true;
+  }
+  return false;
+}
+
+const Q = /\?|\b(kya|kab|kaun|kaise|kitna|kitne|kahan|kyun|kaunsa|what|when|who|how|where|which|why|batao|bataiye|bolo|tell)\b|क्या|कब|कौन|कैसे|कितना|कितने|कहाँ|कहां|क्यों|बताओ|बताइए|बोलो/i;
+export const looksLikeQuestion = (t: string) => Q.test(t);

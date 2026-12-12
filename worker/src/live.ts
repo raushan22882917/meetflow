@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import type { Page } from "playwright-core";
 import { live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
+import { looksLikeQuestion, nameLike } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
 /**
@@ -43,6 +44,7 @@ export class LiveBot {
   /** The model's audio that arrived before we knew it was addressed to it. Played the moment the name is confirmed, dropped otherwise. */
   private held: { t: number; b64: string }[] = [];
   private pendingText: string | null = null;
+  private lastWake = 0;
   private coolUntil = 0;
   private sinceTurn = "";
   private permission: { done: (v: "yes" | "no") => void } | null = null;
@@ -132,7 +134,7 @@ export class LiveBot {
       const text = this.said.trim();
       this.said = "";
       if (this.spoke) this.finishTurn(text);
-      else if (this.held.length) this.pendingText = text; // the audio is still waiting for the name to be confirmed: finish the turn when it plays
+      else if (this.held.length) { this.pendingText = text; this.log(`[${this.meetingId}] the model answered but the name was not heard; holding ${this.held.length} audio chunks (heard: ${(this.sinceTurn || "").slice(0, 80)})`); } // the audio is still waiting for the name to be confirmed: finish the turn when it plays
       else this.sinceTurn = "";
     }
   }
@@ -159,8 +161,9 @@ export class LiveBot {
     this.heard += text;
     this.recent.push({ t: now, text }); if (this.recent.length > 60) this.recent.shift();
     this.sinceTurn += text;
-    if (WAKE.test(this.heard) && now > this.engagedUntil) {
+    if ((WAKE.test(this.heard) || (this.held.length > 0 && nameLike(this.sinceTurn) && looksLikeQuestion(this.sinceTurn))) && now > this.engagedUntil) {
       this.engagedUntil = now + 12_000;
+      this.lastWake = now;
       this.log(`[${this.meetingId}] called by name`);
       void this.setMic(true);
       void this.playHeld();
@@ -183,10 +186,24 @@ export class LiveBot {
 
   private async onAudio(b64: string) {
     const now = Date.now();
+    if (now > this.engagedUntil && this.softAddressed()) {
+      this.engagedUntil = now + 12_000;
+      this.lastWake = now;
+      this.log(`[${this.meetingId}] called by name (fuzzy match)`);
+      void this.setMic(true);
+      this.held.push({ t: now, b64 });
+      await this.playHeld();
+      return;
+    }
     if (now > this.engagedUntil) {
       // Not (yet) known to be addressed to us: keep a few seconds of it, since the transcript that confirms the name arrives later than the audio.
       this.held.push({ t: now, b64 });
       this.held = this.held.filter((h) => now - h.t <= HOLD_MS).slice(-150);
+      return;
+    }
+    // Only the 15-second follow-up window is open (the name was not said this time): answer questions, never chatter or instructions meant for other people.
+    if (now - this.lastWake > 12_000 && !looksLikeQuestion(this.sinceTurn || this.recent.filter((r) => now - r.t <= 8000).map((r) => r.text).join(" "))) {
+      this.log(`[${this.meetingId}] follow-up window: not a question, stayed silent`);
       return;
     }
     if (now < this.coolUntil && !WAKE.test(this.sinceTurn)) return; // a second "yes" or "thanks" right after an answer must not make it repeat itself
@@ -195,6 +212,12 @@ export class LiveBot {
     this.lastAudioAt = now;
     this.engagedUntil = Math.max(this.engagedUntil, now + CONVERSATION_MS);
     await enqueueSpeech(this.page, b64, 24000).catch(() => {});
+  }
+
+  /** The name was only roughly heard (Hinglish, noise) but what was said is a question and sounds like it starts with the name. */
+  private softAddressed(): boolean {
+    const t = this.sinceTurn || this.recent.filter((r) => Date.now() - r.t <= 8000).map((r) => r.text).join(" ");
+    return nameLike(t) && looksLikeQuestion(t);
   }
 
   private async playHeld() {
@@ -252,7 +275,7 @@ export class LiveBot {
       });
       await this.hooks.hand(false);
       granted = v === "yes";
-      if (granted) { this.engagedUntil = Date.now() + 30_000; void this.setMic(true); }
+      if (granted) { this.lastWake = Date.now(); this.engagedUntil = Date.now() + 30_000; void this.setMic(true); }
       this.log(`[${this.meetingId}] permission: ${v}`);
     }
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: c.id, name: c.name, response: { granted } }] } }));

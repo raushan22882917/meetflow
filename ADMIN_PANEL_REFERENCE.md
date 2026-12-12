@@ -52,7 +52,7 @@ Postgres is **not** exposed to the internet (good). Pick one:
 **A. SSH tunnel (simplest for a panel running on your machine or another server)**
 1. On the VPS, publish Postgres to localhost only: in `docker-compose.yml` under `postgres:` add `ports: ["127.0.0.1:5433:5432"]`, then `docker compose up -d postgres`.
 2. From the admin machine: `ssh -N -L 5433:127.0.0.1:5433 root@142.93.221.187`
-3. Connect with `postgresql://notemaker:<POSTGRES_PASSWORD>@localhost:5433/notemaker`.
+3. Connect with `postgresql://notemaker:<your-local-db-password>@localhost:5433/notemaker`.
    Use a **read-only role** for the panel:
    ```sql
    CREATE ROLE admin_ro LOGIN PASSWORD '<choose one>';

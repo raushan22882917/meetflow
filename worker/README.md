@@ -1,6 +1,6 @@
 # MeetFlow bot worker (self-hosted)
 
-Joins Zoom, Google Meet and Microsoft Teams calls **as a named guest** ("MeetFlow Bot (recording)"), posts your recording-consent message in the meeting chat, records the audio, transcribes it, and sends the transcript to MeetFlow for task extraction. No third-party bot vendor.
+Joins Zoom, Google Meet and Microsoft Teams calls **as a named guest** ("Mishka (recording)"), posts your recording-consent message in the meeting chat, records the audio, transcribes it, and sends the transcript to MeetFlow for task extraction. No third-party bot vendor.
 
 ```
 MeetFlow app ──(POST /api/worker/claim)──► worker ──► Chromium (Xvfb) joins the call as a guest
@@ -50,3 +50,7 @@ Sessions can expire or trigger a Google security check from a new location; if j
 ## Leaving an empty meeting
 
 Every 5 s the bot reads the People/Participants count (Meet, Zoom and Teams web clients; Meet also watches for "you're the only one here"). If it is the only participant for `ALONE_SECONDS` (default `60`) it leaves, finishes the recording and sends the transcript. Silence for `SILENCE_MINUTES` (default 5) also ends the recording. The count is read from the vendors' UI, so selectors in `src/join.ts` (`COUNT_SELECTORS`) may need updating when a UI changes.
+
+## Speaking and live voice (Google Meet)
+
+Set `BOT_SPEAK=1` to let the bot speak, `BOT_LISTEN=1` for clip-based listening, and `BOT_LIVE=1` for the continuous Gemini Live voice session (needs `VERTEX_LIVE_RELAY_URL` on the app). See [docs/MISHKA_VOICE_BOT.md](../docs/MISHKA_VOICE_BOT.md) for how a call works, the safety rules and every variable. Source files: `src/live.ts` (live voice), `src/listen.ts` (clip listening and name matching), `src/name.ts` (fuzzy name matching), `src/convo.ts` (the bot conversation merged into the transcript), `src/speech.ts` (microphone and playback).
