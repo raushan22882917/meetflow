@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import WebSocket from "ws";
 import type { Page } from "playwright-core";
-import { live as fetchLive, type Segment } from "./api.js";
+import { action as doAction, live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
 import { echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
@@ -29,6 +29,7 @@ export class LiveBot {
   /** Spoken question and answer pairs, so the meeting page can list them. */
   readonly exchanges: { question: string; answer: string; asker: string | null; via: "voice" }[] = [];
   private chatQ: Promise<void> = Promise.resolve();
+  private people: number | null = null;
   private lastSaid = "";
   private lastSaidAt = 0;
   private ws: WebSocket | null = null;
@@ -110,7 +111,7 @@ export class LiveBot {
         setup: {
           model: "set-by-relay",
           generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.BOT_VOICE ?? "Kore" } } } },
-          systemInstruction: { parts: [{ text: info.instruction + (OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
+          systemInstruction: { parts: [{ text: info.instruction + (this.oneToOne() ? "\n\nOnly one person is in this call with you, so everything they say to the room is meant for you, even without your name. Reply briefly and helpfully to what they say or ask, and follow rule 5 for actions. Ignore background noise and anything that is not speech to you." : OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
           tools: info.tools,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -194,9 +195,14 @@ export class LiveBot {
     this.segments.push({ speaker: "Speaker", text: t, start: Math.max(0, (this.heardSince - this.t0) / 1000), end: (Date.now() - this.t0) / 1000 });
   }
 
+  /** How many people are in the call (the bot counts as one); null while unknown. */
+  setPeople(n: number | null) { if (n !== null && n > 0) this.people = n; }
+  /** Just one person with the bot: there is nobody else they could be talking to, so no name is needed. */
+  private oneToOne(): boolean { return this.people !== null && this.people <= 2; }
+
   private async onAudio(b64: string) {
     const now = Date.now();
-    if (now > this.engagedUntil && this.softAddressed()) {
+    if (now > this.engagedUntil && (this.oneToOne() || this.softAddressed())) {
       this.engagedUntil = now + 12_000;
       this.lastWake = now;
       this.log(`[${this.meetingId}] called by name (fuzzy match)`);
@@ -212,7 +218,7 @@ export class LiveBot {
       return;
     }
     // Only the 15-second follow-up window is open (the name was not said this time): answer questions, never chatter or instructions meant for other people.
-    if (now - this.lastWake > 12_000 && !looksLikeQuestion(this.sinceTurn || this.recent.filter((r) => now - r.t <= 8000).map((r) => r.text).join(" "))) {
+    if (!this.oneToOne() && now - this.lastWake > 12_000 && !looksLikeQuestion(this.sinceTurn || this.recent.filter((r) => now - r.t <= 8000).map((r) => r.text).join(" "))) {
       this.log(`[${this.meetingId}] follow-up window: not a question, stayed silent`);
       return;
     }
@@ -266,7 +272,27 @@ export class LiveBot {
   }
 
   /** The model asks to speak unprompted (people are stuck): raise a hand, ask in chat, and wait for a yes. */
-  private async onTool(c: { id: string; name: string; args?: { summary?: string } }) {
+  /** Someone said yes after the bot last spoke (its read-back of what it is about to do). The model is told to wait for this; here it is enforced. */
+  private confirmed(): boolean {
+    const now = Date.now();
+    return this.recent.some((r) => now - r.t <= 40_000 && r.t >= this.lastSaidAt - 1500 && YES.test(r.text) && !NO.test(r.text));
+  }
+
+  private async onTool(c: { id: string; name: string; args?: Record<string, unknown> & { summary?: string } }) {
+    if (c.name === "schedule_meeting" || c.name === "add_task") {
+      let out: { ok: boolean; message: string };
+      if (!this.confirmed()) {
+        this.log(`[${this.meetingId}] ${c.name} refused: nobody said yes yet`);
+        out = { ok: false, message: "Nobody has said yes yet. Say back what you will do and ask 'shall I do that?', then wait for a yes." };
+      } else {
+        out = await doAction(this.meetingId, { action: c.name, ...(c.args ?? {}) });
+        this.log(`[${this.meetingId}] ${c.name}: ${out.ok ? "done" : "failed"} - ${out.message.slice(0, 100)}`);
+        if (out.ok) { this.recent = this.recent.filter((r) => !YES.test(r.text)); this.chatQ = this.chatQ.then(() => this.hooks.chat(`Mishka: ${out.message}`)).then(() => {}, () => {}); } // one yes covers one action
+      }
+      this.lastWake = Date.now(); this.engagedUntil = Math.max(this.engagedUntil, Date.now() + 20_000);
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: c.id, name: c.name, response: out }] } }));
+      return;
+    }
     let granted = false;
     // One request at a time, and not again for two minutes: the model must not nag the room.
     if (c.name === "request_to_speak" && (this.permission || Date.now() < this.askedUntil)) {

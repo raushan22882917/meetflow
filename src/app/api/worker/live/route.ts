@@ -26,7 +26,7 @@ export const POST = handler(async (req: Request) => {
   const notes = await knowledgeContext(m.workspaceId, 9000);
   return {
     url: `${vertexRelayUrl().replace(/^http/, "ws")}/${signLiveTicket(`bot:${m.id}:${Date.now()}`, 2 * 60_000)}`,
-    instruction: botLiveInstruction({ title: m.title, notes, hostNotes: m.botReplyNotes }),
+    instruction: botLiveInstruction({ title: m.title, notes, hostNotes: m.botReplyNotes, now: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" }) }),
     tools: botLiveTools,
   };
 });

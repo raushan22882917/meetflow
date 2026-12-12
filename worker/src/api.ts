@@ -84,3 +84,15 @@ export async function live(meetingId: string): Promise<{ url: string; instructio
     return null;
   }
 }
+
+/** A thing someone asked the bot to do out loud (and confirmed). Returns what to tell the room. Never throws. */
+export async function action(meetingId: string, body: Record<string, unknown>): Promise<{ ok: boolean; message: string }> {
+  try {
+    const r = await fetch(`${base()}/api/worker/action`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, ...body }), signal: AbortSignal.timeout(20_000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, message: String((j as { error?: string }).error ?? `It failed (${r.status}).`) };
+    return { ok: true, message: String((j as { message?: string }).message ?? "Done.") };
+  } catch {
+    return { ok: false, message: "I could not reach MeetFlow just now." };
+  }
+}

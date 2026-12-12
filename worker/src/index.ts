@@ -112,7 +112,7 @@ async function runJob(job: Job) {
       if (!waiting && state !== "others" && quiet.silentForMs() > SILENCE_MS) { reason = `silent for ${Math.round(SILENCE_MS / 60000)} min`; break; }
       if (!waiting) await answerer.tick().catch((e) => log("chat answer error:", (e as Error).message));
       if (platform === "meet" && Date.now() - lastMuteCheck > 60_000) { lastMuteCheck = Date.now(); await muteMic(page).catch(() => false); }
-      if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); log(`[${job.meetingId}] participants=${await participantCount(platform, page).catch(() => "?")} ${waiting ? "(waiting for people)" : ""}`); }
+      if (Date.now() - lastLog > 30_000) { lastLog = Date.now(); const pc = await participantCount(platform, page).catch(() => null); if (typeof pc === "number") liveBot?.setPeople(pc); log(`[${job.meetingId}] participants=${pc ?? "?"} ${waiting ? "(waiting for people)" : ""}`); }
       if (state === "alone") aloneSince ||= Date.now(); else aloneSince = 0;
       const why = peopleLeaveReason({ state, othersSeen, aloneForMs: aloneSince ? Date.now() - aloneSince : 0, waitedMs: Date.now() - joinedAt, aloneMs: ALONE_MS, waitMs });
       if (why === "everyone-left") { reason = `everyone left, alone for ${Math.round(ALONE_MS / 1000)}s`; break; }
