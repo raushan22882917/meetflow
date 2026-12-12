@@ -17,3 +17,11 @@ describe("repurpose", () => {
     expect(isChannel("fax")).toBe(false);
   });
 });
+
+describe("prompt formatting rules", () => {
+  it("keeps WhatsApp formatting and scripts clean", () => {
+    const p = repurposePrompt({ audience: "customer", language: "hindi", channel: "whatsapp" });
+    expect(p).toContain("single asterisks");
+    expect(p).toContain("two scripts at once");
+  });
+});

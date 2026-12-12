@@ -98,7 +98,7 @@ async function runJob(job: Job) {
     const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
     const joinedAt = Date.now();
     // Always watching the chat: the host can switch replies on or off from the meeting page at any time, and the app decides per question.
-    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log, canSpeak ? (a) => speakLine(a) : undefined, (q, a, who) => { convo.line(`${who} (chat)`, q); convo.line("Mishka (chat)", a); });
+    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log, canSpeak ? (a) => speakLine(a.length > 260 ? `${a.slice(0, 260).replace(/\s+\S*$/, "")}. The rest is in the chat.` : a) : undefined, (q, a, who) => { convo.line(`${who?.trim() || "Participant"} (chat)`, q); convo.line("Mishka (chat)", a); });
     let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = humanLetBotIn(joinResult.admittedAfterMs), reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);

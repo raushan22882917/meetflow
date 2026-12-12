@@ -12,7 +12,7 @@ const MIN_RMS = Number(process.env.LISTEN_MIN_RMS ?? 450); // out of 32768: belo
 const MAX_CLIPS = 900; // a hard cap per meeting so a long call cannot run up the speech-to-text bill
 
 export const SMALL_TALK = /\b(can you hear|do you hear|are you there|are you listening|hello|hi mishka|hey)\b/i;
-const WAKE = /\b(mish?[ae]?ka|mishra|misra|misha|mishika|meesha|meet\s?flow|meat\s?flow|note\s?maker)\b/i;
+export const WAKE = /(?:\b(?:mish?[ae]?ka|mishra|misra|misha|mishika|meesha|mushka|meshka|miss\s?kh?[ae]n?|meet\s?flow|meat\s?flow|meet\s?flo|note\s?maker)\b|मि[शसष]्?[कख]ा|मि[शस]ा|मीशा|मिश्रा|मिस\s?खान|मिस\s?का|मीट\s?फ़?्?लो|नोट\s?मेकर)/i;
 
 /** The question to answer when someone addressed the bot by name (also catches how speech recognition spells it), else null. */
 export function wakeQuestion(heard: string, prev = ""): string | null {
@@ -153,3 +153,11 @@ export class Listener {
     }
   }
 }
+
+/** The bot may only ask to speak unprompted when someone just said, in words, that they are stuck. Background talk must not trigger it. */
+export function heardStuck(recent: { t: number; text: string }[], now = Date.now(), windowMs = 25_000): boolean {
+  return STUCK.test(recent.filter((r) => now - r.t <= windowMs).map((r) => r.text).join(" "));
+}
+
+/** A spoken answer worth keeping: has real words, not just punctuation or a stray sound. */
+export const isRealText = (t: string) => /[\p{L}\p{N}]{2,}/u.test(t);

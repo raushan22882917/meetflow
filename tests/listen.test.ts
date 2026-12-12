@@ -41,3 +41,24 @@ describe("bot live instruction", () => {
     expect(botLiveInstruction({ title: "x", notes: "" })).toContain("no files have been shared yet");
   });
 });
+
+import { heardStuck, isRealText } from "../worker/src/listen";
+describe("asking to speak is gated on someone being stuck", () => {
+  it("allows it only after a recent stuck phrase", () => {
+    const now = 1_000_000;
+    expect(heardStuck([{ t: now - 5_000, text: "hmm I don't know the code" }], now)).toBe(true);
+    expect(heardStuck([{ t: now - 60_000, text: "pata nahi" }], now)).toBe(false);
+    expect(heardStuck([{ t: now - 2_000, text: "go ahead, Miss Khan" }, { t: now - 1_000, text: "oh nice" }], now)).toBe(false);
+  });
+  it("ignores answers that are only punctuation", () => {
+    expect(isRealText(".")).toBe(false);
+    expect(isRealText("  ")).toBe(false);
+    expect(isRealText("Yes.")).toBe(true);
+  });
+});
+
+import { WAKE } from "../worker/src/listen";
+describe("name matching for Indian speech and odd transcriptions", () => {
+  it.each(["Mishka, what is the code?", "hey Misha", "go ahead Miss Khan", "Meshka bolo", "मिश्का बताओ", "मिशका क्या है", "मीशा सुनो", "Meet flow what is", "mishra ji"])("hears the name in %s", (t) => expect(WAKE.test(t)).toBe(true));
+  it.each(["let's plan the demo", "the mission is clear", "my sister came", "missed call", "यह मैच अच्छा था"])("ignores %s", (t) => expect(WAKE.test(t)).toBe(false));
+});

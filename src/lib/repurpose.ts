@@ -24,7 +24,7 @@ export const isChannel = (v: unknown): v is Channel => typeof v === "string" && 
 export function repurposePrompt(o: { audience: Audience; language: Language; channel: Channel }) {
   return `You rewrite meeting notes for a different reader. Write ${CHANNELS[o.channel].name}, for ${AUDIENCES[o.audience]}, in ${LANGUAGES[o.language]}.
 Use ONLY facts in the notes. Never invent names, numbers, dates or commitments. Keep names, product names and numbers exactly as given. If something is unclear leave it out.
-Always include decisions and action items with owners and deadlines when they exist. Output only the message itself, no preface. Stay within ${CHANNELS[o.channel].max} characters.`;
+Always include decisions and action items with owners and deadlines when they exist. Never write a word in two scripts at once: keep names and product names in Latin letters, and write everything else fully in the target language. Formatting: WhatsApp uses *single asterisks* for bold, never **double**; Slack uses *bold*; SMS, voice and post have no formatting at all. Output only the message itself, no preface. Stay within ${CHANNELS[o.channel].max} characters.`;
 }
 
 /** Turn a processed meeting into content for one audience, language and channel. */

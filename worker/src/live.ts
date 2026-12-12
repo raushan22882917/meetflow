@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import WebSocket from "ws";
 import type { Page } from "playwright-core";
 import { live as fetchLive, type Segment } from "./api.js";
-import { NO, YES } from "./listen.js";
+import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
 /**
@@ -13,7 +13,7 @@ import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
  * The microphone is only unmuted while audio is actually playing.
  */
 const SOURCE = process.env.PULSE_SOURCE ?? "af_sink.monitor";
-const WAKE = /\b(mish?[ae]?ka|mishra|misra|misha|mishika|meesha|meet\s?flow|note\s?maker)\b/i;
+const HOLD_MS = 6000;
 const CONVERSATION_MS = Number(process.env.BOT_CONVERSATION_SECONDS ?? 15) * 1000;
 const FRAME_BYTES = 3200; // 100 ms of 16 kHz 16-bit mono
 
@@ -39,6 +39,10 @@ export class LiveBot {
   private micOn = false;
   private micOnAt = 0;
   private askedUntil = 0;
+  private recent: { t: number; text: string }[] = [];
+  /** The model's audio that arrived before we knew it was addressed to it. Played the moment the name is confirmed, dropped otherwise. */
+  private held: { t: number; b64: string }[] = [];
+  private pendingText: string | null = null;
   private coolUntil = 0;
   private sinceTurn = "";
   private permission: { done: (v: "yes" | "no") => void } | null = null;
@@ -122,22 +126,30 @@ export class LiveBot {
     if (!sc) return;
     if (sc.inputTranscription?.text) this.onHeard(String(sc.inputTranscription.text));
     if (sc.outputTranscription?.text) this.said += String(sc.outputTranscription.text);
-    if (sc.interrupted) { await stopSpeech(this.page).catch(() => {}); this.said = ""; }
+    if (sc.interrupted) { this.held = []; this.pendingText = null; await stopSpeech(this.page).catch(() => {}); this.said = ""; }
     for (const p of sc.modelTurn?.parts ?? []) if (p.inlineData?.data) await this.onAudio(String(p.inlineData.data));
     if (sc.turnComplete) {
       const text = this.said.trim();
       this.said = "";
-      if (this.spoke && text) {
-        const q = this.sinceTurn.replace(/\s+/g, " ").trim();
-        if (q) this.exchanges.push({ question: q.slice(0, 300), answer: text.slice(0, 600), asker: null, via: "voice" });
-        this.segments.push({ speaker: "Mishka", text, start: (Date.now() - this.t0) / 1000, end: (Date.now() - this.t0) / 1000 });
-        this.log(`[${this.meetingId}] spoke: ${text.slice(0, 120)}`);
-        void this.hooks.chat(text.slice(0, 600)).catch(() => {});
-      }
-      if (this.spoke) this.coolUntil = Date.now() + 5000;
-      this.spoke = false;
-      this.sinceTurn = "";
+      if (this.spoke) this.finishTurn(text);
+      else if (this.held.length) this.pendingText = text; // the audio is still waiting for the name to be confirmed: finish the turn when it plays
+      else this.sinceTurn = "";
     }
+  }
+
+  /** The bot has spoken a whole answer: keep it in the transcript, the chat and the question list. */
+  private finishTurn(text: string) {
+    if (text && isRealText(text)) {
+      const near = this.recent.filter((r) => Date.now() - r.t <= 20_000).map((r) => r.text).join(" ");
+      const q = (this.sinceTurn || near).replace(/\s+/g, " ").trim();
+      if (q) this.exchanges.push({ question: q.slice(0, 300), answer: text.slice(0, 600), asker: null, via: "voice" });
+      this.segments.push({ speaker: "Mishka", text, start: (Date.now() - this.t0) / 1000, end: (Date.now() - this.t0) / 1000 });
+      this.log(`[${this.meetingId}] spoke: ${text.slice(0, 120)}`);
+      void this.hooks.chat(text.slice(0, 600)).catch(() => {});
+    }
+    this.coolUntil = Date.now() + 5000;
+    this.spoke = false;
+    this.sinceTurn = "";
   }
 
   /** Words heard from the room. Saying the bot's name opens the gate (and starts unmuting) before the model has even begun to answer. */
@@ -145,11 +157,13 @@ export class LiveBot {
     const now = Date.now();
     if (!this.heard) this.heardSince = now;
     this.heard += text;
+    this.recent.push({ t: now, text }); if (this.recent.length > 60) this.recent.shift();
     this.sinceTurn += text;
     if (WAKE.test(this.heard) && now > this.engagedUntil) {
       this.engagedUntil = now + 12_000;
       this.log(`[${this.meetingId}] called by name`);
       void this.setMic(true);
+      void this.playHeld();
     }
     if (this.permission) {
       if (NO.test(text)) this.permission.done("no");
@@ -169,13 +183,31 @@ export class LiveBot {
 
   private async onAudio(b64: string) {
     const now = Date.now();
-    if (now > this.engagedUntil) return; // not addressed: whatever the model produced stays unspoken
+    if (now > this.engagedUntil) {
+      // Not (yet) known to be addressed to us: keep a few seconds of it, since the transcript that confirms the name arrives later than the audio.
+      this.held.push({ t: now, b64 });
+      this.held = this.held.filter((h) => now - h.t <= HOLD_MS).slice(-150);
+      return;
+    }
     if (now < this.coolUntil && !WAKE.test(this.sinceTurn)) return; // a second "yes" or "thanks" right after an answer must not make it repeat itself
     if (!this.micOn) await this.setMic(true);
     this.spoke = true;
     this.lastAudioAt = now;
     this.engagedUntil = Math.max(this.engagedUntil, now + CONVERSATION_MS);
     await enqueueSpeech(this.page, b64, 24000).catch(() => {});
+  }
+
+  private async playHeld() {
+    const now = Date.now();
+    const chunks = this.held.filter((h) => now - h.t <= HOLD_MS);
+    this.held = [];
+    if (!chunks.length || (now < this.coolUntil && !WAKE.test(this.sinceTurn))) { this.pendingText = null; return; }
+    if (!this.micOn) await this.setMic(true);
+    this.spoke = true;
+    this.lastAudioAt = Date.now();
+    this.engagedUntil = Math.max(this.engagedUntil, Date.now() + CONVERSATION_MS);
+    for (const h of chunks) await enqueueSpeech(this.page, h.b64, 24000).catch(() => {});
+    if (this.pendingText !== null) { const t = this.pendingText; this.pendingText = null; this.finishTurn(t); }
   }
 
   private async setMic(on: boolean) {
@@ -201,6 +233,12 @@ export class LiveBot {
     // One request at a time, and not again for two minutes: the model must not nag the room.
     if (c.name === "request_to_speak" && (this.permission || Date.now() < this.askedUntil)) {
       if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: c.id, name: c.name, response: { granted: false, note: "Already asked recently. Stay silent." } }] } }));
+      return;
+    }
+    if (c.name === "request_to_speak" && !heardStuck(this.recent)) {
+      // Nobody said they were stuck (background talk, a TV, small talk): do not raise a hand or interrupt.
+      this.log(`[${this.meetingId}] ignored a request to speak: nobody said they were stuck`);
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: c.id, name: c.name, response: { granted: false, note: "Nobody asked for help. Stay silent." } }] } }));
       return;
     }
     if (c.name === "request_to_speak") {
