@@ -279,9 +279,9 @@ export class LiveBot {
   }
 
   private async onTool(c: { id: string; name: string; args?: Record<string, unknown> & { summary?: string } }) {
-    if (c.name === "schedule_meeting" || c.name === "add_task") {
+    if (c.name === "schedule_meeting" || c.name === "add_task" || c.name === "complete_task" || c.name === "email_tasks" || c.name === "list_tasks") {
       let out: { ok: boolean; message: string };
-      if (!this.confirmed()) {
+      if (c.name !== "list_tasks" && !this.confirmed()) {
         this.log(`[${this.meetingId}] ${c.name} refused: nobody said yes yet`);
         out = { ok: false, message: "Nobody has said yes yet. Say back what you will do and ask 'shall I do that?', then wait for a yes." };
       } else {

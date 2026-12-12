@@ -5,11 +5,15 @@ import { assertWorker, markWorkerSeen, startBot } from "@/lib/bot";
 import { audit } from "@/lib/audit";
 import { HttpError } from "@/lib/rbac";
 import { assertRecordingQuota } from "@/lib/usage";
+import { sendWorkspaceEmail } from "@/lib/comms/email";
 
 const LINK = /zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com/;
 const iso = z.string().datetime({ offset: true });
 const body = z.discriminatedUnion("action", [
   z.object({ meetingId: z.string(), action: z.literal("schedule_meeting"), title: z.string().trim().min(1).max(200), scheduledAt: iso, meetingUrl: z.string().url().refine((u) => LINK.test(u)).optional() }),
+  z.object({ meetingId: z.string(), action: z.literal("list_tasks") }),
+  z.object({ meetingId: z.string(), action: z.literal("complete_task"), title: z.string().trim().min(1).max(300) }),
+  z.object({ meetingId: z.string(), action: z.literal("email_tasks"), to: z.string().trim().max(120).optional() }),
   z.object({ meetingId: z.string(), action: z.literal("add_task"), title: z.string().trim().min(1).max(300), owner: z.string().trim().max(100).optional(), due: iso.optional() }),
 ]);
 const MAX_ACTIONS = 8; // per meeting: the model must not loop
@@ -40,6 +44,37 @@ export const POST = handler(async (req: Request) => {
     await db.meeting.create({ data: { id, workspaceId: m.workspaceId, organizerId: m.organizerId, title: b.title, type: "general", source: "BOT", status: "SCHEDULED", scheduledAt: when, startedAt: when, meetingUrl: b.meetingUrl ?? null, botEnabled: !!b.meetingUrl, botId: started.botId, botProvider: started.botProvider } });
     await audit(m.workspaceId, null, "meeting.scheduled", "meeting", id, { by: "mishka", fromMeeting: m.id });
     return { ok: true, message: `Scheduled "${b.title}" in MeetFlow.`, id };
+  }
+
+  const OPEN = { notIn: ["DONE", "REJECTED"] as ("DONE" | "REJECTED")[] };
+  const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+  if (b.action === "list_tasks") {
+    const open = await db.task.findMany({ where: { workspaceId: m.workspaceId, status: { ...OPEN } }, orderBy: [{ due: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }], take: 6, select: { title: true, ownerName: true, due: true } });
+    if (!open.length) return { ok: true, message: "There are no open tasks right now." };
+    return { ok: true, message: `Open tasks: ${open.map((t, i) => `${i + 1}, ${t.title}${t.ownerName ? ` for ${t.ownerName}` : ""}${t.due ? `, due ${t.due.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}`).join("; ")}.` };
+  }
+
+  if (b.action === "complete_task") {
+    const q = b.title.toLowerCase();
+    const open = await db.task.findMany({ where: { workspaceId: m.workspaceId, status: { ...OPEN } }, select: { id: true, title: true }, take: 200 });
+    const hits = open.filter((t) => t.title.toLowerCase().includes(q) || q.includes(t.title.toLowerCase()));
+    if (hits.length !== 1) return { ok: false, message: hits.length ? `More than one task matches: ${hits.slice(0, 3).map((h) => h.title).join("; ")}. Ask which one.` : "I could not find an open task with that name." };
+    await db.task.update({ where: { id: hits[0].id }, data: { status: "DONE", completedAt: new Date() } });
+    await audit(m.workspaceId, null, "task.completed", "task", hits[0].id, { by: "mishka" });
+    return { ok: true, message: `Marked "${hits[0].title}" as done.` };
+  }
+
+  if (b.action === "email_tasks") {
+    const members = await db.membership.findMany({ where: { workspaceId: m.workspaceId }, include: { user: { select: { name: true, email: true } } } });
+    const q = (b.to ?? "").toLowerCase();
+    const who = q ? members.find((x) => (x.user.name ?? "").toLowerCase().includes(q) || (x.user.email ?? "").toLowerCase().startsWith(q)) : members.find((x) => x.userId === m.organizerId);
+    if (!who || !who.user.email) return { ok: false, message: "I can only email people in this workspace who have an email address, and I could not find that person." };
+    const open = await db.task.findMany({ where: { workspaceId: m.workspaceId, meetingId: m.id, status: { ...OPEN } }, orderBy: { createdAt: "asc" }, take: 30, select: { title: true, ownerName: true, due: true } });
+    const rows = open.map((t) => `<li>${esc(t.title)}${t.ownerName ? ` (${esc(t.ownerName)})` : ""}${t.due ? `, due ${t.due.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}</li>`).join("");
+    await sendWorkspaceEmail(m.workspaceId, who.user.email, "Tasks from your meeting (sent by Mishka)", `<p>Mishka sent this because it was asked to in the meeting.</p>${rows ? `<ul>${rows}</ul>` : "<p>No tasks were added in this meeting yet.</p>"}<p>Review and approve tasks in MeetFlow before they go to other tools.</p>`);
+    await audit(m.workspaceId, null, "bot.email_tasks", "meeting", m.id, { to: who.userId });
+    return { ok: true, message: `Emailed the task list to ${who.user.name ?? "them"}.` };
   }
 
   const t = await db.task.create({ data: { workspaceId: m.workspaceId, meetingId: m.id, title: b.title, ownerName: b.owner ?? null, due: b.due ? new Date(b.due) : null, needsReview: !b.owner || !b.due, sourceQuote: "Asked aloud in the meeting and confirmed by voice.", createdById: m.organizerId } });
