@@ -216,7 +216,14 @@ function sendChat(...a: Parameters<typeof sendChatNow>): Promise<boolean> {
 }
 
 /** Post a message in the meeting chat (used for answers). */
-export const postChat = (platform: Platform, page: Page, text: string) => sendChat(page, CHAT[platform].open, CHAT[platform].input, text, CHAT[platform].shortcut, false);
+let chatLock: Promise<unknown> = Promise.resolve();
+/** Every chat message goes through one lock: two messages typed at the same moment come out interleaved ("I understand you'd lI am unable…"). */
+export const postChat = (platform: Platform, page: Page, text: string): Promise<boolean> => {
+  const run = chatLock.then(() => postChatNow(platform, page, text), () => postChatNow(platform, page, text));
+  chatLock = run.catch(() => false);
+  return run;
+};
+const postChatNow = (platform: Platform, page: Page, text: string) => sendChat(page, CHAT[platform].open, CHAT[platform].input, text, CHAT[platform].shortcut, false);
 
 let lastReopen = 0;
 /** Messages currently shown in the chat panel, oldest first. Opens the panel when it is closed. Selectors are isolated here. */
