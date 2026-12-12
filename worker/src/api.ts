@@ -91,7 +91,7 @@ export async function action(meetingId: string, body: Record<string, unknown>): 
     const r = await fetch(`${base()}/api/worker/action`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, ...body }), signal: AbortSignal.timeout(20_000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return { ok: false, message: String((j as { error?: string }).error ?? `It failed (${r.status}).`) };
-    return { ok: true, message: String((j as { message?: string }).message ?? "Done.") };
+    return { ok: (j as { ok?: boolean }).ok !== false, message: String((j as { message?: string }).message ?? "Done.") };
   } catch {
     return { ok: false, message: "I could not reach MeetFlow just now." };
   }

@@ -60,8 +60,9 @@ export const POST = handler(async (req: Request) => {
 
   if (b.action === "complete_task") {
     const q = b.title.toLowerCase();
-    const open = await db.task.findMany({ where: { workspaceId: m.workspaceId, status: { ...OPEN } }, select: { id: true, title: true }, take: 200 });
-    const hits = open.filter((t) => t.title.toLowerCase().includes(q) || q.includes(t.title.toLowerCase()));
+    const open = await db.task.findMany({ where: { workspaceId: m.workspaceId, status: { ...OPEN } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 200 });
+    let hits = open.filter((t) => t.title.toLowerCase().includes(q) || q.includes(t.title.toLowerCase()));
+    if (hits.length > 1 && hits.every((h) => h.title.toLowerCase() === hits[0].title.toLowerCase())) hits = [hits[0]]; // the same task twice: close the newest
     if (hits.length !== 1) return { ok: false, message: hits.length ? `More than one task matches: ${hits.slice(0, 3).map((h) => h.title).join("; ")}. Ask which one.` : "I could not find an open task with that name." };
     await db.task.update({ where: { id: hits[0].id }, data: { status: "DONE", completedAt: new Date() } });
     await audit(m.workspaceId, null, "task.completed", "task", hits[0].id, { by: "mishka" });
