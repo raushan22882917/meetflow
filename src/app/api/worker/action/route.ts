@@ -9,12 +9,15 @@ import { sendWorkspaceEmail } from "@/lib/comms/email";
 
 const LINK = /zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com/;
 const iso = z.string().datetime({ offset: true });
+/** Optional text the model may fill loosely ("tomorrow", "", null): anything that is not a real timestamp is simply dropped. */
+const looseIso = z.preprocess((v) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) && /\d{4}-\d{2}-\d{2}/.test(v) ? new Date(v).toISOString() : undefined), z.string().optional());
+const looseText = z.preprocess((v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 100) : undefined), z.string().optional());
 const body = z.discriminatedUnion("action", [
-  z.object({ meetingId: z.string(), action: z.literal("schedule_meeting"), title: z.string().trim().min(1).max(200), scheduledAt: iso, meetingUrl: z.string().url().refine((u) => LINK.test(u)).optional() }),
+  z.object({ meetingId: z.string(), action: z.literal("schedule_meeting"), title: z.string().trim().min(1).max(200), scheduledAt: iso, meetingUrl: z.preprocess((v) => (typeof v === "string" && LINK.test(v) ? v : undefined), z.string().url().optional()) }),
   z.object({ meetingId: z.string(), action: z.literal("list_tasks") }),
   z.object({ meetingId: z.string(), action: z.literal("complete_task"), title: z.string().trim().min(1).max(300) }),
-  z.object({ meetingId: z.string(), action: z.literal("email_tasks"), to: z.string().trim().max(120).optional() }),
-  z.object({ meetingId: z.string(), action: z.literal("add_task"), title: z.string().trim().min(1).max(300), owner: z.string().trim().max(100).optional(), due: iso.optional() }),
+  z.object({ meetingId: z.string(), action: z.literal("email_tasks"), to: looseText }),
+  z.object({ meetingId: z.string(), action: z.literal("add_task"), title: z.string().trim().min(1).max(300), owner: looseText, due: looseIso }),
 ]);
 const MAX_ACTIONS = 8; // per meeting: the model must not loop
 
