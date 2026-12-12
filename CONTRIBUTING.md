@@ -25,4 +25,4 @@ npx tsc --noEmit -p .    # no type errors
 Do not open a public issue. Follow [SECURITY.md](SECURITY.md).
 
 ## Licence
-By contributing you agree your work is licensed under the [MIT License](LICENSE).
+By contributing you agree your work is licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE), and that the author may also relicense it commercially.

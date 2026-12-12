@@ -191,4 +191,6 @@ Sweeps are idempotent (reminders dedupe on `(task, kind, key)`), so overlapping 
 
 ## License
 
-[MIT](LICENSE) © 2026 Raushan Kumar
+[PolyForm Noncommercial 1.0.0](LICENSE) © 2026 Raushan Kumar.
+
+Anyone may read, run, learn from and modify this code for **non-commercial** purposes (personal use, research, education, evaluation, hackathons). **You may not use it to build, run or sell your own product or service.** For commercial use, contact the author for a separate licence. This is a source-available licence, not an OSI open-source licence.
