@@ -11,6 +11,10 @@ p,li{font-size:25px;line-height:1.45;margin:0 0 12px}ul{padding-left:28px;margin
 .flow{display:flex;gap:14px;align-items:stretch;margin-top:10px}.box{flex:1;background:#e0ecff;border-radius:12px;padding:16px;font-size:19px;text-align:center}.arrow{align-self:center;font-size:30px;color:#1d4ed8}
 .big{font-size:34px;font-weight:700;color:#1d4ed8}
 table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px solid #cbd5e1;padding:10px 12px;text-align:left}th{color:#1d4ed8}
+.shot{display:flex;gap:34px;align-items:flex-start}.shot .txt{width:410px}.shot .txt p,.shot .txt li{font-size:21px}
+.frame{width:760px;height:470px;overflow:hidden;border-radius:12px;border:1px solid #334155;box-shadow:0 8px 24px rgba(15,23,42,.25);flex:none;background:#0b0b0c}
+.frame img{width:760px;display:block}
+.code{font-family:Menlo,"Kohinoor Devanagari","Devanagari Sangam MN",monospace;font-size:17px;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:18px 22px;line-height:1.55}
 </style></head><body>
 
 <div class="s dark"><div class="tag">HACK2SKILL · BUILD WITH GEMINI · VOICE-DRIVEN AGENTIC WORKFLOW AUTOMATION</div>
@@ -24,7 +28,7 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <li>Decisions and updates are typed up later, or lost.</li>
 <li>Tools that listen are slow, English-only, or act without asking first.</li>
 <li>Voice that changes business records must be <b>safe</b>: confirmed, reversible, approved.</li></ul>
-<div class="foot"><span>MeetFlow</span><span>1</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>2</span></div></div>
 
 <div class="s"><h2>The solution</h2>
 <div class="grid">
@@ -32,7 +36,7 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <div class="card"><b>Real-time Gemini Live</b><p>One continuous speech-to-speech session on Vertex AI. Model's first audio in about 1.5 to 2 s.</p></div>
 <div class="card"><b>Voice ledger</b><p>"Raju ko 40 boxes deliver kiye, 12000 rupaye" becomes a checked, read-back, confirmed, undoable entry.</p></div>
 <div class="card"><b>Human in the loop</b><p>Large entries need a second person's approval. The bot asks permission before speaking unprompted.</p></div></div>
-<div class="foot"><span>MeetFlow</span><span>2</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>3</span></div></div>
 
 <div class="s"><h2>How it works</h2>
 <div class="flow"><div class="box"><b>Google Meet</b><br>audio + chat</div><div class="arrow">→</div>
@@ -43,8 +47,19 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <div class="box"><b>Cloud SQL</b><br>meetings, ledger, audit log</div><div class="arrow">↔</div>
 <div class="box"><b>16 tools</b><br>calendar, tasks, search, approvals, undo, ledger, rewrite</div></div>
 <p style="margin-top:30px;font-size:21px">The worker claims jobs from the app, joins the call, streams 16 kHz audio to Gemini Live, speaks back through a controlled microphone, and posts the full conversation to the app.</p>
-<div class="foot"><span>MeetFlow</span><span>3</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>4</span></div></div>
 
+<div class="s"><h2>Live call → full transcript</h2><div class="shot"><div class="txt"><ul><li>One real Google Meet test run.</li><li>The chat question, the bot's chat answer, the spoken answer and the spoken question sit in <b>one time-ordered transcript</b>.</li><li>Auto chapters. The answer names its source file.</li></ul></div><div class="frame"><img src="img/transcript.jpg" style="margin-top:-170px"></div></div><div class="foot"><span>MeetFlow · real screenshot from the live app</span><span>5</span></div></div>
+<div class="s"><h2>Bot answers and rewrite</h2><div class="shot"><div class="txt"><ul><li>The meeting page lists every question the bot answered, tagged <b>Chat</b> or <b>Spoken</b>.</li><li>Below it, the same notes rewritten for a <b>customer on WhatsApp in Hinglish</b>. Nothing is sent until you copy it.</li></ul></div><div class="frame"><img src="img/answers-rewrite.jpg" style="margin-top:-0px"></div></div><div class="foot"><span>MeetFlow · real screenshot from the live app</span><span>6</span></div></div>
+<div class="s"><h2>Notes, decisions, talk time</h2><div class="shot"><div class="txt"><ul><li>Summary, key points and a decision extracted from the call.</li><li>Talk time per speaker, including <b>Mishka</b> (spoken) and <b>Mishka (chat)</b>.</li><li>Risk flagged: a participant said they were stuck.</li></ul></div><div class="frame"><img src="img/summary.jpg" style="margin-top:-0px"></div></div><div class="foot"><span>MeetFlow · real screenshot from the live app</span><span>7</span></div></div>
+<div class="s"><h2>Voice ledger page</h2><div class="shot"><div class="txt"><ul><li>Entries, amount recorded and undone entries.</li><li>The struck-through line is a real entry <b>recorded by voice, then undone</b>: 40 boxes for Raju, ₹12,000.</li><li>Below it, a 24-hour timeline of what the agent did.</li></ul></div><div class="frame"><img src="img/ledger.jpg" style="margin-top:-0px"></div></div><div class="foot"><span>MeetFlow · real screenshot from the live app</span><span>8</span></div></div>
+<div class="s"><h2>Workspace dashboard</h2><div class="shot"><div class="txt"><ul><li>Meetings, tasks waiting for review, knowledge base and activity in one place.</li><li>Join a meeting now: paste a Meet, Zoom or Teams link and send the bot.</li></ul></div><div class="frame"><img src="img/dashboard.jpg" style="margin-top:-0px"></div></div><div class="foot"><span>MeetFlow · real screenshot from the live app</span><span>9</span></div></div>
+<div class="s"><h2>Evidence: bot log from a live call</h2>
+<div class="code">called by name (fuzzy match)<br>spoke: Launch test का कोड वर्ड BLUEBIRD है।<br>ignored a request to speak: nobody said they were stuck<br>called by name · spoke: Free launch period ends on January 9, 2027.<br>the model answered but the name was not heard; holding 18 audio chunks</div>
+<ul style="margin-top:22px"><li><b>Held audio:</b> the reply is buffered until the bot's name is confirmed. If the name never appears, the audio is dropped.</li>
+<li><b>Honest finding:</b> in noisy Hinglish the recogniser garbled the name. One everyday word ("uska") was wrongly matched once; I tightened the matcher and added tests.</li>
+<li>Test input was macOS text-to-speech voices plus pink noise. Testing with a real person speaking is the next step.</li></ul>
+<div class="foot"><span>MeetFlow · full logs kept in the project's unpublished proof folder</span><span>10</span></div></div>
 <div class="s"><h2>Voice ledger: safe by design</h2>
 <table><tr><th>Step</th><th>What happens</th></tr>
 <tr><td>1 Listen</td><td>Item, quantity, person, amount, unit extracted from Hinglish speech</td></tr>
@@ -52,7 +67,7 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <tr><td>3 Read back</td><td>Bot reads the entry aloud; a one-use signed token is issued</td></tr>
 <tr><td>4 Confirm</td><td>Only a spoken yes writes it. Over-limit goes to a second approver</td></tr>
 <tr><td>5 Undo</td><td>"Undo" reverses it; every step is in the audit log</td></tr></table>
-<div class="foot"><span>MeetFlow</span><span>4</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>11</span></div></div>
 
 <div class="s"><h2>What I tested in real calls</h2>
 <table><tr><th>Test (live Google Meet)</th><th>Result</th></tr>
@@ -64,7 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <tr><td>Chat and speech appear in transcript and dashboard</td><td>Pass</td></tr>
 <tr><td>Noisy Hinglish</td><td>Partial: bot name sometimes garbled; fuzzy matching added</td></tr></table>
 <p style="margin-top:14px;font-size:20px">444 automated tests pass. Not claimed: instant replies, Tamil speech input.</p>
-<div class="foot"><span>MeetFlow</span><span>5</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>12</span></div></div>
 
 <div class="s"><h2>Build journey: four hard problems</h2>
 <ul><li><b>Speed.</b> Clip, transcribe, answer was too slow. One continuous Gemini Live session fixed it.</li>
@@ -72,14 +87,14 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <li><b>Noisy Hinglish.</b> Recogniser garbled the bot's name. Added strict fuzzy matching that ignores everyday words.</li>
 <li><b>Trust.</b> Read-back, one-use confirmation, approval and undo for every write.</li></ul>
 <p style="margin-top:16px">Lesson: put hard safety rules in code, not prompts, and test in real calls.</p>
-<div class="foot"><span>MeetFlow</span><span>6</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>13</span></div></div>
 
 <div class="s"><h2>Beyond the call</h2>
 <ul><li><b>Meeting to action:</b> transcript to summary, decisions and tasks with owners, approval, then sync to Jira, Asana, Trello, Notion, ClickUp, Sheets.</li>
 <li><b>Rewrite:</b> one meeting as email, Slack, WhatsApp, SMS or voice, for 4 audiences in 8 languages.</li>
 <li><b>Knowledge base:</b> uploaded files and every processed meeting feed the bot's answers.</li>
 <li><b>Dashboard:</b> Voice ledger, Approvals and Activity pages show every action.</li></ul>
-<div class="foot"><span>MeetFlow</span><span>7</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>14</span></div></div>
 
 <div class="s" style="page-break-after:auto"><h2>Commercial model and next steps</h2>
 <p><b>Model:</b> per-workspace subscription; cost drivers are Gemini Live audio minutes and Cloud Run. Figures are a formula, not a measurement, at prototype stage.</p>
@@ -87,5 +102,5 @@ table{border-collapse:collapse;width:100%;font-size:21px}td,th{border-bottom:1px
 <p><b>Licence:</b> source-available, PolyForm Noncommercial 1.0.0.</p>
 <p class="big" style="margin-top:34px">Try it: meetflow.autobot360.com</p>
 <p>Code: github.com/raushan22882917/meetflow · #BuildWithGemini</p>
-<div class="foot"><span>MeetFlow</span><span>8</span></div></div>
+<div class="foot"><span>MeetFlow</span><span>15</span></div></div>
 </body></html>
