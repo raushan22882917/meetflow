@@ -48,3 +48,15 @@ export async function answerQuestion(meetingId: string, question: string, asker:
     return null;
   }
 }
+
+/** Ask the app to turn a line into speech (16-bit mono PCM, base64). null = not available. Never throws. */
+export async function speak(meetingId: string, text: string): Promise<{ audioB64: string; rate: number } | null> {
+  try {
+    const r = await fetch(`${base()}/api/worker/speak`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, text }) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j?.audioB64 ? { audioB64: String(j.audioB64), rate: Number(j.rate) || 24000 } : null;
+  } catch {
+    return null;
+  }
+}

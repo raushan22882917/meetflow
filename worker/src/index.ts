@@ -3,6 +3,7 @@ import { mkdir, rm, readdir, stat } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job } from "./api.js";
 import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
 import { ChatAnswerer } from "./chatbot.js";
+import { installSpeech, sayInMeet, speechEnabled } from "./speech.js";
 import { chatResult, joinResult, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
@@ -30,7 +31,7 @@ async function runJob(job: Job) {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
     headless: false, // real (Xvfb) display: far fewer bot checks and audio output works
-    args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
+    args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
   });
   let started = false;
   let nobodyCame = false;
@@ -38,6 +39,8 @@ async function runJob(job: Job) {
     // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
     const state = job.googleState ?? (process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state, userAgent: process.env.BOT_USER_AGENT });
+    const canSpeak = speechEnabled() && platform === "meet"; // spoken replies work in Google Meet only
+    if (canSpeak) await installSpeech(ctx);
     const page = await ctx.newPage();
     try {
       await join(page, platform, { url: job.url, name: job.botName, consent: job.consentMessage, admitTimeoutMs: ADMIT_MS, signedIn: !!state });
@@ -50,6 +53,7 @@ async function runJob(job: Job) {
     quiet.start();
     started = true;
     log(`[${job.meetingId}] in meeting, recording`);
+    if (canSpeak) await sayInMeet(page, job.meetingId, "Hello, I am MeetFlow Bot. I am recording this meeting to take notes. Type at meetflow in the chat to ask me a question.", log);
 
     const deadline = Date.now() + job.maxMinutes * 60_000;
     // The bot may arrive before anyone else (people are busy, or it was invited and let in automatically). It keeps waiting for them,
@@ -57,7 +61,7 @@ async function runJob(job: Job) {
     const waitMs = (job.waitMinutes ?? Number(process.env.WAIT_FOR_PEOPLE_MINUTES ?? 20)) * 60_000;
     const joinedAt = Date.now();
     // Always watching the chat: the host can switch replies on or off from the meeting page at any time, and the app decides per question.
-    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log);
+    const answerer = new ChatAnswerer(platform, page, job.meetingId, job.consentMessage, log, canSpeak ? (a) => sayInMeet(page, job.meetingId, a.slice(0, 400), log).then(() => {}) : undefined);
     let goneChecks = 0, aloneSince = 0, lastPing = 0, lastLog = 0, lastMuteCheck = 0, othersSeen = humanLetBotIn(joinResult.admittedAfterMs), reason = "time limit";
     while (Date.now() < deadline) {
       await sleep(5000);

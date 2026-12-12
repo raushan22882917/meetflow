@@ -26,7 +26,7 @@ export class ChatAnswerer {
   private mine: string[];
   private queue: { key: string; sender: string; text: string }[] = [];
   count = 0;
-  constructor(private platform: Platform, private page: Page, private meetingId: string, consent: string, private log: (...a: unknown[]) => void) {
+  constructor(private platform: Platform, private page: Page, private meetingId: string, consent: string, private log: (...a: unknown[]) => void, private onAnswered?: (answer: string) => Promise<void>) {
     this.mine = [norm(consent).slice(0, 40), "meetflow bot", "notemaker bot"];
   }
 
@@ -56,6 +56,6 @@ export class ChatAnswerer {
     const answer = await answerQuestion(this.meetingId, next.text, next.sender);
     if (!answer) return;
     this.mine.push(norm(answer).slice(0, 40));
-    if (await postChat(this.platform, this.page, answer)) { this.count++; this.log(`[${this.meetingId}] answered in chat: ${next.text.slice(0, 60)}`); }
+    if (await postChat(this.platform, this.page, answer)) { this.count++; this.log(`[${this.meetingId}] answered in chat: ${next.text.slice(0, 60)}`); await this.onAnswered?.(answer).catch(() => {}); }
   }
 }
