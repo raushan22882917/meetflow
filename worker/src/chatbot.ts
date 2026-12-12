@@ -28,7 +28,7 @@ export class ChatAnswerer {
   private queue: { key: string; sender: string; text: string }[] = [];
   count = 0;
   constructor(private platform: Platform, private page: Page, private meetingId: string, consent: string, private log: (...a: unknown[]) => void, private onAnswered?: (answer: string) => Promise<void>, private onExchange?: (question: string, answer: string, asker: string) => void) {
-    this.mine = [norm(consent).slice(0, 40), "meetflow bot", "notemaker bot", "i am mishka"];
+    this.mine = [norm(consent).slice(0, 40), "meetflow bot", "notemaker bot", "mishka (recording)", "i am mishka"];
   }
 
   private isMine(text: string) {
