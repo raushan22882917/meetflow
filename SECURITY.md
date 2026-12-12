@@ -91,4 +91,4 @@ These are understood and not yet fixed. None of them was found to be exploitable
 
 ## Dependency and licence information
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [docs/LICENSES.md](docs/LICENSES.md). This project is released under the [MIT License](LICENSE).
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [docs/LICENSES.md](docs/LICENSES.md). This project is released under the [PolyForm Noncommercial License 1.0.0](LICENSE).
