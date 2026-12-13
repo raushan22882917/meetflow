@@ -4,7 +4,7 @@ import type { Page } from "playwright-core";
 import { action as doAction, lines as sendLines, live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
 import { Captions } from "./captions.js";
-import { echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
+import { fixNames, echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
 /**
@@ -23,7 +23,7 @@ const OPEN = (process.env.BOT_WAKE_MODE ?? "name") === "open";
 const CONVERSATION_MS = Number(process.env.BOT_CONVERSATION_SECONDS ?? 15) * 1000;
 const FRAME_BYTES = 3200; // 100 ms of 16 kHz 16-bit mono
 
-export type LiveHooks = { chat: (text: string) => Promise<boolean>; hand: (up: boolean) => Promise<boolean> };
+export type LiveHooks = { chat: (text: string) => Promise<boolean>; hand: (up: boolean) => Promise<boolean>; ready?: Promise<unknown> };
 
 export class LiveBot {
   readonly segments: Segment[] = [];
@@ -31,6 +31,7 @@ export class LiveBot {
   readonly exchanges: { question: string; answer: string; asker: string | null; via: "voice" }[] = [];
   private chatQ: Promise<void> = Promise.resolve();
   private caps: Captions | null = null;
+  private vocab: string[] = [];
   private linesTimer: NodeJS.Timeout | null = null;
   private linesSent = 0;
   private pushing = false;
@@ -73,7 +74,7 @@ export class LiveBot {
     this.micTimer = setInterval(() => void this.micTick().catch(() => {}), 300);
     await this.connect();
     this.linesTimer = setInterval(() => void this.pushLines(), 1000); // the live transcript on the meeting page
-    if (/meet\.google\.com/.test(this.page.url())) { this.caps = new Captions(this.page, this.log); this.caps.start(); } // speaker names come from Meet's captions
+    if (/meet\.google\.com/.test(this.page.url())) { const caps = new Captions(this.page, this.log); this.caps = caps; void (this.hooks.ready ?? Promise.resolve()).then(() => caps.start()); } // (after the recording notice is typed: switching captions on opens menus that close the chat box) // speaker names come from Meet's captions
   }
 
   /** Send the lines not yet sent. A failed send is retried on the next tick (lines are numbered, so repeats are harmless). */
@@ -123,6 +124,7 @@ export class LiveBot {
     this.sessions++;
     this.lastStart = Date.now();
     this.ready = false;
+    this.vocab = info.vocab ?? [];
     const ws = new WebSocket(info.url);
     this.ws = ws;
     ws.on("open", () => {
@@ -207,7 +209,7 @@ export class LiveBot {
   }
 
   private flushHeard() {
-    const t = this.heard.replace(/\s+/g, " ").trim();
+    const t = fixNames(this.heard.replace(/\s+/g, " ").trim(), this.vocab);
     this.heard = "";
     if (!t) return;
     this.log(`[${this.meetingId}] heard: ${t.slice(0, 140)}`);
@@ -308,7 +310,15 @@ export class LiveBot {
   }
 
   private async onTool(c: { id: string; name: string; args?: Record<string, unknown> & { summary?: string } }) {
-    if (c.name === "schedule_meeting" || c.name === "add_task" || c.name === "complete_task" || c.name === "email_tasks" || c.name === "list_tasks") {
+    if (c.name === "get_recap") { // what was said lately, straight from this call's own transcript: no confirmation, nothing leaves the call
+      const mins = Math.min(30, Math.max(1, Number(c.args?.minutes) || 5));
+      const since = (Date.now() - this.t0) / 1000 - mins * 60;
+      let text = this.segments.filter((x) => x.end >= since).map((x) => `${x.speaker}: ${x.text}`).join("\n");
+      if (text.length > 3500) text = text.slice(text.length - 3500);
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: c.id, name: c.name, response: { ok: true, transcript: text || "(nothing has been said yet)" } }] } }));
+      return;
+    }
+    if (c.name === "schedule_meeting" || c.name === "add_task" || c.name === "complete_task" || c.name === "email_tasks" || c.name === "list_tasks" || c.name === "note_decision" || c.name === "email_summary") {
       let out: { ok: boolean; message: string };
       if (c.name !== "list_tasks" && !this.confirmed()) {
         this.log(`[${this.meetingId}] ${c.name} refused: nobody said yes yet`);

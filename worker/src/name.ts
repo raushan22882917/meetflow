@@ -81,3 +81,23 @@ export function echoOf(heard: string, said: string): boolean {
   if (h.length < 3 || !s.size) return false;
   return h.filter((w) => s.has(w)).length / h.length >= 0.7;
 }
+
+/** Edit distance of at most 1 between two lower-case words (insert, delete or swap one letter). */
+const near = (a: string, b: string) => {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+};
+/** The recogniser garbles names ("Roshan" for "Raushan"): put the workspace's own spelling back when a word is one letter off a known single-word name. */
+export function fixNames(text: string, vocab: string[]): string {
+  const known = [...new Set(vocab.flatMap((v) => v.split(/\s+/)).filter((w) => w.length >= 5 && /^[\p{L}]+$/u.test(w)))];
+  if (!known.length) return text;
+  return text.replace(/\p{L}{5,}/gu, (w) => {
+    const lw = w.toLowerCase();
+    if (known.some((k) => k === w)) return w;
+    const hit = known.find((k) => k[0].toLowerCase() === lw[0] && near(k.toLowerCase(), lw));
+    return hit ?? w;
+  });
+}

@@ -74,12 +74,12 @@ export async function hear(meetingId: string, audioB64: string, prev: string): P
 }
 
 /** Ask the app for a live voice session (relay ticket, instructions with the workspace notes, tools). null = not available. Never throws. */
-export async function live(meetingId: string): Promise<{ url: string; instruction: string; tools: unknown[] } | null> {
+export async function live(meetingId: string): Promise<{ url: string; instruction: string; tools: unknown[]; vocab: string[] } | null> {
   try {
     const r = await fetch(`${base()}/api/worker/live`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId }), signal: AbortSignal.timeout(20_000) });
     if (!r.ok) { console.log(`[live] session refused: ${r.status} ${(await r.text().catch(() => "")).slice(0, 120)}`); return null; }
     const j = await r.json();
-    return j?.url ? { url: String(j.url), instruction: String(j.instruction ?? ""), tools: Array.isArray(j.tools) ? j.tools : [] } : null;
+    return j?.url ? { url: String(j.url), instruction: String(j.instruction ?? ""), tools: Array.isArray(j.tools) ? j.tools : [], vocab: Array.isArray(j.vocab) ? j.vocab.map(String) : [] } : null;
   } catch {
     return null;
   }

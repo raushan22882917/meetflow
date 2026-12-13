@@ -72,7 +72,8 @@ async function joinMeet(page: Page, o: Opts) {
   await tryClick(page, ['[aria-label*="Turn off microphone" i]'], 800);
   // Camera stays on: the worker feeds a branded tile (logo + "Recording") as the bot's video.
   // The button can take a few seconds to enable after the name is typed, and Meet shows "Checking..." first.
-  if (!(await waitFor(page, JOIN, 20_000)) || !(await tryClick(page, JOIN, 8000)))
+  const joinSel = await waitFor(page, JOIN, 20_000); // click the button that is actually there: trying the absent ones first cost 8 s each
+  if (!joinSel || !(await tryClick(page, [joinSel], 8000)))
     throw new JoinError(`Could not click Ask to join / Join now. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
   mark("join clicked");
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
@@ -155,8 +156,8 @@ async function admitted(page: Page, inMeeting: string[], fatalText: string[], ti
 export async function muteMic(page: Page) {
   for (let i = 0; i < 6; i++) {
     if (await page.locator('[aria-label*="Turn on microphone" i]').first().isVisible().catch(() => false)) return true; // already muted
-    await tryClick(page, ['[aria-label*="Turn off microphone" i]', 'button[aria-label*="Mute" i]'], 1500);
-    await sleep(700);
+    await tryClick(page, ['[aria-label*="Turn off microphone" i]', 'button[aria-label*="Mute" i]'], 600);
+    await sleep(350);
   }
   return page.locator('[aria-label*="Turn on microphone" i]').first().isVisible().catch(() => false);
 }

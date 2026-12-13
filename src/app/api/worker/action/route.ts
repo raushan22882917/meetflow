@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { HttpError } from "@/lib/rbac";
 import { assertRecordingQuota } from "@/lib/usage";
 import { sendWorkspaceEmail } from "@/lib/comms/email";
+import { decrypt } from "@/lib/crypto";
 
 const LINK = /zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com/;
 const iso = z.string().datetime({ offset: true });
@@ -17,6 +18,8 @@ const body = z.discriminatedUnion("action", [
   z.object({ meetingId: z.string(), action: z.literal("list_tasks") }),
   z.object({ meetingId: z.string(), action: z.literal("complete_task"), title: z.string().trim().min(1).max(300) }),
   z.object({ meetingId: z.string(), action: z.literal("email_tasks"), to: looseText }),
+  z.object({ meetingId: z.string(), action: z.literal("note_decision"), text: z.string().trim().min(3).max(500) }),
+  z.object({ meetingId: z.string(), action: z.literal("email_summary"), to: looseText }),
   z.object({ meetingId: z.string(), action: z.literal("add_task"), title: z.string().trim().min(1).max(300), owner: looseText, due: looseIso }),
 ]);
 const MAX_ACTIONS = 8; // per meeting: the model must not loop
@@ -67,6 +70,31 @@ export const POST = handler(async (req: Request) => {
     await db.task.update({ where: { id: hits[0].id }, data: { status: "DONE", completedAt: new Date() } });
     await audit(m.workspaceId, null, "task.completed", "task", hits[0].id, { by: "mishka" });
     return { ok: true, message: `Marked "${hits[0].title}" as done.` };
+  }
+
+  if (b.action === "note_decision") {
+    if (await db.decision.findFirst({ where: { meetingId: m.id, text: b.text }, select: { id: true } })) return { ok: true, message: "That decision is already noted." };
+    const d = await db.decision.create({ data: { workspaceId: m.workspaceId, meetingId: m.id, text: b.text, decidedBy: "Noted aloud by Mishka" } });
+    await audit(m.workspaceId, null, "decision.created", "decision", d.id, { by: "mishka" });
+    return { ok: true, message: `Noted the decision: "${b.text.slice(0, 120)}".` };
+  }
+
+  if (b.action === "email_summary") {
+    const members = await db.membership.findMany({ where: { workspaceId: m.workspaceId }, include: { user: { select: { name: true, email: true } } } });
+    const q = (b.to ?? "").toLowerCase();
+    const who = q ? members.find((x) => (x.user.name ?? "").toLowerCase().includes(q) || (x.user.email ?? "").toLowerCase().startsWith(q)) : members.find((x) => x.userId === m.organizerId);
+    if (!who || !who.user.email) return { ok: false, message: "I can only email people in this workspace who have an email address, and I could not find that person." };
+    const [lines, decisions, open] = await Promise.all([
+      db.liveLine.findMany({ where: { meetingId: m.id }, orderBy: { seq: "desc" }, take: 80 }),
+      db.decision.findMany({ where: { meetingId: m.id }, orderBy: { createdAt: "asc" }, take: 20, select: { text: true } }),
+      db.task.findMany({ where: { workspaceId: m.workspaceId, meetingId: m.id, status: { ...OPEN } }, orderBy: { createdAt: "asc" }, take: 30, select: { title: true, ownerName: true, due: true } }),
+    ]);
+    const said = lines.reverse().map((l) => `<p style="margin:2px 0"><b>${esc(l.speaker)}:</b> ${esc(decrypt(l.textEnc))}</p>`).join("");
+    const li = (arr: string[]) => (arr.length ? `<ul>${arr.map((x) => `<li>${x}</li>`).join("")}</ul>` : "<p><i>None yet.</i></p>");
+    const html = `<p>Mishka sent this because it was asked to in the meeting. It is a quick recap, not the final summary: that arrives when the meeting ends.</p><h3>Decisions</h3>${li(decisions.map((x) => esc(x.text)))}<h3>Open tasks</h3>${li(open.map((t) => `${esc(t.title)}${t.ownerName ? ` (${esc(t.ownerName)})` : ""}${t.due ? `, due ${t.due.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}`))}<h3>What was said (latest)</h3>${said || "<p><i>Nothing captured yet.</i></p>"}`;
+    await sendWorkspaceEmail(m.workspaceId, who.user.email, "Quick recap of your meeting (sent by Mishka)", html);
+    await audit(m.workspaceId, null, "bot.email_summary", "meeting", m.id, { to: who.userId });
+    return { ok: true, message: `Emailed the recap to ${who.user.name ?? "them"}.` };
   }
 
   if (b.action === "email_tasks") {

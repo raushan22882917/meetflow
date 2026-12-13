@@ -28,6 +28,7 @@ export const workspaceSettingsSchema = z.object({
   botAnswerChat: z.boolean().default(false), // the bot answers questions people type in the meeting chat from the shared knowledge base
   botScope: z.enum(["all", "organizer"]).default("all"), // which calendar meetings get the bot by default
   trackers: z.array(z.string().trim().min(1).max(40)).max(20).default([]), // words or phrases to flag in every meeting (competitors, topics)
+  botVocabulary: z.array(z.string().trim().min(1).max(40)).max(60).default([]), // names and terms the bot should recognise and spell correctly (people, products, places)
   autoApprove: z.boolean().default(false),
   autoApproveMinConfidence: z.number().min(0).max(1).default(0.85),
   retentionDays: z.number().int().min(7).nullable().default(null),

@@ -1,4 +1,4 @@
-import { chromium } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { mkdir, rm, readdir, stat } from "node:fs/promises";
 import { claim, complete, reportNote, shouldStop, type Job, type Segment } from "./api.js";
 import { detectPlatform, humanLetBotIn, peopleLeaveReason } from "./platform.js";
@@ -21,6 +21,36 @@ const ALONE_MS = Number(process.env.ALONE_SECONDS ?? 60) * 1000;
 let shuttingDown = false; // SIGTERM: finish the current recording gracefully instead of losing it
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+
+const BROWSER_ARGS = ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"];
+const launchBrowser = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: false, args: BROWSER_ARGS }); // real (Xvfb) display: far fewer bot checks and audio output works
+async function makeContext(browser: Browser, state: unknown, canSpeak: boolean) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state as never, userAgent: process.env.BOT_USER_AGENT });
+  // tsx/esbuild wraps named functions in a __name() helper that does not exist inside the page: define it so page.evaluate scripts (chat reading) run.
+  await ctx.addInitScript("window.__name = window.__name || ((f) => f);");
+  if (canSpeak) await installSpeech(ctx);
+  return ctx;
+}
+const envState = () => (process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined);
+
+/** A browser kept ready for the next Google Meet job (BOT_WARM=1): launched, signed in and with Meet's scripts already loaded. Renewed every 10 minutes. */
+type Warm = { browser: Browser; ctx: BrowserContext; page: Page; at: number };
+let warm: Warm | null = null, warming = false;
+async function warmUp() {
+  if (process.env.BOT_WARM !== "1" || warm || warming || shuttingDown) return;
+  warming = true;
+  try {
+    const browser = await launchBrowser();
+    try {
+      const ctx = await makeContext(browser, envState(), speechEnabled());
+      const page = await ctx.newPage();
+      await page.goto("https://meet.google.com/landing", { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
+      warm = { browser, ctx, page, at: Date.now() };
+    } catch (e) { await browser.close().catch(() => {}); throw e; }
+  } catch (e) { log("warm-up failed:", (e as Error).message); } finally { warming = false; }
+}
+function takeWarm(): Warm | null { const w = warm; warm = null; return w && Date.now() - w.at < 15 * 60_000 ? w : (void w?.browser.close().catch(() => {}), null); }
+
 async function runJob(job: Job) {
   const platform = detectPlatform(job.url);
   if (!platform) return complete(job.meetingId, { error: "Unsupported meeting link (Zoom, Google Meet or Teams only)." });
@@ -31,11 +61,8 @@ async function runJob(job: Job) {
   const quiet = new SilenceMonitor();
   log(`[${job.meetingId}] joining ${platform}: ${job.title}`);
 
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH,
-    headless: false, // real (Xvfb) display: far fewer bot checks and audio output works
-    args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(process.env.BOT_SILENCE_WAV ? [`--use-file-for-fake-audio-capture=${process.env.BOT_SILENCE_WAV}`] : []), ...(process.env.BOT_TILE_Y4M ? [`--use-file-for-fake-video-capture=${process.env.BOT_TILE_Y4M}`] : []), "--autoplay-policy=no-user-gesture-required", "--disable-blink-features=AutomationControlled", "--window-size=1280,800"],
-  });
+  const warmed = platform === "meet" && !job.googleState ? takeWarm() : null; // a browser started while idle: saves a few seconds of start-up
+  const browser = warmed?.browser ?? await launchBrowser();
   let started = false;
   let convo = new Convo();
   let listener: Listener | null = null;
@@ -44,12 +71,9 @@ async function runJob(job: Job) {
   try {
     // Optional signed-in Google account for the bot (Meet blocks most anonymous guests from cloud IPs). See README.
     const state = job.googleState ?? (process.env.GOOGLE_STORAGE_STATE_B64 ? JSON.parse(Buffer.from(process.env.GOOGLE_STORAGE_STATE_B64, "base64").toString("utf8")) : undefined);
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["microphone", "camera"], locale: "en-US", storageState: state, userAgent: process.env.BOT_USER_AGENT });
-    // tsx/esbuild wraps named functions in a __name() helper that does not exist inside the page: define it so page.evaluate scripts (chat reading) run.
-    await ctx.addInitScript("window.__name = window.__name || ((f) => f);");
     const canSpeak = speechEnabled() && platform === "meet"; // spoken replies work in Google Meet only
-    if (canSpeak) await installSpeech(ctx);
-    const page = await ctx.newPage();
+    const ctx = warmed?.ctx ?? await makeContext(browser, state, canSpeak);
+    const page = warmed?.page ?? await ctx.newPage();
     try {
       await join(page, platform, { url: job.url, name: job.botName, consent: job.consentMessage, admitTimeoutMs: ADMIT_MS, signedIn: !!state });
     } catch (e) {
@@ -69,7 +93,7 @@ async function runJob(job: Job) {
     // Preferred: a continuous Gemini Live voice session (replies start about a second after the question). Falls back to clip-by-clip listening.
     if (canSpeak && process.env.BOT_LIVE === "1") {
       try {
-        liveBot = new LiveBot(page, job.meetingId, log, { chat: (t) => postChat(platform, page, t), hand: (up) => setHand(page, up) });
+        liveBot = new LiveBot(page, job.meetingId, log, { chat: (t) => postChat(platform, page, t), hand: (up) => setHand(page, up), ready: consentPromise });
         await liveBot.start();
         log(`[${job.meetingId}] live voice on`);
       } catch (e) { log(`[${job.meetingId}] live voice failed, using clip listening instead: ${(e as Error).message}`); await liveBot?.stop().catch(() => {}); liveBot = null; }
@@ -175,6 +199,8 @@ async function main() {
   // Recordings kept after a failed transcription are only worth holding for a week.
   await readdir(DIR).then((fs) => Promise.all(fs.filter((f) => f.endsWith(".mp3")).map(async (f) => { if (Date.now() - (await stat(`${DIR}/${f}`)).mtimeMs > 7 * 86400_000) await rm(`${DIR}/${f}`, { force: true }); }))).catch(() => {});
   log(`worker up; polling ${process.env.ACTIONFLOW_URL ?? "http://localhost:3000"} every ${POLL_MS / 1000}s`);
+  void warmUp();
+  setInterval(() => { if (warm && Date.now() - warm.at > 10 * 60_000) { const w = warm; warm = null; void w.browser.close().catch(() => {}).then(() => warmUp()); } }, 60_000);
   let stop = false;
   const halt = () => { stop = true; shuttingDown = true; };
   process.on("SIGTERM", halt);
@@ -182,7 +208,7 @@ async function main() {
   while (!stop) {
     try {
       const job = await claim();
-      if (job) await runJob(job);
+      if (job) { try { await runJob(job); } finally { void warmUp(); } }
       else await sleep(POLL_MS);
     } catch (e) {
       log("loop error:", (e as Error).message);

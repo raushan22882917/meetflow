@@ -24,9 +24,16 @@ export const POST = handler(async (req: Request) => {
   if (used >= MAX_SESSIONS) throw new HttpError(429, "Too many live sessions for this meeting.");
   await audit(m.workspaceId, null, "bot.live", "meeting", m.id, {});
   const notes = await knowledgeContext(m.workspaceId, 9000);
+  // Names the speech recogniser tends to garble: the workspace's own list, its members and the people tasks are given to.
+  const [members, owners] = await Promise.all([
+    db.membership.findMany({ where: { workspaceId: m.workspaceId }, include: { user: { select: { name: true } } }, take: 60 }),
+    db.task.findMany({ where: { workspaceId: m.workspaceId, ownerName: { not: null } }, distinct: ["ownerName"], select: { ownerName: true }, take: 40 }),
+  ]);
+  const vocab = [...new Set([...parseSettings(m.workspace.settings).botVocabulary, ...members.map((x) => x.user.name ?? ""), ...owners.map((x) => x.ownerName ?? "")].map((x) => x.trim()).filter((x) => x.length >= 3 && x.length <= 40))].slice(0, 120);
   return {
     url: `${vertexRelayUrl().replace(/^http/, "ws")}/${signLiveTicket(`bot:${m.id}:${Date.now()}`, 2 * 60_000)}`,
-    instruction: botLiveInstruction({ title: m.title, notes, hostNotes: m.botReplyNotes, now: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" }) }),
+    instruction: botLiveInstruction({ title: m.title, notes, hostNotes: m.botReplyNotes, vocab, now: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" }) }),
     tools: botLiveTools,
+    vocab,
   };
 });
