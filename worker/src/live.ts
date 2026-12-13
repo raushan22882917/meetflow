@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import type { Page } from "playwright-core";
 import { action as doAction, lines as sendLines, live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
+import { Captions } from "./captions.js";
 import { echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 
@@ -29,6 +30,7 @@ export class LiveBot {
   /** Spoken question and answer pairs, so the meeting page can list them. */
   readonly exchanges: { question: string; answer: string; asker: string | null; via: "voice" }[] = [];
   private chatQ: Promise<void> = Promise.resolve();
+  private caps: Captions | null = null;
   private linesTimer: NodeJS.Timeout | null = null;
   private linesSent = 0;
   private pushing = false;
@@ -71,6 +73,7 @@ export class LiveBot {
     this.micTimer = setInterval(() => void this.micTick().catch(() => {}), 300);
     await this.connect();
     this.linesTimer = setInterval(() => void this.pushLines(), 2500); // the live transcript on the meeting page
+    if (/meet\.google\.com/.test(this.page.url())) { this.caps = new Captions(this.page, this.log); this.caps.start(); } // speaker names come from Meet's captions
   }
 
   /** Send the lines not yet sent. A failed send is retried on the next tick (lines are numbered, so repeats are harmless). */
@@ -89,6 +92,7 @@ export class LiveBot {
     if (this.micTimer) clearInterval(this.micTimer);
     this.flushHeard();
     if (this.linesTimer) clearInterval(this.linesTimer);
+    this.caps?.stop();
     try { this.ws?.close(); } catch { /* already closed */ }
     this.ff?.kill("SIGKILL");
     this.ff = null;
@@ -126,7 +130,7 @@ export class LiveBot {
         setup: {
           model: "set-by-relay",
           generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.BOT_VOICE ?? "Kore" } } } },
-          systemInstruction: { parts: [{ text: info.instruction + (this.oneToOne() ? "\n\nOnly one person is in this call with you, so everything they say to the room is meant for you, even without your name. Reply briefly and helpfully to what they say or ask, and follow rule 5 for actions. Ignore background noise and anything that is not speech to you." : OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
+          systemInstruction: { parts: [{ text: info.instruction + this.conversationSoFar() + (this.oneToOne() ? "\n\nOnly one person is in this call with you, so everything they say to the room is meant for you, even without your name. Reply briefly and helpfully to what they say or ask, and follow rule 5 for actions. Ignore background noise and anything that is not speech to you." : OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
           tools: info.tools,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -207,7 +211,15 @@ export class LiveBot {
     this.heard = "";
     if (!t) return;
     this.log(`[${this.meetingId}] heard: ${t.slice(0, 140)}`);
-    this.segments.push({ speaker: "Speaker", text: t, start: Math.max(0, (this.heardSince - this.t0) / 1000), end: (Date.now() - this.t0) / 1000 });
+    this.segments.push({ speaker: this.caps?.speakerBetween(this.heardSince, Date.now()) ?? "Speaker", text: t, start: Math.max(0, (this.heardSince - this.t0) / 1000), end: (Date.now() - this.t0) / 1000 });
+  }
+
+  /** The last part of this call as text, handed to every new Gemini session: sessions are short-lived and a fresh one remembers nothing. */
+  private conversationSoFar(): string {
+    const lines = this.segments.slice(-60).map((x) => `${x.speaker}: ${x.text}`);
+    let out = lines.join("\n");
+    if (out.length > 6000) out = out.slice(out.length - 6000);
+    return out ? `\n\nCONVERSATION SO FAR (this call, oldest first; use it for questions about what was said):\n${out}` : "";
   }
 
   /** How many people are in the call (the bot counts as one); null while unknown. */
