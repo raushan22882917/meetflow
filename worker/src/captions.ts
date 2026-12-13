@@ -15,10 +15,12 @@ export class Captions {
   private activity: { at: number; speaker: string }[] = [];
   private enabledAt = 0;
   private logged = 0;
+  private tries = 0;
 
   constructor(private page: Page, private log: (...a: unknown[]) => void) {}
 
   start() {
+    this.log("[captions] watching for speaker names");
     this.timer = setInterval(() => void this.tick().catch(() => {}), 700);
   }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
@@ -29,12 +31,25 @@ export class Captions {
     this.enabledAt = Date.now();
     await this.page.mouse.move(640 + Math.random() * 40, 760 + Math.random() * 20).catch(() => {});
     await this.page.waitForTimeout(400).catch(() => {});
-    const turnedOn = await this.page.evaluate(() => {
+    const find = () => this.page.evaluate(() => {
       const b = Array.from(document.querySelectorAll("button")).find((x) => /turn on captions/i.test(x.getAttribute("aria-label") ?? "")) as HTMLButtonElement | undefined;
-      if (b) { b.click(); return true; }
-      return false;
-    }).catch(() => false);
+      if (b) { b.click(); return "clicked"; }
+      return Array.from(document.querySelectorAll("button")).map((x) => x.getAttribute("aria-label") ?? "").filter((l) => /caption|subtitle|translat/i.test(l)).join(" | ") || "none";
+    }).catch(() => "error");
+    let r = await find();
+    if (r !== "clicked") { // this Meet layout keeps it inside the "Captions and translation" menu
+      const opened = await this.page.evaluate(() => {
+        const m = Array.from(document.querySelectorAll("button")).find((x) => /captions and translation|caption settings/i.test(x.getAttribute("aria-label") ?? "")) as HTMLButtonElement | undefined;
+        if (m) { m.click(); return true; }
+        return false;
+      }).catch(() => false);
+      if (opened) { await this.page.waitForTimeout(600).catch(() => {}); r = await find(); }
+    }
+    const turnedOn = r === "clicked";
+    if (!turnedOn && this.tries < 3) this.log(`[captions] caption-related buttons: ${r}`);
+    this.tries++;
     if (turnedOn) this.log("[captions] turned on");
+    else if (this.tries <= 4) this.log(`[captions] button not found (try ${this.tries})`);
   }
 
   private async read(): Promise<Block[]> {
