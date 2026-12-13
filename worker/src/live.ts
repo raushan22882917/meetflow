@@ -17,7 +17,7 @@ import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
 const SOURCE = process.env.PULSE_SOURCE ?? "af_sink.monitor";
 const HOLD_MS = 6000;
 /** Replies that carry no information ("Yes?", "I apologize for the delay", "Could you clarify"): spoken to nobody in particular, so they are not kept or posted. */
-const FILLER = /^(yes\??|yeah|sure|okay|ok|i apologi[sz]e|i'?m sorry|sorry|could you (please )?(clarify|repeat)|i am not designed|is there anything else|how can i help)/i;
+const FILLER = /^(yes\??|yeah|sure|okay|ok|i apologi[sz]e|i'?m sorry|sorry|could you (please )?(clarify|repeat)|i am not designed|is there anything else|is there anything i can help|how can i help|i'?m not supposed to|i am not supposed to)/i;
 /** BOT_WAKE_MODE=open: answer any spoken question in the call, no name needed (for small calls where the bot is part of the conversation). */
 const OPEN = (process.env.BOT_WAKE_MODE ?? "name") === "open";
 const CONVERSATION_MS = Number(process.env.BOT_CONVERSATION_SECONDS ?? 15) * 1000;
@@ -72,7 +72,7 @@ export class LiveBot {
     this.startAudio();
     this.micTimer = setInterval(() => void this.micTick().catch(() => {}), 300);
     await this.connect();
-    this.linesTimer = setInterval(() => void this.pushLines(), 2500); // the live transcript on the meeting page
+    this.linesTimer = setInterval(() => void this.pushLines(), 1000); // the live transcript on the meeting page
     if (/meet\.google\.com/.test(this.page.url())) { this.caps = new Captions(this.page, this.log); this.caps.start(); } // speaker names come from Meet's captions
   }
 
@@ -130,7 +130,7 @@ export class LiveBot {
         setup: {
           model: "set-by-relay",
           generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.BOT_VOICE ?? "Kore" } } } },
-          systemInstruction: { parts: [{ text: info.instruction + this.conversationSoFar() + (this.oneToOne() ? "\n\nOnly one person is in this call with you, so everything they say to the room is meant for you, even without your name. Reply briefly and helpfully to what they say or ask, and follow rule 5 for actions. Ignore background noise and anything that is not speech to you." : OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
+          systemInstruction: { parts: [{ text: info.instruction + this.conversationSoFar() + (this.oneToOne() ? "\n\nOnly one person is in this call with you, so everything they say to the room is meant for you, even without your name. Reply briefly and helpfully to what they say or ask, and follow rule 5 for actions. Ignore background noise, other languages you cannot follow, half sentences and anything that is not clearly a question or request to you: say nothing at all for those, and never say that you are not supposed to speak." : OPEN ? "\n\nIn this call you are part of the conversation: answer any question put to the room that the NOTES can answer, even when your name is not said. Never interrupt people talking to each other with statements; only answer questions." : "\n\nPeople say your name Mishka in many accents; if a short question sounds like it begins with a name close to Mishka (Miska, Kiska, Misha), it is meant for you.") }] },
           tools: info.tools,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
@@ -203,7 +203,7 @@ export class LiveBot {
       else if (YES.test(text)) this.permission.done("yes");
     }
     if (this.flushTimer) clearTimeout(this.flushTimer);
-    this.flushTimer = setTimeout(() => this.flushHeard(), 1800);
+    this.flushTimer = setTimeout(() => this.flushHeard(), 1100);
   }
 
   private flushHeard() {
@@ -211,7 +211,9 @@ export class LiveBot {
     this.heard = "";
     if (!t) return;
     this.log(`[${this.meetingId}] heard: ${t.slice(0, 140)}`);
-    this.segments.push({ speaker: this.caps?.speakerBetween(this.heardSince, Date.now()) ?? "Speaker", text: t, start: Math.max(0, (this.heardSince - this.t0) / 1000), end: (Date.now() - this.t0) / 1000 });
+    const prev = this.segments[this.segments.length - 1];
+    if (prev && prev.text === t && (Date.now() - this.t0) / 1000 - prev.end < 10) return; // the same line twice in a row is a recogniser repeat
+    this.segments.push({ speaker: this.caps?.speakerBetween(this.heardSince, Date.now()) ?? (this.oneToOne() ? this.caps?.lastHuman() : null) ?? "Speaker", text: t, start: Math.max(0, (this.heardSince - this.t0) / 1000), end: (Date.now() - this.t0) / 1000 });
   }
 
   /** The last part of this call as text, handed to every new Gemini session: sessions are short-lived and a fresh one remembers nothing. */

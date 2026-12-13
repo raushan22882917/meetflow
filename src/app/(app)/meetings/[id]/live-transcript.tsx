@@ -20,11 +20,11 @@ export function LiveTranscript({ meetingId }: { meetingId: string }) {
         const j = (await r.json()) as { lines: Line[] };
         if (off || !j.lines.length) return;
         last.current = j.lines[j.lines.length - 1].seq;
-        setLines((p) => [...p, ...j.lines].sort((a, b) => a.at - b.at || a.seq - b.seq)); // an answer can arrive a moment before the question line that caused it
+        setLines((p) => [...new Map([...p, ...j.lines].map((l) => [l.seq, l])).values()].sort((a, b) => a.at - b.at || a.seq - b.seq)); // an answer can arrive a moment before the question line that caused it
       } catch { /* try again on the next tick */ }
     };
     void tick();
-    const t = setInterval(tick, 2000);
+    const t = setInterval(tick, 1200);
     return () => { off = true; clearInterval(t); };
   }, [meetingId]);
 

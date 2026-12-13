@@ -35,9 +35,11 @@ const waitFor = async (page: Page, sels: string[], timeout: number) => {
 };
 
 export async function join(page: Page, platform: Platform, o: Opts) {
+  joinMarks.length = 0; joinT0 = Date.now(); consentPromise = Promise.resolve();
   // The join screen sometimes loads half-way (button missing, still checking the account): reload and try again before failing.
   for (let attempt = 1; ; attempt++) {
     await page.goto(meetingUrlFor(platform, o.url), { waitUntil: "domcontentloaded", timeout: 45_000 });
+    mark("page loaded");
     try {
       if (platform === "meet") await joinMeet(page, o);
       else if (platform === "zoom") await joinZoom(page, o);
@@ -60,6 +62,7 @@ async function joinMeet(page: Page, o: Opts) {
   const first = await waitFor(page, ['input[aria-label="Your name"]', 'input[placeholder="Your name"]', ...JOIN], 25_000);
   const body = async () => (await page.locator("body").innerText().catch(() => "")).slice(0, 400);
   if (!first) throw new JoinError(`Could not find the Meet join screen. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
+  mark("join screen found");
   if (first.startsWith("input")) await page.fill(first, o.name);
   const t = await body();
   if (/you can't join this video call|can't join this video call/i.test(t) && !(await waitFor(page, JOIN, 500)))
@@ -71,9 +74,12 @@ async function joinMeet(page: Page, o: Opts) {
   // The button can take a few seconds to enable after the name is typed, and Meet shows "Checking..." first.
   if (!(await waitFor(page, JOIN, 20_000)) || !(await tryClick(page, JOIN, 8000)))
     throw new JoinError(`Could not click Ask to join / Join now. Page said: ${(await body()).replace(/\s+/g, " ").slice(0, 160)}`);
+  mark("join clicked");
   await admitted(page, MEET_IN, ["denied your request", "You can't join this video call", "removed from the meeting"], o.admitTimeoutMs);
+  mark("admitted");
   await muteMic(page);
-  await sendChat(page, CHAT.meet.open, CHAT.meet.input, o.consent, CHAT.meet.shortcut);
+  mark("muted");
+  consentPromise = sendChat(page, CHAT.meet.open, CHAT.meet.input, o.consent, CHAT.meet.shortcut).then(() => mark("notice posted"), () => mark("notice failed"));
 }
 export const meetEnded = async (page: Page) => {
   // Redirected away from the call (landing page / home / feedback screen)?
@@ -124,6 +130,12 @@ export const teamsEnded = async (page: Page) => !(await waitFor(page, TEAMS_IN, 
 /* ---------------- shared ---------------- */
 /** How long the bot waited to get in. A long wait means a person was in the call and let it in. */
 export const joinResult = { admittedAfterMs: 0 };
+/** Where the time goes while joining, for the log: [label, ms since join started]. */
+export const joinMarks: [string, number][] = [];
+let joinT0 = Date.now();
+export const mark = (label: string) => { joinMarks.push([label, Date.now() - joinT0]); };
+/** The recording notice is typed in the background (Meet only) so the live voice session can start meanwhile; index.ts awaits it. */
+export let consentPromise: Promise<unknown> = Promise.resolve();
 
 async function admitted(page: Page, inMeeting: string[], fatalText: string[], timeout: number, alsoOk: string[] = []) {
   const start = Date.now();

@@ -6,7 +6,7 @@ import { ChatAnswerer } from "./chatbot.js";
 import { installSpeech, sayInMeet, speechEnabled } from "./speech.js";
 import { Listener } from "./listen.js";
 import { LiveBot } from "./live.js";
-import { chatResult, joinResult, postChat, setHand, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
+import { consentPromise, joinMarks, chatResult, joinResult, postChat, setHand, muteMic, hasEnded, join, JoinError, leave, participantCount, peopleState } from "./join.js";
 import { Recorder, SilenceMonitor } from "./record.js";
 import { transcribe } from "./transcribe.js";
 import { Convo, buildTranscript, shift } from "./convo.js";
@@ -56,7 +56,8 @@ async function runJob(job: Job) {
       await page.screenshot({ path: `${DIR}/fail-${job.meetingId}.png` }).catch(() => {});
       throw e;
     }
-    if (!chatResult.posted) await reportNote(job.meetingId, `The bot could not post its recording notice because ${chatResult.reason ?? "the chat was not available"}.`);
+    log(`[${job.meetingId}] join timing: ${joinMarks.map(([l, ms]) => `${l} ${(ms / 1000).toFixed(1)}s`).join(", ")}`);
+    if (!chatResult.posted && platform !== "meet") await reportNote(job.meetingId, `The bot could not post its recording notice because ${chatResult.reason ?? "the chat was not available"}.`);
     rec.start();
     convo = new Convo(); // the bot conversation shares the recording's clock
     quiet.start();
@@ -73,6 +74,9 @@ async function runJob(job: Job) {
         log(`[${job.meetingId}] live voice on`);
       } catch (e) { log(`[${job.meetingId}] live voice failed, using clip listening instead: ${(e as Error).message}`); await liveBot?.stop().catch(() => {}); liveBot = null; }
     }
+    if (liveBot) for (const wait of [0, 2500, 6000]) setTimeout(() => void participantCount(platform, page).then((n) => { if (typeof n === "number") liveBot?.setPeople(n); }).catch(() => {}), wait); // know early if it is one-to-one
+    await consentPromise;
+    if (platform === "meet" && !chatResult.posted) await reportNote(job.meetingId, `The bot could not post its recording notice because ${chatResult.reason ?? "the chat was not available"}.`);
     const listenOn = canSpeak && process.env.BOT_LISTEN === "1" && !liveBot;
     const speakLine = async (t: string) => { if (listener) listener.muted = true; convo.line("Mishka", t); try { await sayInMeet(page, job.meetingId, t.slice(0, 400), log); } finally { await sleep(1500); if (listener) listener.muted = false; } };
     listener = listenOn ? new Listener(`${DIR}/listen-${job.meetingId}`, job.meetingId, log, async (answer, _heard, kind) => {

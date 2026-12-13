@@ -16,6 +16,7 @@ export class Captions {
   private enabledAt = 0;
   private logged = 0;
   private tries = 0;
+  private human: string | null = null;
 
   constructor(private page: Page, private log: (...a: unknown[]) => void) {}
 
@@ -27,7 +28,7 @@ export class Captions {
 
   /** Press the captions button once. Meet only keeps the button in the page while the control bar is showing, so wake the bar first. */
   private async ensureOn() {
-    if (Date.now() - this.enabledAt < 12_000) return;
+    if (Date.now() - this.enabledAt < 3_000) return;
     this.enabledAt = Date.now();
     await this.page.mouse.move(640 + Math.random() * 40, 760 + Math.random() * 20).catch(() => {});
     await this.page.waitForTimeout(400).catch(() => {});
@@ -79,11 +80,15 @@ export class Captions {
       if (this.last.get(who) !== b.text) {
         this.last.set(who, b.text);
         this.activity.push({ at: now, speaker: who });
+        if (who !== BOT) this.human = who;
         if (this.logged < 6) { this.logged++; this.log(`[captions] ${who}: ${b.text.slice(0, 60)}`); }
       }
     }
     if (this.activity.length > 800) this.activity.splice(0, 400);
   }
+
+  /** The most recent person (not the bot) the captions showed; in a one-to-one call that is whoever is talking. */
+  lastHuman(): string | null { return this.human; }
 
   /** The person (not the bot) who spoke most during [from, to] (epoch ms), with a little slack either side; null when captions saw nobody. */
   speakerBetween(from: number, to: number): string | null {
