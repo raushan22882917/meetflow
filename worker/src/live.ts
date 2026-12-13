@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import WebSocket from "ws";
 import type { Page } from "playwright-core";
-import { action as doAction, live as fetchLive, type Segment } from "./api.js";
+import { action as doAction, lines as sendLines, live as fetchLive, type Segment } from "./api.js";
 import { NO, YES, WAKE, heardStuck, isRealText } from "./listen.js";
 import { echoOf, looksLikeQuestion, nameLike, nameLikeLoose } from "./name.js";
 import { enqueueSpeech, setMic, speechPending, stopSpeech } from "./speech.js";
@@ -29,6 +29,9 @@ export class LiveBot {
   /** Spoken question and answer pairs, so the meeting page can list them. */
   readonly exchanges: { question: string; answer: string; asker: string | null; via: "voice" }[] = [];
   private chatQ: Promise<void> = Promise.resolve();
+  private linesTimer: NodeJS.Timeout | null = null;
+  private linesSent = 0;
+  private pushing = false;
   private people: number | null = null;
   private lastSaid = "";
   private lastSaidAt = 0;
@@ -67,6 +70,17 @@ export class LiveBot {
     this.startAudio();
     this.micTimer = setInterval(() => void this.micTick().catch(() => {}), 300);
     await this.connect();
+    this.linesTimer = setInterval(() => void this.pushLines(), 2500); // the live transcript on the meeting page
+  }
+
+  /** Send the lines not yet sent. A failed send is retried on the next tick (lines are numbered, so repeats are harmless). */
+  private async pushLines() {
+    if (this.pushing || this.linesSent >= this.segments.length) return;
+    this.pushing = true;
+    try {
+      const batch = this.segments.slice(this.linesSent, this.linesSent + 50).map((x, i) => ({ seq: this.linesSent + i, speaker: x.speaker, text: x.text.slice(0, 2000), at: Math.max(0, x.start) }));
+      if (batch.length && (await sendLines(this.meetingId, batch))) this.linesSent += batch.length;
+    } finally { this.pushing = false; }
   }
 
   async stop() {
@@ -74,6 +88,7 @@ export class LiveBot {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     if (this.micTimer) clearInterval(this.micTimer);
     this.flushHeard();
+    if (this.linesTimer) clearInterval(this.linesTimer);
     try { this.ws?.close(); } catch { /* already closed */ }
     this.ff?.kill("SIGKILL");
     this.ff = null;

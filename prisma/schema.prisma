@@ -259,6 +259,7 @@ model Meeting {
   comments     Comment[]
 
   @@index([workspaceId, startedAt])
+  liveLines     LiveLine[]
 }
 
 model Transcript {
@@ -268,6 +269,20 @@ model Transcript {
   fullTextEnc String @db.Text
   meeting    Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
   segments   TranscriptSegment[]
+}
+
+/// A line the bot heard or said while the meeting is still going, so the meeting page can show it live. Deleted when the final transcript is saved.
+model LiveLine {
+  id        String   @id @default(cuid())
+  meetingId String
+  seq       Int
+  speaker   String
+  textEnc   String   @db.Text // encrypted
+  at        Float    @default(0) // seconds from the start of the recording
+  createdAt DateTime @default(now())
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, seq])
 }
 
 model TranscriptSegment {

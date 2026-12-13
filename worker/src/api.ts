@@ -96,3 +96,13 @@ export async function action(meetingId: string, body: Record<string, unknown>): 
     return { ok: false, message: "I could not reach MeetFlow just now." };
   }
 }
+
+/** Lines heard or said so far, for the live transcript on the meeting page. Never throws; false means "send again next time". */
+export async function lines(meetingId: string, items: { seq: number; speaker: string; text: string; at: number }[]): Promise<boolean> {
+  try {
+    const r = await fetch(`${base()}/api/worker/lines`, { method: "POST", headers: hdr(), body: JSON.stringify({ meetingId, lines: items }), signal: AbortSignal.timeout(10_000) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}

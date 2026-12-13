@@ -36,6 +36,7 @@ export const POST = handler(async (req: Request) => {
     return { ok: true };
   }
   await saveTranscript(m.id, b.segments);
+  await db.liveLine.deleteMany({ where: { meetingId: m.id } }); // the saved transcript replaces the live lines
   // Spoken questions and answers (live voice) appear on the meeting page like the chat ones.
   for (const x of b.exchanges ?? []) await audit(m.workspaceId, null, "bot.answered", "meeting", m.id, { question: x.question, answer: x.answer, asker: x.asker ?? null, via: x.via });
   await db.meeting.update({ where: { id: m.id }, data: { status: "PROCESSING", error: null, source: "BOT", durationSec: Math.round(b.segments.at(-1)!.end) } });

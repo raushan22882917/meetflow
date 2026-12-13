@@ -10,6 +10,7 @@ import { Badge, priorityTone, statusTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fmtTimestamp } from "@/lib/utils";
 import { AutoRefresh } from "./auto-refresh";
+import { LiveTranscript } from "./live-transcript";
 import { ReplySettings } from "./reply-settings";
 import { StopButton } from "./stop-button";
 import { hasRole } from "@/lib/rbac";
@@ -80,6 +81,7 @@ export default async function MeetingPage(
       {notice && <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">{(notice.meta as { note?: string }).note} The bot's video tile still shows that it is recording. Tell attendees yourself, or turn chat on in Meet's host controls and the notice will be posted next time.</p>}
       {(m.status === "SCHEDULED" || m.status === "RECORDING") && m.botEnabled && hasRole(ctx.role, "MEMBER") && <ReplySettings id={m.id} initial={{ mode: m.botReply === "off" || m.botReply === "files" || m.botReply === "any" ? m.botReply : "default", notes: m.botReplyNotes ?? "" }} />}
       <Lifecycle status={m.status} hasTranscript={segs.length > 0} fromBot={m.source === "BOT" || !!m.botProvider} />
+      {m.status === "RECORDING" && <LiveTranscript meetingId={m.id} />}
       {m.status === "RECORDING" && <p className="mb-4 text-sm text-muted-foreground">The bot is in the call. When the meeting ends it leaves on its own, then the transcript appears here and tasks are extracted automatically. This page updates live.</p>}
       {m.error && (m.error === "The bot recorded no speech."
         ? <p role="status" className="mb-4 rounded-md border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-300">Nothing to transcribe: the bot did not hear anyone speak. This happens when nobody joined, or the meeting was stopped before anyone talked. Send the bot to a new meeting from Calendar or Join now.</p>
